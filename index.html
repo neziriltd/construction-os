@@ -17355,7 +17355,7 @@ Object.assign(H,{
 function cwReturn(){const h=location.hash||'';const m=h.match(/^#connect=([a-z]+)&(ok=1|error=(.*))$/);if(!m)return;const p=m[1];const err=m[3]?decodeURIComponent(m[3]):'';try{history.replaceState(null,'',location.pathname+location.search)}catch(e){}
  setTimeout(async()=>{await cwLoad();try{go('conwiz')}catch(e){}toast(err?'⚠ '+(CW_P[p]?CW_P[p].n+': ':'')+err:'✓ '+(CW_P[p]?CW_P[p].n:p)+' connected')},800)}
 cwReturn();addEventListener('hashchange',cwReturn);
-setTimeout(()=>{cwLoad().catch(()=>{})},1500);
+setTimeout(()=>{if(document.querySelector('script[src*="cos-server"]'))cwLoad().catch(()=>{})},1500);
 SEC_ADD.push(['conwiz','🔌','Connect Microsoft, Google, Dropbox, Autodesk']);Object.assign(SEC_V,{conwiz:'Marketplace & Integrations'});Object.assign(VIEW_MOD,{conwiz:'home'});Object.assign(PARENT,{conwiz:'connect'});Object.assign(APPS,{conwiz:['🔌','Connect your accounts']});
 try{if(typeof MSCR!=='undefined')MSCR.conwiz=['Connections',['conwiz','🔌','Connect your accounts']]}catch(e){}
 {const _c=vConnect;vConnect=function(){const h=_c.apply(this,arguments);const b=`<div class="card" data-act="ocGo" data-t="v:conwiz" style="cursor:pointer;padding:12px 14px;margin:10px 0;border-left:4px solid #2563eb"><b>🔌 Connect your accounts</b> – live Microsoft 365, Google, Dropbox, Box and Autodesk: browse & import files, save to your drive, Teams / Meet invites, send from your mailbox. →</div>`;const i=h.indexOf('</div>',h.indexOf('class="sub"'));return i>0?h.slice(0,i+6)+b+h.slice(i+6):b+h}}
