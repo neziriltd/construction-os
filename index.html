@@ -571,7 +571,7 @@ function renderNav(){renderSide();const NV=NAV.map(([k,n])=>k==='home'&&!can('ho
 function sideMod(v){if(v.startsWith('reg:'))return 'registers';const M={library:'build',import:'build',exportx:'export',qrhub:'qr',scanpick:'scansign',newproj:'__admin',storage:'__admin',branding:'__admin',summary:'insights',settings:null,lang:null};return M[v]!==undefined?M[v]:VIEW_MOD[v]}
 function modOK(m){if(!m)return true;if(m==='__admin')return myRole()==='Admin';return can(m)}
 function go(v){if(v==='home'&&!can('home'))v='myid';if(!viewOK(v)){toast('Not available for your role – ask your admin');return}if(S.view==='drawing'&&v!=='drawing')dvClose();S.view=v;render();$('#main').scrollTop=0}
-function render(soft){const m=$('#main');const st=soft?m.scrollTop:0;const V={home:vHome,forms:vForms,records:vRecords,actions:vActions,ai:vAI,builder:vBuilder,fill:vFill,report:vReport,drawings:vDrawings,drawing:vDrawing,clock:vClock,registers:vRegisters,register:vRegister,more:vMore,photos:vPhotos,programme:vProgramme,cost:vCost,docs:vDocs,matrix:vMatrix,notices:vNotices,insights:vInsights,timesheets:vTimesheets,leave:vLeave,myid:vMyIdSync,scansign:vScanSign,insp:vInsp,inspd:vInspD,lone:vLone,maint:vMaint,courses:vCourses,course:vCourse,chat:vChat,mail:vMail,office:vOffice,odoc:vODoc,osheet:vOSheet,files:vFiles,flive:vFLive,pdash:vPdash,autos:vAutos,web:vWeb,fin:vFin,crm:vCrm,aiwf:vAiwf,meet:vMeet,wpass:vWpass,help:vHelp,media:vMedia,gallery:vGallery,om:vOM,cos:vCos,bin:vBin,snap:vSnap,shop:vShop,connect:vConnect,ownc:vOwnc,adminc:vAdminc,users:vUsers,projadmin:vProjadmin,mediac:vMediac,portal:vPortal,eauc:vEauc,vr:vVr,nfc:vNfc,bim:vBim,supjoin:vSupjoin,approvals:vApprovals,evm:vEvm,raci:vRaci,rams:vRams,hsdocs:vHsdocs,itp:vItp,wfboard:vWfboard,wfset:vWfset,depts:vDepts,advert:vAdvert,sncfg:vSncfg,snrep:vSnrep,sntpl:vSntpl,qdash:vQdash,hooks:vHooks,setup:vSetup,academy:vAcademy,health:vHealth,access:vAccess,induct:vInduct,oslides:vOSlides,ocal:vOCal,omap:vOMap,oboard:vOBoard}[S.view]||vHome;
+function render(soft){const m=$('#main');const st=soft?m.scrollTop:0;const V={home:vHome,forms:vForms,records:vRecords,actions:vActions,ai:vAI,builder:vBuilder,fill:vFill,report:vReport,drawings:vDrawings,drawing:vDrawing,clock:vClock,registers:vRegisters,register:vRegister,more:vMore,photos:vPhotos,programme:vProgramme,cost:vCost,docs:vDocs,matrix:vMatrix,notices:vNotices,insights:vInsights,timesheets:vTimesheets,leave:vLeave,myid:vMyIdSync,scansign:vScanSign,insp:vInsp,inspd:vInspD,lone:vLone,maint:vMaint,courses:vCourses,course:vCourse,chat:vChat,mail:vMail,office:vOffice,odoc:vODoc,osheet:vOSheet,files:vFiles,flive:vFLive,pdash:vPdash,autos:vAutos,web:vWeb,fin:vFin,crm:vCrm,aiwf:vAiwf,meet:vMeet,wpass:vWpass,help:vHelp,media:vMedia,gallery:vGallery,om:vOM,cos:vCos,bin:vBin,snap:vSnap,shop:vShop,connect:vConnect,ownc:vOwnc,adminc:vAdminc,users:vUsers,projadmin:vProjadmin,mediac:vMediac,portal:vPortal,eauc:vEauc,vr:vVr,nfc:vNfc,bim:vBim,supjoin:vSupjoin,approvals:vApprovals,evm:vEvm,raci:vRaci,rams:vRams,hsdocs:vHsdocs,itp:vItp,wfboard:vWfboard,wfset:vWfset,depts:vDepts,advert:vAdvert,sncfg:vSncfg,snrep:vSnrep,sntpl:vSntpl,portfolio:vPortfolio,kpis:vKpis,bi:vBi,group:vGroup,blueprint:vBlueprint,qdash:vQdash,hooks:vHooks,setup:vSetup,academy:vAcademy,health:vHealth,access:vAccess,induct:vInduct,oslides:vOSlides,ocal:vOCal,omap:vOMap,oboard:vOBoard}[S.view]||vHome;
  m.classList.toggle('full',S.view==='drawing');
  if(soft&&document.activeElement&&m.contains(document.activeElement)&&/INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName))return;
  m.innerHTML=V();renderNav();if(soft)m.scrollTop=st;after()}
@@ -16548,7 +16548,7 @@ Object.assign(H,{
  snRTsave:async t=>{const x=Store.insp[S.insp];if(!x)return;const k=t.dataset.k;const o=clone(x);o[k]={t:($('#sn_rtt')||{}).value.trim(),c:($('#sn_rtc')||{}).value};o.updatedAt=Date.now();await Store.put('insp',o);closeSheet();render(true);toast('Saved')},
  snRTclr:async t=>{const x=Store.insp[S.insp];if(!x)return;const o=clone(x);delete o[t.dataset.k];await Store.put('insp',o);closeSheet();render(true)},
  snRTai:async t=>{const x=Store.insp[S.insp];if(!x||typeof aiS!=='function')return;const k=t.dataset.k;const iss=inIssues(x.id);const old=t.textContent;t.disabled=true;t.textContent='✦ Writing…';
-  try{const txt=await aiS(`Write the ${k==='intro'?'introduction ("Inspection overview" – scope, what was inspected, any limits such as no destructive testing)':'closing summary ("Recommended next steps" – priorities, who should do what)'} for a UK construction snagging / inspection report. Plain text, 60-120 words, British English, no headings. You may use **bold** and lines starting with "- " for bullets.\nTitle: ${x.title}\nDescription: ${x.desc||''}\nLocation: ${x.location||''}\nClient: ${x.client||''}\nIssues (${iss.length}): ${iss.slice(0,40).map(i=>`#${i.n} ${i.title} [${i.status||'Open'}${i.priority?', '+i.priority:''}${i.assignee?', '+i.assignee:''}]`).join('; ')}`);const a=$('#sn_rtc');if(a&&txt)a.value=String(txt).trim();const tt=$('#sn_rtt');if(tt&&!tt.value)tt.value=k==='intro'?'Inspection overview':'Recommended next steps'}catch(e){toast('AI is not available right now')}t.disabled=false;t.textContent=old},
+  try{const txt=await aiText(`Write the ${k==='intro'?'introduction ("Inspection overview" – scope, what was inspected, any limits such as no destructive testing)':'closing summary ("Recommended next steps" – priorities, who should do what)'} for a UK construction snagging / inspection report. Plain text, 60-120 words, British English, no headings. You may use **bold** and lines starting with "- " for bullets.\nTitle: ${x.title}\nDescription: ${x.desc||''}\nLocation: ${x.location||''}\nClient: ${x.client||''}\nIssues (${iss.length}): ${iss.slice(0,40).map(i=>`#${i.n} ${i.title} [${i.status||'Open'}${i.priority?', '+i.priority:''}${i.assignee?', '+i.assignee:''}]`).join('; ')}`);const a=$('#sn_rtc');if(a&&txt)a.value=String(txt).trim();const tt=$('#sn_rtt');if(tt&&!tt.value)tt.value=k==='intro'?'Inspection overview':'Recommended next steps'}catch(e){toast('AI is not available right now')}t.disabled=false;t.textContent=old},
  snBlk:t=>{const e=t.dataset.e;snBlkSheet(t.dataset.b,e!=null?+e:null)},
  snBlkSave:async()=>{const x=Store.insp[S.insp];const B=S.snBlk;if(!x||!B)return;const T=snTpl(x);const b=T.blocks.find(o=>o.id===B.bid);const cf=snReadFields($('#sheet'),b.f||[]);const miss=(b.f||[]).filter(f=>f.req&&snEmpty(cf[f.id])).map(f=>f.n);if(miss.length){toast('Please fill in: '+miss.join(', '));return}
   const o=clone(x);o.blocks=o.blocks||{};const E=(o.blocks[B.bid]||[]).slice();const en={id:B.ix!=null&&E[B.ix]?E[B.ix].id:uid(),cf,at:Date.now(),by:me()};if(B.ix!=null)E[B.ix]=en;else if(b.multi)E.push(en);else E[0]=en;o.blocks[B.bid]=E;o.updatedAt=Date.now();await Store.put('insp',o);closeSheet();render(true);toast('Saved')},
@@ -16738,7 +16738,356 @@ Object.assign(H,{
 H.hPins=()=>{S.qaq='';qaManage()};
 document.addEventListener('input',e=>{if(e.target&&e.target.id==='qa_q'){S.qaq=e.target.value;const q=S.qaq.toLowerCase();const L=qaList();const A=qaAll().filter(o=>!q||o.n.toLowerCase().includes(q)||o.k.toLowerCase().includes(q));const box=$('#qa_all');if(box)box.innerHTML=A.map(o=>`<div class="r"><span class="i">${o.i}</span><b>${esc(o.n)}</b><button class="tg ${L.includes(o.k)?'on':''}" data-act="qaFlip" data-v="${esc(o.k)}">${L.includes(o.k)?'★ Added':'☆ Add'}</button></div>`).join('')}});
 
+/* ===================== 📈 SECTION 1 – EXECUTIVE, PORTFOLIO & COMPANY MANAGEMENT =====================
+   • Portfolio: every project in one view – RAG, % complete, budget vs actual, snags, actions, next milestone,
+     people on site. Filter by company / region / country / sector / status, group by any of them.
+   • Project profile: region, country, sector, client, value, dates, PM, status, map pin, RAG override.
+   • KPI dashboard: pick KPIs, set targets – green / amber / red against target.
+   • BI builder: any data (projects, cost, snags, actions, programme, clock-ins, any register) –
+     group, count or sum, bar chart + table, CSV export, save reports.
+   • AI Executive Assistant: ask about the portfolio, or write a board report.
+   • Group structure: parent / subsidiaries / joint ventures / branches with share %, org chart from
+     Employees (line manager), preferred suppliers and framework agreements. */
+(function(){const st=document.createElement('style');st.textContent=`
+.ex .kp{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px;margin:12px 0}
+.ex .kp>div{background:#fff;border:1.5px solid var(--line,#e2e8f0);border-radius:14px;padding:11px 12px}
+.ex .kp b{display:block;font:800 22px Barlow,system-ui}.ex .kp span{font-size:12.5px;color:#64748b;font-weight:600}
+.ex .kp .r{border-color:#fca5a5;background:#fff5f5}.ex .kp .a{border-color:#fcd34d;background:#fffbeb}.ex .kp .g{border-color:#86efac;background:#f0fdf4}
+.ex .flt{display:flex;flex-wrap:wrap;gap:8px;margin:8px 0}.ex .flt select,.ex .flt input{border:1.5px solid var(--line,#e2e8f0);border-radius:10px;padding:7px 9px;font:600 13px Barlow,system-ui;background:#fff}
+.ex .tw{overflow-x:auto;border:1.5px solid var(--line,#e2e8f0);border-radius:14px;background:#fff}
+.ex table{border-collapse:collapse;width:100%;font-size:13.5px}.ex th{background:#f8fafc;text-align:left;padding:8px;font-weight:700;white-space:nowrap;border-bottom:1.5px solid var(--line,#e2e8f0)}
+.ex td{padding:8px;border-bottom:1px solid #f1f5f9;vertical-align:middle;white-space:nowrap}.ex tr.gp td{background:#f1f5f9;font-weight:800}
+.ex tr[data-act]{cursor:pointer}.ex tr[data-act]:hover td{background:#fffbeb}
+.rag{display:inline-block;width:14px;height:14px;border-radius:50%;vertical-align:-2px}.rag.R{background:#dc2626}.rag.A{background:#f59e0b}.rag.G{background:#16a34a}.rag.X{background:#cbd5e1}
+.ex .bar{height:8px;background:#e2e8f0;border-radius:99px;min-width:70px;overflow:hidden}.ex .bar i{display:block;height:100%;background:var(--accent,#f59e0b)}
+.ex .tabs{display:flex;gap:6px;flex-wrap:wrap;margin:6px 0 4px}.ex .tabs button{border:1.5px solid var(--line,#e2e8f0);background:#fff;border-radius:999px;padding:7px 13px;font:700 13px Barlow,system-ui;cursor:pointer}
+.ex .tabs button.on{background:var(--ink,#0f172a);color:#fff;border-color:var(--ink,#0f172a)}
+.ex .card{background:#fff;border:1.5px solid var(--line,#e2e8f0);border-radius:14px;padding:12px;margin:10px 0}
+.ex .ai textarea{width:100%;min-height:64px;border:1.5px solid var(--line,#e2e8f0);border-radius:10px;padding:9px;font:500 14px Barlow,system-ui;box-sizing:border-box}
+.ex .aio{white-space:pre-wrap;line-height:1.45;margin-top:10px;font-size:14px}
+.ex .tree ul{list-style:none;margin:0;padding-left:22px;border-left:2px dashed #e2e8f0}.ex .tree>ul{padding-left:0;border:0}
+.ex .tree li{margin:6px 0}.ex .node{display:inline-flex;align-items:center;gap:8px;background:#fff;border:1.5px solid var(--line,#e2e8f0);border-radius:12px;padding:7px 11px;cursor:pointer}
+.ex .node small{color:#64748b;font-weight:600}.ex .tag{font:700 11px Barlow,system-ui;border-radius:99px;padding:2px 8px;background:#e0f2fe;color:#0369a1}.ex .tag.jv{background:#fae8ff;color:#a21caf}.ex .tag.p{background:#fef3c7;color:#92400e}
+.ex .kg{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:10px}.ex .kg .card{margin:0}
+.ex .kg .v{font:800 26px Barlow,system-ui}.ex .kg .t{font-size:12.5px;color:#64748b;font-weight:600}
+.exf label{display:block;font-weight:700;font-size:13px;margin:9px 0 3px}.exf input,.exf select,.exf textarea{width:100%;box-sizing:border-box;border:1.5px solid var(--line,#e2e8f0);border-radius:10px;padding:9px;font:500 14px Barlow,system-ui}
+.exf .two{display:grid;grid-template-columns:1fr 1fr;gap:8px}`;document.head.appendChild(st)})();
+
+/* ---------- helpers ---------- */
+const exCur=()=>{try{const c=mkCur();return (typeof CUR_SYM!=='undefined'&&CUR_SYM[c])||'£'}catch(e){return '£'}};
+const exM=n=>{n=+n||0;const a=Math.abs(n),s=exCur();if(a>=1e9)return s+(n/1e9).toFixed(1)+'bn';if(a>=1e6)return s+(n/1e6).toFixed(1)+'m';if(a>=1e4)return s+Math.round(n/1e3)+'k';return s+Math.round(n).toLocaleString('en-GB')};
+const exV=k=>Object.values((typeof Store!=='undefined'&&Store[k])||{});
+const exOpen=s=>!/closed|fixed|complete|done|resolved/i.test(String(s||''));
+const exToday=()=>todayISO();
+const exRegs=t=>exV('reg').filter(x=>x.type===t);
+const exCos=()=>{try{return coRows().map(r=>r.p)}catch(e){const c=Store.c();return [{id:'',company:c.company}].concat(c.coProfiles||[])}};
+const exCoName=id=>{const r=exCos().find(x=>(x.id||'')===(id||''));return (r&&r.company)||Store.c().company||'—'};
+const EX_ST=['Pre-construction','Tender','Live','On hold','Practical completion','Defects period','Closed'];
+const EX_SEC=['Residential','Commercial','Industrial','Education','Healthcare','Infrastructure','Highways','Rail','Energy & renewables','Water','Civils','Retail','Hospitality','Public sector','Offshore & marine','Data centres','Mixed use','Other'];
+const EX_REG=['London','South East','East of England','South West','Midlands','North West','North East','Yorkshire','Wales','Scotland','Northern Ireland','Europe','Middle East','Africa','Americas','Asia Pacific'];
+
+/* per-project metrics from the real data in the app */
+function exMetrics(p){const id=p.id,t=exToday();
+ const C=exV('cost').filter(x=>x.projectId===id);const sum=k=>C.reduce((a,x)=>a+(+x[k]||0),0);
+ const budget=sum('budget'),actual=sum('actual'),committed=sum('committed');const fc=C.reduce((a,x)=>a+(+x.forecast||+x.actual||0),0);
+ const P=exV('prog').filter(x=>x.projectId===id);const work=P.filter(x=>!x.milestone);
+ let pct=work.length?Math.round(work.reduce((a,x)=>a+(+x.progress||0),0)/work.length):(p.pct!=null&&p.pct!==''?+p.pct:null);
+ const ms=P.filter(x=>x.milestone&&(+x.progress||0)<100&&x.end).sort((a,b)=>String(a.end).localeCompare(String(b.end)))[0];
+ const iss=exV('issues').filter(x=>x.projectId===id&&exOpen(x.status)).length;
+ const A=exV('actions').filter(x=>x.projectId===id&&x.status!=='closed');const over=A.filter(x=>x.due&&String(x.due)<t).length;
+ const inc=exV('reg').filter(x=>x.type==='incid'&&x.projectId===id).length;
+ const ncr=exV('reg').filter(x=>x.type==='ncr'&&x.projectId===id&&exOpen(x.status)).length;
+ const site=exV('clock').filter(x=>x.projectId===id&&x.day===t&&!x.outAt).length;
+ const value=+p.value||budget||0;const varPct=budget?Math.round((fc-budget)/budget*100):0;
+ let rag='G';if(p.rag&&p.rag!=='auto')rag=p.rag;else{const late=p.end&&p.end<t&&(pct==null||pct<100)&&!/closed|completion|defects/i.test(p.status||'');
+  if(varPct>10||over>5||late)rag='R';else if(varPct>0||over>0||ncr>2)rag='A';if(!C.length&&!P.length&&!A.length&&!iss)rag=p.rag==='auto'||!p.rag?'X':rag}
+ return {budget,actual,committed,forecast:fc,value,varPct,pct,ms,iss,acts:A.length,over,inc,ncr,site,rag}}
+const exProjects=()=>(Store.c().projects||[]).map(p=>Object.assign({},p,{_m:exMetrics(p)}));
+const EXF=()=>Object.assign({co:'',reg:'',cty:'',sec:'',st:'',q:'',grp:'',arch:false},LS.get('exF',{}));
+function exFiltered(){const F=EXF();return exProjects().filter(p=>(F.arch||!p.archived)&&(!F.co||(p.coId||'')===(F.co==='_'?'':F.co))&&(!F.reg||p.region===F.reg)&&(!F.cty||p.country===F.cty)&&(!F.sec||p.sector===F.sec)&&(!F.st||(p.status||'Live')===F.st)&&(!F.q||JSON.stringify([p.name,p.client,p.pm,p.ref]).toLowerCase().includes(F.q.toLowerCase())))}
+const exOpts=(L,v,all)=>`<option value="">${all}</option>`+L.map(x=>`<option value="${esc(x)}"${x===v?' selected':''}>${esc(x)}</option>`).join('');
+const exTabs=on=>`<div class="tabs">${[['portfolio','📈 Portfolio'],['kpis','🎯 KPIs'],['bi','📊 BI builder'],['group','🏢 Group & companies'],['blueprint','🗺 Platform blueprint']].map(([v,l])=>`<button class="${v===on?'on':''}" data-act="exGo" data-v="${v}">${l}</button>`).join('')}</div>`;
+
+/* ---------- PORTFOLIO ---------- */
+function exTotals(L){const s=k=>L.reduce((a,p)=>a+(+p._m[k]||0),0);const pc=L.filter(p=>p._m.pct!=null);
+ return {n:L.length,live:L.filter(p=>(p.status||'Live')==='Live').length,value:s('value'),budget:s('budget'),actual:s('actual'),forecast:s('forecast'),iss:s('iss'),acts:s('acts'),over:s('over'),inc:s('inc'),ncr:s('ncr'),site:s('site'),pct:pc.length?Math.round(pc.reduce((a,p)=>a+p._m.pct,0)/pc.length):0,
+  R:L.filter(p=>p._m.rag==='R').length,A:L.filter(p=>p._m.rag==='A').length,G:L.filter(p=>p._m.rag==='G').length}}
+function exRow(p){const m=p._m;return `<tr data-act="exProj" data-id="${esc(p.id)}"><td><span class="rag ${m.rag}"></span></td><td><b>${esc(p.name)}</b>${p.archived?' <small>(archived)</small>':''}<br><small style="color:#64748b">${esc([p.client,p.region,p.country].filter(Boolean).join(' · ')||'Tap to add details')}</small></td>
+ <td>${esc(p.status||'Live')}</td><td>${m.pct==null?'—':`<div class="bar"><i style="width:${Math.max(0,Math.min(100,m.pct))}%"></i></div><small>${m.pct}%</small>`}</td>
+ <td>${m.value?exM(m.value):'—'}</td><td>${m.budget?exM(m.budget):'—'}</td><td>${m.actual?exM(m.actual):'—'}</td><td style="color:${m.varPct>0?'#dc2626':'#16a34a'};font-weight:700">${m.budget?(m.varPct>0?'+':'')+m.varPct+'%':'—'}</td>
+ <td>${m.iss}</td><td>${m.acts}${m.over?` <small style="color:#dc2626">(${m.over} late)</small>`:''}</td><td>${m.ms?esc(m.ms.name)+'<br><small>'+esc(m.ms.end)+'</small>':'—'}</td><td>${m.site}</td></tr>`}
+function vPortfolio(){const F=EXF();const all=exProjects();const L=exFiltered();const T=exTotals(L);const cos=exCos();
+ const uniq=k=>[...new Set(all.map(p=>p[k]).filter(Boolean))].sort();
+ let body='';const G=F.grp;
+ if(G){const key=p=>G==='coId'?exCoName(p.coId):(p[G]||'Not set');const groups={};L.forEach(p=>(groups[key(p)]=groups[key(p)]||[]).push(p));
+  Object.keys(groups).sort().forEach(g=>{const t=exTotals(groups[g]);body+=`<tr class="gp"><td></td><td>${esc(g)} <small>(${t.n})</small></td><td></td><td>${t.pct}%</td><td>${exM(t.value)}</td><td>${exM(t.budget)}</td><td>${exM(t.actual)}</td><td></td><td>${t.iss}</td><td>${t.acts}</td><td></td><td>${t.site}</td></tr>`+groups[g].map(exRow).join('')})}
+ else body=L.map(exRow).join('');
+ return `<div class="ex"><h1>📈 Executive & Portfolio</h1><div class="sub">Every project, every company, one screen – live from your cost plan, programme, snags, actions and clock-ins.</div>${exTabs('portfolio')}
+ <div class="kp"><div><b>${T.n}</b><span>Projects (${T.live} live)</span></div><div><b>${exM(T.value)}</b><span>Portfolio value</span></div><div><b>${exM(T.budget)}</b><span>Budget</span></div><div class="${T.forecast>T.budget&&T.budget?'r':''}"><b>${exM(T.forecast)}</b><span>Forecast final cost</span></div>
+ <div><b>${T.pct}%</b><span>Average complete</span></div><div class="${T.R?'r':''}"><b>${T.R} · ${T.A} · ${T.G}</b><span>🔴 Red · 🟠 Amber · 🟢 Green</span></div><div class="${T.over?'a':''}"><b>${T.acts}</b><span>Open actions (${T.over} late)</span></div><div><b>${T.iss}</b><span>Open snags</span></div><div class="${T.inc?'a':''}"><b>${T.inc}</b><span>Incidents logged</span></div><div><b>${T.site}</b><span>People on site now</span></div></div>
+ <div class="flt"><input data-ex="q" placeholder="🔍 Search projects" value="${esc(F.q)}"><select data-ex="co"><option value="">All companies</option>${cos.map(c=>`<option value="${esc(c.id||'_')}"${F.co===(c.id||'_')?' selected':''}>${esc(c.company)}</option>`).join('')}</select>
+ <select data-ex="reg">${exOpts(uniq('region'),F.reg,'All regions')}</select><select data-ex="cty">${exOpts(uniq('country'),F.cty,'All countries')}</select><select data-ex="sec">${exOpts(uniq('sector'),F.sec,'All sectors')}</select><select data-ex="st">${exOpts(EX_ST,F.st,'All statuses')}</select>
+ <select data-ex="grp"><option value="">No grouping</option>${[['region','Group by region'],['country','Group by country'],['sector','Group by sector'],['coId','Group by company'],['status','Group by status'],['client','Group by client']].map(([k,l])=>`<option value="${k}"${F.grp===k?' selected':''}>${l}</option>`).join('')}</select>
+ <label style="display:flex;align-items:center;gap:5px;font-weight:600;font-size:13px"><input type="checkbox" data-ex="arch"${F.arch?' checked':''}> Include archived</label></div>
+ <div class="tw"><table><thead><tr><th></th><th>Project</th><th>Status</th><th>Complete</th><th>Value</th><th>Budget</th><th>Actual</th><th>Variance</th><th>Snags</th><th>Actions</th><th>Next milestone</th><th>On site</th></tr></thead><tbody>${body||'<tr><td colspan="12" style="padding:18px;text-align:center;color:#64748b">No projects match these filters.</td></tr>'}</tbody></table></div>
+ <div style="display:flex;gap:8px;flex-wrap:wrap;margin:10px 0"><button class="btn pri" data-act="exNewProj">＋ New project</button><button class="btn" data-act="exCsv" data-k="portfolio">⬇ Export CSV</button><button class="btn" data-act="exRegional">🌍 Regional & global summary</button></div>
+ ${exAIbox()}
+ <div style="height:90px"></div></div>`}
+function exAIbox(){return `<div class="card ai"><h3 style="margin:0 0 6px">✦ AI Executive Assistant</h3><div class="sub" style="margin:0 0 8px">Ask about the portfolio – it reads the live figures above (the projects you’re filtering).</div>
+ <textarea id="ex_q" placeholder="e.g. Which projects are most at risk and why? Where are we overspending? What should I raise at the board meeting?"></textarea>
+ <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:8px"><button class="btn pri" data-act="exAsk">✦ Ask</button><button class="btn" data-act="exAsk" data-mode="board">📝 Write board report</button><button class="btn" data-act="exAsk" data-mode="risk">⚠ Top risks</button></div><div class="aio" id="ex_ao"></div></div>`}
+function exSnapshot(){return exFiltered().map(p=>({name:p.name,company:exCoName(p.coId),client:p.client||'',region:p.region||'',country:p.country||'',sector:p.sector||'',status:p.status||'Live',start:p.start||'',end:p.end||'',rag:p._m.rag,pctComplete:p._m.pct,value:p._m.value,budget:p._m.budget,actual:p._m.actual,forecast:p._m.forecast,costVariancePct:p._m.varPct,openSnags:p._m.iss,openActions:p._m.acts,lateActions:p._m.over,incidents:p._m.inc,openNCRs:p._m.ncr,onSiteNow:p._m.site,nextMilestone:p._m.ms?p._m.ms.name+' '+p._m.ms.end:''}))}
+
+/* project profile sheet */
+function exProjSheet(id){const c=Store.c();const p=(c.projects||[]).find(x=>x.id===id)||{id:'',name:''};const cos=exCos();const f=(k,l,ty,ex)=>`<label>${l}</label><input id="exp_${k}" type="${ty||'text'}" value="${esc(p[k]==null?'':p[k])}"${ex||''}>`;
+ const m=p.id?exMetrics(p):null;
+ sheet(`<div class="exf"><h2 style="margin:0 0 4px">${p.id?'🏗 '+esc(p.name):'＋ New project'}</h2>${m?`<div class="sub">${m.pct==null?'No programme yet':m.pct+'% complete'} · Budget ${exM(m.budget)} · Actual ${exM(m.actual)} · ${m.iss} open snags · ${m.acts} open actions</div>`:''}
+ ${f('name','Project name *')}<div class="two"><div>${f('ref','Project number / code')}</div><div><label>Company</label><select id="exp_coId">${cos.map(x=>`<option value="${esc(x.id||'')}"${(p.coId||'')===(x.id||'')?' selected':''}>${esc(x.company)}</option>`).join('')}</select></div></div>
+ <div class="two"><div>${f('client','Client')}</div><div>${f('pm','Project manager')}</div></div>
+ <div class="two"><div><label>Sector</label><select id="exp_sector">${exOpts(EX_SEC,p.sector,'—')}</select></div><div><label>Status</label><select id="exp_status">${EX_ST.map(s=>`<option${(p.status||'Live')===s?' selected':''}>${s}</option>`).join('')}</select></div></div>
+ <div class="two"><div><label>Region</label><input id="exp_region" list="exRegL" value="${esc(p.region||'')}"><datalist id="exRegL">${EX_REG.map(r=>`<option value="${esc(r)}">`).join('')}</datalist></div><div>${f('country','Country')}</div></div>
+ <div class="two"><div>${f('value','Contract value ('+exCur()+')','number')}</div><div>${f('pct','% complete (if no programme)','number',' min="0" max="100"')}</div></div>
+ <div class="two"><div>${f('start','Start date','date')}</div><div>${f('end','Completion date','date')}</div></div>
+ <div class="two"><div>${f('lat','Latitude','number',' step="any"')}</div><div>${f('lng','Longitude','number',' step="any"')}</div></div>
+ <label>RAG status</label><select id="exp_rag">${[['auto','Automatic (from cost, actions & dates)'],['G','🟢 Green – override'],['A','🟠 Amber – override'],['R','🔴 Red – override']].map(([v,l])=>`<option value="${v}"${(p.rag||'auto')===v?' selected':''}>${l}</option>`).join('')}</select>
+ <label>Executive notes</label><textarea id="exp_notes" rows="3">${esc(p.notes||'')}</textarea>
+ <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:12px"><button class="btn pri" data-act="exProjSave" data-id="${esc(p.id)}">💾 Save</button>${p.id?`<button class="btn" data-act="exOpenProj" data-id="${esc(p.id)}">➡ Open project dashboard</button>`:''}<button class="btn" data-act="closeSheet">Cancel</button></div></div>`)}
+
+/* regional & global summary sheet */
+function exRegionalSheet(){const L=exFiltered();const by=k=>{const g={};L.forEach(p=>{const n=k==='coId'?exCoName(p.coId):(p[k]||'Not set');(g[n]=g[n]||[]).push(p)});return g};
+ const tbl=(title,g)=>`<h3 style="margin:14px 0 6px">${title}</h3><div class="tw"><table><thead><tr><th>${title.split(' ').pop()}</th><th>Projects</th><th>Value</th><th>Budget</th><th>Forecast</th><th>🔴</th><th>🟠</th><th>🟢</th><th>On site</th></tr></thead><tbody>${Object.keys(g).sort().map(k=>{const t=exTotals(g[k]);return `<tr><td><b>${esc(k)}</b></td><td>${t.n}</td><td>${exM(t.value)}</td><td>${exM(t.budget)}</td><td>${exM(t.forecast)}</td><td>${t.R}</td><td>${t.A}</td><td>${t.G}</td><td>${t.site}</td></tr>`}).join('')}</tbody></table></div>`;
+ const pins=L.filter(p=>p.lat&&p.lng);
+ sheet(`<div class="ex"><h2 style="margin:0">🌍 Regional & global summary</h2><div class="sub">${L.length} projects in the current filter.</div>${tbl('By region',by('region'))}${tbl('By country',by('country'))}${tbl('By company',by('coId'))}${tbl('By sector',by('sector'))}
+ <h3 style="margin:14px 0 6px">📍 Project locations</h3>${pins.length?pins.map(p=>`<div style="padding:6px 0;border-bottom:1px solid #f1f5f9"><span class="rag ${p._m.rag}"></span> <b>${esc(p.name)}</b> – ${(+p.lat).toFixed(4)}, ${(+p.lng).toFixed(4)} <button class="btn sm" data-act="exPin" data-lat="${esc(p.lat)}" data-lng="${esc(p.lng)}">🧭 Open in maps</button></div>`).join(''):'<div class="sub">Add latitude / longitude to a project to see it here.</div>'}
+ <div style="margin-top:12px"><button class="btn" data-act="closeSheet">Close</button></div></div>`)}
+
+/* ---------- KPI DASHBOARD ---------- */
+const EX_KPI={
+ live:{n:'Live projects',f:L=>L.filter(p=>(p.status||'Live')==='Live').length,u:''},
+ value:{n:'Portfolio value',f:L=>exTotals(L).value,u:'m'},
+ costvar:{n:'Cost variance (forecast vs budget) %',f:L=>{const t=exTotals(L);return t.budget?Math.round((t.forecast-t.budget)/t.budget*1000)/10:0},u:'%'},
+ pct:{n:'Average % complete',f:L=>exTotals(L).pct,u:'%'},
+ red:{n:'Projects at red',f:L=>exTotals(L).R,u:''},
+ over:{n:'Late actions',f:L=>exTotals(L).over,u:''},
+ snags:{n:'Open snags',f:L=>exTotals(L).iss,u:''},
+ inc:{n:'Incidents logged',f:L=>exTotals(L).inc,u:''},
+ ncr:{n:'Open NCRs',f:L=>exTotals(L).ncr,u:''},
+ site:{n:'People on site now',f:L=>exTotals(L).site,u:''},
+ rfi:{n:'Open RFIs',f:()=>exRegs('rfi').filter(x=>exOpen(x.status)).length,u:''},
+ pipe:{n:'Tender pipeline (weighted)',f:()=>exRegs('opps').filter(x=>!/won|lost/i.test(x.status||'')).reduce((a,x)=>a+(mkNum(x.v&&x.v.value)*(mkNum(x.v&&x.v.prob)||100)/100),0),u:'m'},
+ won:{n:'Tenders won',f:()=>exRegs('opps').filter(x=>/won/i.test(x.status||'')).length,u:''},
+ hit:{n:'Tender hit rate %',f:()=>{const d=exRegs('opps').filter(x=>/won|lost/i.test(x.status||''));return d.length?Math.round(d.filter(x=>/won/i.test(x.status)).length/d.length*100):0},u:'%'},
+ debt:{n:'Unpaid sales invoices',f:()=>exRegs('sinv').filter(x=>!/paid/i.test(x.status||'')).length,u:''},
+ staff:{n:'Employees (active)',f:()=>exRegs('staff').filter(x=>!/left/i.test(x.status||'')).length,u:''},
+ carbon:{n:'Carbon entries logged',f:()=>exRegs('carbon').length,u:''},
+ train:{n:'Training records',f:()=>exRegs('train').length,u:''}};
+const EX_KDEF=[{k:'live',t:'',d:'gt'},{k:'costvar',t:0,d:'lt'},{k:'pct',t:'',d:'gt'},{k:'red',t:0,d:'lt'},{k:'over',t:0,d:'lt'},{k:'inc',t:0,d:'lt'},{k:'pipe',t:'',d:'gt'},{k:'hit',t:30,d:'gt'}];
+const exKList=()=>{const c=Store.c();return Array.isArray(c.execKpis)?c.execKpis:EX_KDEF};
+async function exKSave(L){const c=clone(Store.c());c.execKpis=L;await Store.putCfg(c);render(true)}
+function vKpis(){const P=exFiltered();const L=exKList();
+ const card=(x,i)=>{const d=EX_KPI[x.k];if(!d)return '';let v=0;try{v=d.f(P)}catch(e){}const has=x.t!==''&&x.t!=null;const ok=has?(x.d==='lt'?v<=+x.t:v>=+x.t):null;const near=has&&!ok&&(x.d==='lt'?v<=+x.t*1.1+1:v>=+x.t*0.9);
+  const cls=ok==null?'':ok?'g':near?'a':'r';const sh=d.u==='m'?exM(v):(Math.round(v*10)/10)+(d.u==='%'?'%':'');
+  return `<div class="card ${cls}" style="${cls==='g'?'border-color:#86efac;background:#f0fdf4':cls==='a'?'border-color:#fcd34d;background:#fffbeb':cls==='r'?'border-color:#fca5a5;background:#fff5f5':''}"><div class="t">${esc(d.n)}</div><div class="v">${sh}</div><div class="t">${has?`Target ${x.d==='lt'?'≤':'≥'} ${d.u==='m'?exM(x.t):x.t+(d.u==='%'?'%':'')} · ${ok?'✅ on target':near?'🟠 close':'🔴 off target'}`:'No target set'}</div>
+  <div style="display:flex;gap:6px;margin-top:8px"><button class="btn sm" data-act="exKEdit" data-i="${i}">🎯 Target</button><button class="btn sm" data-act="exKMove" data-i="${i}" data-d="-1">↑</button><button class="btn sm" data-act="exKMove" data-i="${i}" data-d="1">↓</button><button class="btn sm" data-act="exKDel" data-i="${i}">✕</button></div></div>`};
+ return `<div class="ex"><h1>🎯 KPI dashboard</h1><div class="sub">Your company’s key numbers against target – for the projects in the portfolio filter (${P.length}). Choose the KPIs and targets that matter to you.</div>${exTabs('kpis')}
+ <div class="kg">${L.map(card).join('')}</div><div style="display:flex;gap:8px;flex-wrap:wrap;margin:12px 0"><button class="btn pri" data-act="exKAdd">＋ Add KPI</button><button class="btn" data-act="exKReset">↺ Reset to default set</button></div><div style="height:90px"></div></div>`}
+function exKTarget(i){const L=exKList();const x=L[i];const d=EX_KPI[x.k];sheet(`<div class="exf"><h2 style="margin:0">🎯 ${esc(d.n)}</h2><label>Target</label><input id="exk_t" type="number" step="any" value="${esc(x.t==null?'':x.t)}" placeholder="Leave blank for no target">
+ <label>Good when the number is…</label><select id="exk_d"><option value="gt"${x.d!=='lt'?' selected':''}>At or above the target</option><option value="lt"${x.d==='lt'?' selected':''}>At or below the target</option></select>
+ <div style="display:flex;gap:8px;margin-top:12px"><button class="btn pri" data-act="exKTSave" data-i="${i}">💾 Save</button><button class="btn" data-act="closeSheet">Cancel</button></div></div>`)}
+
+/* ---------- BI BUILDER ---------- */
+function exSources(){const L=[['projects','🏗 Projects (portfolio)'],['cost','💷 Cost plan lines'],['issues','📌 Snags & issues'],['actions','✅ Actions'],['prog','📅 Programme tasks'],['clock','⏱ Clock-ins'],['records','📋 Form records']];
+ try{Object.keys(REG).filter(k=>REG[k]&&REG[k].g&&REG[k].pre).forEach(k=>L.push(['reg:'+k,(REG[k].ic||'🗂')+' '+REG[k].n]))}catch(e){}return L}
+function exRows(src){let R=[];if(src==='projects')R=exProjects().map(p=>Object.assign({company:exCoName(p.coId),rag:p._m.rag,pctComplete:p._m.pct,budget:p._m.budget,actual:p._m.actual,forecast:p._m.forecast,openSnags:p._m.iss,openActions:p._m.acts},p,{_m:undefined}));
+ else if(src.startsWith('reg:')){const t=src.slice(4);R=exRegs(t).map(x=>Object.assign({ref:x.ref,status:x.status,project:projName(x.projectId)},x.v||{}))}
+ else R=exV(src).map(x=>{const o={};Object.keys(x).forEach(k=>{const v=x[k];if(k[0]!=='_'&&(v==null||typeof v!=='object'))o[k]=v});if(x.projectId)o.project=projName(x.projectId);return o});
+ return R.map(o=>{delete o._m;['createdAt','updatedAt','inAt','outAt','at'].forEach(k=>{if(typeof o[k]==='number'&&o[k]>1e11)o[k]=new Date(o[k]).toISOString().slice(0,10)});return o})}
+function exFields(R){const F={};R.slice(0,300).forEach(o=>Object.keys(o).forEach(k=>{if(/^(id|projectId|coId|pmeta|inspId)$/.test(k))return;const v=o[k];F[k]=F[k]||{n:0,num:0};if(v!==''&&v!=null){F[k].n++;if(typeof v==='number'||(/^-?[\d,.]+$/.test(String(v))&&!/^\d{4}-/.test(String(v))))F[k].num++}}));return Object.keys(F).filter(k=>F[k].n).map(k=>({k,num:F[k].num>=F[k].n*0.8}))}
+const EXB=()=>Object.assign({src:'projects',grp:'status',agg:'count',fld:'',chart:'bar',sort:'v'},LS.get('exB',{}));
+function exBI(cfg){const R=exRows(cfg.src);const F=exFields(R);const pref=['status','sector','region','project','trade','role','dept','type','company','category'];const grp=F.some(f=>f.k===cfg.grp)?cfg.grp:((pref.map(k=>F.find(f=>f.k===k&&!f.num)).find(Boolean))||F.find(f=>!f.num)||{}).k||'';const g={};
+ R.forEach(o=>{let k=o[grp];if(k==null||k==='')k='(blank)';if(cfg.grp2==='month'&&/^\d{4}-\d{2}/.test(String(k)))k=String(k).slice(0,7);k=String(k);g[k]=g[k]||{c:0,s:0};g[k].c++;g[k].s+=mkNum(o[cfg.fld])});
+ let rows=Object.keys(g).map(k=>({k,v:cfg.agg==='count'?g[k].c:cfg.agg==='avg'?(g[k].c?g[k].s/g[k].c:0):g[k].s}));rows.sort((a,b)=>cfg.sort==='k'?a.k.localeCompare(b.k):b.v-a.v);return {R,F,grp,rows}}
+function exChart(rows){if(!rows.length)return '<div class="sub" style="padding:14px">No data yet for this source.</div>';const top=rows.slice(0,25);const mx=Math.max(...top.map(r=>Math.abs(r.v)),1);const h=top.length*28+10;
+ return `<svg viewBox="0 0 640 ${h}" style="width:100%;max-width:760px;display:block" role="img">${top.map((r,i)=>{const w=Math.max(2,Math.abs(r.v)/mx*380);const y=i*28+6;return `<text x="0" y="${y+15}" font-size="12.5" font-family="Barlow,system-ui" fill="#334155">${esc(String(r.k).slice(0,28))}</text><rect x="200" y="${y}" width="${w}" height="20" rx="5" fill="var(--accent,#f59e0b)"></rect><text x="${206+w}" y="${y+15}" font-size="12.5" font-weight="700" font-family="Barlow,system-ui" fill="#0f172a">${(Math.round(r.v*100)/100).toLocaleString('en-GB')}</text>`}).join('')}</svg>`}
+function vBi(){const C=EXB();const {R,F,grp,rows}=exBI(C);const saved=Store.c().biReports||[];const num=F.filter(f=>f.num);
+ return `<div class="ex"><h1>📊 BI builder</h1><div class="sub">Build your own chart from any data in Construction-OS. Pick the data, what to group by and what to measure – save it to reuse.</div>${exTabs('bi')}
+ <div class="flt"><select data-exb="src">${exSources().map(([k,l])=>`<option value="${esc(k)}"${C.src===k?' selected':''}>${esc(l)}</option>`).join('')}</select>
+ <select data-exb="grp">${F.map(f=>`<option value="${esc(f.k)}"${grp===f.k?' selected':''}>Group by: ${esc(f.k)}</option>`).join('')||'<option>No fields</option>'}</select>
+ <select data-exb="grp2"><option value="">Exact values</option><option value="month"${C.grp2==='month'?' selected':''}>Dates → by month</option></select>
+ <select data-exb="agg"><option value="count"${C.agg==='count'?' selected':''}>Count</option><option value="sum"${C.agg==='sum'?' selected':''}>Sum of…</option><option value="avg"${C.agg==='avg'?' selected':''}>Average of…</option></select>
+ ${C.agg!=='count'?`<select data-exb="fld">${num.map(f=>`<option value="${esc(f.k)}"${C.fld===f.k?' selected':''}>${esc(f.k)}</option>`).join('')||'<option value="">No number fields</option>'}</select>`:''}
+ <select data-exb="sort"><option value="v"${C.sort!=='k'?' selected':''}>Biggest first</option><option value="k"${C.sort==='k'?' selected':''}>A → Z</option></select></div>
+ <div class="card"><div class="sub" style="margin:0 0 8px">${R.length} rows · ${rows.length} groups</div>${exChart(rows)}</div>
+ <div class="tw"><table><thead><tr><th>${esc(grp||'Group')}</th><th>${C.agg==='count'?'Count':(C.agg==='avg'?'Average of ':'Sum of ')+esc(C.fld||'')}</th></tr></thead><tbody>${rows.map(r=>`<tr><td>${esc(r.k)}</td><td><b>${(Math.round(r.v*100)/100).toLocaleString('en-GB')}</b></td></tr>`).join('')}</tbody></table></div>
+ <div style="display:flex;gap:8px;flex-wrap:wrap;margin:10px 0"><button class="btn pri" data-act="exBSave">💾 Save report</button><button class="btn" data-act="exCsv" data-k="bi">⬇ Export CSV</button><button class="btn" data-act="exCsv" data-k="biraw">⬇ Export all rows</button></div>
+ ${saved.length?`<h3>Saved reports</h3>${saved.map((s,i)=>`<div class="card" style="display:flex;align-items:center;gap:8px;padding:9px 12px"><b style="flex:1">${esc(s.name)}</b><button class="btn sm pri" data-act="exBLoad" data-i="${i}">Open</button><button class="btn sm" data-act="exBDel" data-i="${i}">✕</button></div>`).join('')}`:''}<div style="height:90px"></div></div>`}
+
+/* ---------- GROUP & COMPANIES ---------- */
+const EX_CT=['Parent / holding','Subsidiary','Joint venture','Division','Branch / regional office','Associate','SPV'];
+const exGrp=()=>{const g=Store.c().group||{};return {co:g.co||{},jv:g.jv||[]}};
+async function exGrpSave(fn){const c=clone(Store.c());c.group=Object.assign({co:{},jv:[]},c.group||{});fn(c.group);await Store.putCfg(c);render(true)}
+function exTree(){const G=exGrp();const L=exCos().map(c=>Object.assign({key:c.id||'_'},c,G.co[c.id||'_']||{}));const kids=k=>L.filter(x=>(x.parent||'')===k&&x.key!==k);
+ const roots=L.filter(x=>!x.parent||!L.some(y=>y.key===x.parent));
+ const node=x=>{const ch=kids(x.key);const t=x.ctype||(x.key==='_'?'Parent / holding':'Subsidiary');return `<li><span class="node" data-act="exCo" data-k="${esc(x.key)}">🏢 <b>${esc(x.company)}</b> <span class="tag${/joint/i.test(t)?' jv':/parent/i.test(t)?' p':''}">${esc(t)}</span>${x.share?` <small>${esc(x.share)}% owned</small>`:''}${x.country?` <small>· ${esc(x.country)}</small>`:''}</span>${ch.length?`<ul>${ch.map(node).join('')}</ul>`:''}</li>`};
+ return `<div class="tree"><ul>${roots.map(node).join('')}</ul></div>`}
+function exOrg(){const S_=exRegs('staff').filter(x=>!/left/i.test(x.status||''));if(!S_.length)return '<div class="sub">Add people to the <b>Employees</b> register with a line manager and the org chart draws itself.</div>';
+ const nm=x=>String((x.v&&x.v.person)||'').trim();const by={};S_.forEach(x=>{const m=String((x.v&&x.v.manager)||'').trim().toLowerCase();(by[m]=by[m]||[]).push(x)});const names=new Set(S_.map(x=>nm(x).toLowerCase()));
+ const seen=new Set();const node=x=>{const k=nm(x).toLowerCase();if(seen.has(k))return '';seen.add(k);const ch=(by[k]||[]);return `<li><span class="node" data-act="ocGo" data-t="r:staff">👤 <b>${esc(nm(x)||'—')}</b> <small>${esc([x.v.role,x.v.dept].filter(Boolean).join(' · '))}</small></span>${ch.length?`<ul>${ch.map(node).join('')}</ul>`:''}</li>`};
+ const roots=S_.filter(x=>{const m=String((x.v&&x.v.manager)||'').trim().toLowerCase();return !m||!names.has(m)});return `<div class="tree"><ul>${roots.map(node).join('')}</ul></div>`}
+function exSupName(x){const v=x.v||{};return v.name||v.company||v.supplier||v.title||Object.values(v).find(y=>typeof y==='string'&&y.length>1)||x.ref||'Supplier'}
+function vGroup(){const G=exGrp();const sup=exRegs('supperf');const fw=exRegs('frameworks');
+ return `<div class="ex"><h1>🏢 Group & companies</h1><div class="sub">Your group structure, joint ventures, organisation chart, preferred suppliers and frameworks.</div>${exTabs('group')}
+ <div class="card"><h3 style="margin:0 0 4px">🌳 Group structure</h3><div class="sub" style="margin:0 0 6px">Tap a company to set its parent, type, share % and country.</div>${exTree()}<div style="margin-top:8px;display:flex;gap:8px;flex-wrap:wrap"><button class="btn sm pri" data-act="ocGo" data-t="v:cos">＋ Add a company</button></div></div>
+ <div class="card"><h3 style="margin:0 0 4px">🤝 Joint ventures</h3>${G.jv.length?`<div class="tw"><table><thead><tr><th>Joint venture</th><th>Partners & shares</th><th>Project</th><th>Status</th><th></th></tr></thead><tbody>${G.jv.map((j,i)=>`<tr><td><b>${esc(j.name)}</b></td><td>${(j.partners||[]).map(p=>esc(p.n)+' '+esc(p.s||'')+'%').join(' · ')}</td><td>${esc(projName(j.projectId))}</td><td>${esc(j.status||'Active')}</td><td><button class="btn sm" data-act="exJv" data-i="${i}">Edit</button></td></tr>`).join('')}</tbody></table></div>`:'<div class="sub">No joint ventures yet.</div>'}<div style="margin-top:8px"><button class="btn sm pri" data-act="exJv" data-i="-1">＋ New joint venture</button></div></div>
+ <div class="card"><h3 style="margin:0 0 4px">👥 Organisation chart</h3><div class="sub" style="margin:0 0 6px">Built from the Employees register (line manager).</div>${exOrg()}<div style="margin-top:8px"><button class="btn sm" data-act="ocGo" data-t="r:staff">Open Employees</button></div></div>
+ <div class="card"><h3 style="margin:0 0 4px">⭐ Preferred suppliers</h3><div class="sub" style="margin:0 0 6px">Tap ☆ to mark a supplier as preferred. Preferred suppliers are shown first.</div>${sup.length?sup.slice().sort((a,b)=>((b.v||{}).preferred==='Yes')-((a.v||{}).preferred==='Yes')).map(x=>`<div style="display:flex;align-items:center;gap:8px;padding:7px 0;border-bottom:1px solid #f1f5f9"><button class="btn sm ${(x.v||{}).preferred==='Yes'?'pri':''}" data-act="exPref" data-id="${esc(x.id)}">${(x.v||{}).preferred==='Yes'?'★':'☆'}</button><b style="flex:1">${esc(exSupName(x))}</b><small>${esc(x.status||'')}</small></div>`).join(''):'<div class="sub">No suppliers yet.</div>'}<div style="margin-top:8px"><button class="btn sm" data-act="ocGo" data-t="r:supperf">Open Suppliers & Performance</button></div></div>
+ <div class="card"><h3 style="margin:0 0 4px">📜 Framework agreements</h3>${fw.length?fw.map(x=>`<div style="padding:6px 0;border-bottom:1px solid #f1f5f9"><b>${esc(exSupName(x))}</b> <small>${esc(x.status||'')}</small></div>`).join(''):'<div class="sub">No frameworks yet.</div>'}<div style="margin-top:8px"><button class="btn sm" data-act="ocGo" data-t="r:frameworks">Open Framework Agreements</button></div></div>
+ <div style="height:90px"></div></div>`}
+function exCoSheet(k){const G=exGrp();const L=exCos();const me_=L.find(x=>(x.id||'_')===k)||{};const o=G.co[k]||{};
+ sheet(`<div class="exf"><h2 style="margin:0">🏢 ${esc(me_.company||'Company')}</h2><label>Type</label><select id="exc_t">${EX_CT.map(t=>`<option${(o.ctype||(k==='_'?'Parent / holding':'Subsidiary'))===t?' selected':''}>${t}</option>`).join('')}</select>
+ <label>Parent company</label><select id="exc_p"><option value="">— None (top of the group) —</option>${L.filter(x=>(x.id||'_')!==k).map(x=>`<option value="${esc(x.id||'_')}"${o.parent===(x.id||'_')?' selected':''}>${esc(x.company)}</option>`).join('')}</select>
+ <div class="two"><div><label>Share owned by parent (%)</label><input id="exc_s" type="number" min="0" max="100" value="${esc(o.share||'')}"></div><div><label>Country</label><input id="exc_c" value="${esc(o.country||'')}"></div></div>
+ <label>Registration number</label><input id="exc_r" value="${esc(o.regno||((me_.brand||{}).regno)||'')}">
+ <div style="display:flex;gap:8px;margin-top:12px"><button class="btn pri" data-act="exCoSave" data-k="${esc(k)}">💾 Save</button><button class="btn" data-act="closeSheet">Cancel</button></div></div>`)}
+function exJvSheet(i){const G=exGrp();const j=G.jv[i]||{name:'',partners:[{n:Store.c().company,s:50},{n:'',s:50}]};const P=Store.c().projects||[];
+ sheet(`<div class="exf"><h2 style="margin:0">🤝 ${i>=0?'Edit':'New'} joint venture</h2><label>JV name *</label><input id="exj_n" value="${esc(j.name)}">
+ <label>Partners and shares (%) – one per line, e.g. “Acme Ltd, 40”</label><textarea id="exj_p" rows="4">${esc((j.partners||[]).map(p=>p.n+', '+(p.s||'')).join('\n'))}</textarea>
+ <div class="two"><div><label>Project</label><select id="exj_pr"><option value="">—</option>${P.map(p=>`<option value="${esc(p.id)}"${j.projectId===p.id?' selected':''}>${esc(p.name)}</option>`).join('')}</select></div><div><label>Status</label><select id="exj_s">${['Proposed','Active','Completed','Dissolved'].map(s=>`<option${(j.status||'Active')===s?' selected':''}>${s}</option>`).join('')}</select></div></div>
+ <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:12px"><button class="btn pri" data-act="exJvSave" data-i="${i}">💾 Save</button>${i>=0?`<button class="btn" data-act="exJvDel" data-i="${i}">🗑 Delete</button>`:''}<button class="btn" data-act="closeSheet">Cancel</button></div></div>`)}
+
+/* ---------- CSV ---------- */
+function exCsvOut(name,rows){if(!rows.length){toast('Nothing to export');return}const K=[...new Set(rows.flatMap(r=>Object.keys(r)))];const q=v=>{v=v==null?'':String(v);return /[",\n]/.test(v)?'"'+v.replace(/"/g,'""')+'"':v};
+ download(name+'.csv','\ufeff'+[K.join(',')].concat(rows.map(r=>K.map(k=>q(r[k])).join(','))).join('\n'),'text/csv');toast('CSV exported')}
+
+/* ---------- handlers ---------- */
+Object.assign(H,{
+ exGo:t=>go(t.dataset.v),
+ exProj:t=>exProjSheet(t.dataset.id),exNewProj:()=>exProjSheet(''),exRegional:()=>exRegionalSheet(),
+ exOpenProj:t=>{closeSheet();LS.set('proj',t.dataset.id);try{renderHeader()}catch(e){}go('pdash')},
+ exPin:t=>{const u='https://www.google.com/maps/search/?api=1&query='+encodeURIComponent(t.dataset.lat+','+t.dataset.lng);try{window.open(u,'_blank','noopener')}catch(e){toast(u)}},
+ exProjSave:async t=>{const id=t.dataset.id;const g=k=>{const e=$('#exp_'+k);return e?e.value.trim():''};const name=g('name');if(!name){toast('Add a project name');return}
+  const o={name,ref:g('ref'),coId:g('coId'),client:g('client'),pm:g('pm'),sector:g('sector'),status:g('status'),region:g('region'),country:g('country'),value:g('value')?+g('value'):'',pct:g('pct')!==''?Math.max(0,Math.min(100,+g('pct'))):'',start:g('start'),end:g('end'),lat:g('lat'),lng:g('lng'),rag:g('rag'),notes:g('notes')};
+  const c=clone(Store.c());c.projects=clone(c.projects||[]);if(id){const p=c.projects.find(x=>x.id===id);if(p)Object.assign(p,o)}else c.projects.push(Object.assign({id:'p'+uid()},o));
+  await Store.putCfg(c);closeSheet();try{renderHeader()}catch(e){}render(true);toast(id?'Project saved':'Project created')},
+ exAsk:async t=>{const mode=t.dataset.mode||'';const q=($('#ex_q')||{}).value||'';if(!mode&&!q.trim()){toast('Type a question first');return}const out=$('#ex_ao');if(out)out.textContent='✦ Thinking…';
+  const data=JSON.stringify(exSnapshot()).slice(0,60000);const task=mode==='board'?'Write a concise board report (UK English, max 400 words) with sections: Headline, Portfolio health, Commercial, Programme, Safety & quality, Decisions needed.':mode==='risk'?'List the top 5 portfolio risks in priority order. For each: project, the evidence in the data, and one recommended action. UK English, short.':'Answer this question from the executive: '+q;
+  try{const r=await aiText(`You are the executive assistant for ${Store.c().company}, a construction business. Use ONLY the portfolio data below. If data is missing, say so plainly rather than guessing. ${task}\n\nPortfolio data (JSON): ${data}`);if(out)out.textContent=r||'No answer'}catch(e){if(out)out.textContent='';aiErr(e)}},
+ exKAdd:()=>{const have=new Set(exKList().map(x=>x.k));sheet(`<div class="exf"><h2 style="margin:0">＋ Add a KPI</h2>${Object.keys(EX_KPI).map(k=>`<div style="display:flex;align-items:center;gap:8px;padding:8px 0;border-bottom:1px solid #f1f5f9"><b style="flex:1">${esc(EX_KPI[k].n)}</b>${have.has(k)?'<small>✓ added</small>':`<button class="btn sm pri" data-act="exKPick" data-k="${k}">Add</button>`}</div>`).join('')}<div style="margin-top:12px"><button class="btn" data-act="closeSheet">Close</button></div></div>`)},
+ exKPick:async t=>{const L=exKList().slice();L.push({k:t.dataset.k,t:'',d:/red|over|inc|ncr|costvar|snags|debt|rfi/.test(t.dataset.k)?'lt':'gt'});closeSheet();await exKSave(L);toast('KPI added')},
+ exKDel:async t=>{const L=exKList().slice();L.splice(+t.dataset.i,1);await exKSave(L)},
+ exKMove:async t=>{const L=exKList().slice();const i=+t.dataset.i,j=i+(+t.dataset.d);if(j<0||j>=L.length)return;[L[i],L[j]]=[L[j],L[i]];await exKSave(L)},
+ exKEdit:t=>exKTarget(+t.dataset.i),
+ exKTSave:async t=>{const L=clone(exKList());const i=+t.dataset.i;const v=$('#exk_t').value.trim();L[i].t=v===''?'':+v;L[i].d=$('#exk_d').value;closeSheet();await exKSave(L);toast('Target saved')},
+ exKReset:async()=>{await exKSave(clone(EX_KDEF));toast('Default KPIs restored')},
+ exBSave:()=>{sheet(`<div class="exf"><h2 style="margin:0">💾 Save report</h2><label>Report name</label><input id="exb_n" placeholder="e.g. Snags by trade"><div style="display:flex;gap:8px;margin-top:12px"><button class="btn pri" data-act="exBSave2">Save</button><button class="btn" data-act="closeSheet">Cancel</button></div></div>`)},
+ exBSave2:async()=>{const n=$('#exb_n').value.trim();if(!n){toast('Add a name');return}const c=clone(Store.c());c.biReports=(c.biReports||[]).concat([Object.assign({name:n},EXB())]);await Store.putCfg(c);closeSheet();render(true);toast('Report saved')},
+ exBLoad:t=>{const s=(Store.c().biReports||[])[+t.dataset.i];if(!s)return;const o=Object.assign({},s);delete o.name;LS.set('exB',o);render(true)},
+ exBDel:async t=>{const c=clone(Store.c());c.biReports=(c.biReports||[]).filter((x,i)=>i!==+t.dataset.i);await Store.putCfg(c);render(true)},
+ exCsv:t=>{const k=t.dataset.k;if(k==='portfolio')return exCsvOut('portfolio-'+exToday(),exSnapshot());const C=EXB();const b=exBI(C);if(k==='bi')return exCsvOut('report-'+exToday(),b.rows.map(r=>({[b.grp||'group']:r.k,[C.agg==='count'?'count':C.agg+'_'+C.fld]:r.v})));exCsvOut(C.src.replace(':','-')+'-'+exToday(),b.R)},
+ exCo:t=>exCoSheet(t.dataset.k),
+ exCoSave:async t=>{const k=t.dataset.k;const p=$('#exc_p').value;if(p===k){toast('A company can’t be its own parent');return}
+  let x=p;const G=exGrp();for(let n=0;x&&n<50;n++){if(x===k){toast('That would make a loop in the group structure');return}x=(G.co[x]||{}).parent}
+  await exGrpSave(g=>{g.co[k]={ctype:$('#exc_t').value,parent:p,share:$('#exc_s').value,country:$('#exc_c').value.trim(),regno:$('#exc_r').value.trim()}});closeSheet();toast('Saved')},
+ exJv:t=>exJvSheet(+t.dataset.i),
+ exJvSave:async t=>{const i=+t.dataset.i;const n=$('#exj_n').value.trim();if(!n){toast('Add a JV name');return}const partners=$('#exj_p').value.split('\n').map(l=>l.trim()).filter(Boolean).map(l=>{const m=l.match(/^(.*?)[,;\t]\s*([\d.]+)\s*%?$/);return m?{n:m[1].trim(),s:+m[2]}:{n:l,s:''}});
+  const tot=partners.reduce((a,p)=>a+(+p.s||0),0);if(partners.every(p=>p.s!=='')&&Math.abs(tot-100)>0.01){toast('Shares add up to '+tot+'% – they should total 100%');return}
+  const j={name:n,partners,projectId:$('#exj_pr').value,status:$('#exj_s').value};await exGrpSave(g=>{g.jv=g.jv||[];if(i>=0)g.jv[i]=j;else g.jv.push(j)});closeSheet();toast('Joint venture saved')},
+ exJvDel:async t=>{const i=+t.dataset.i;await exGrpSave(g=>{g.jv=(g.jv||[]).filter((x,k)=>k!==i)});closeSheet();toast('Deleted')},
+ exPref:async t=>{const x=Store.reg[t.dataset.id];if(!x)return;const n=clone(x);n.v=n.v||{};n.v.preferred=n.v.preferred==='Yes'?'':'Yes';await Store.put('reg',n);render(true)}
+});
+if(!H.closeSheet)H.closeSheet=()=>closeSheet();
+/* filters: change/input on [data-ex] and [data-exb] */
+(function(){let tm=0;const rr=()=>{try{const a=document.activeElement;if(a&&a.blur)a.blur()}catch(e){}render(true)};const up=e=>{const t=e.target;if(!t||!t.dataset)return;if(t.dataset.ex){const F=EXF();F[t.dataset.ex]=t.type==='checkbox'?t.checked:t.value;LS.set('exF',F);if(t.dataset.ex==='q'){clearTimeout(tm);tm=setTimeout(()=>{rr();const q=document.querySelector('[data-ex="q"]');if(q){q.focus();q.setSelectionRange(q.value.length,q.value.length)}},350)}else rr()}
+ else if(t.dataset.exb){const C=EXB();C[t.dataset.exb]=t.value;if(t.dataset.exb==='src'){C.grp='';C.fld=''}if(t.dataset.exb==='agg'&&t.value!=='count'&&!C.fld){const NF=exFields(exRows(C.src)).filter(f=>f.num&&!/^(code|ref|num|n|order|level|pred)$/.test(f.k));const f=NF.find(f=>/budget|value|actual|cost|amount|total|hours/i.test(f.k))||NF[0];C.fld=f?f.k:''}LS.set('exB',C);rr()}};
+ document.addEventListener('change',e=>{if(e.target&&e.target.dataset&&e.target.dataset.ex==='q')return;up(e)});document.addEventListener('input',e=>{if(e.target&&e.target.dataset&&e.target.dataset.ex==='q')up(e)})})();
+
+/* ---------- menus ---------- */
+SEC_ADD.push(['portfolio','📈','Executive & Portfolio'],['kpis','🎯','KPI dashboard'],['bi','📊','BI builder – your own reports'],['group','🏢','Group structure, JVs & org chart']);
+Object.assign(SEC_V,{portfolio:'Ownership Centre',kpis:'Reports & Analytics',bi:'Reports & Analytics',group:'Company Management'});
+Object.assign(VIEW_MOD,{portfolio:'pdash',kpis:'pdash',bi:'pdash',group:'home'});
+Object.assign(PARENT,{portfolio:'ownc',kpis:'portfolio',bi:'portfolio',group:'cos'});
+Object.assign(APPS,{portfolio:['📈','Executive & Portfolio'],kpis:['🎯','KPI dashboard'],bi:['📊','BI builder'],group:['🏢','Group & companies']});
+try{if(typeof MSCR!=='undefined')Object.assign(MSCR,{portfolio:['Executive',['portfolio','📈','Portfolio']],kpis:['Executive',['kpis','🎯','KPIs']],bi:['Executive',['bi','📊','BI builder']],group:['Company',['group','🏢','Group & companies']]})}catch(e){}
+/* Ownership Centre gets an Executive strip */
+{const _o=vOwnc;vOwnc=function(){const h=_o.apply(this,arguments);const strip=`<div class="ocK" style="margin-top:10px"><div data-act="ocGo" data-t="v:portfolio"><b>📈</b><span>Executive & Portfolio</span></div><div data-act="ocGo" data-t="v:kpis"><b>🎯</b><span>KPI dashboard</span></div><div data-act="ocGo" data-t="v:bi"><b>📊</b><span>BI builder</span></div><div data-act="ocGo" data-t="v:group"><b>🏢</b><span>Group & JVs</span></div><div data-act="ocGo" data-t="v:blueprint"><b>🗺</b><span>Platform blueprint</span></div></div>`;const i=h.indexOf('</div>',h.indexOf('class="sub"'));return i>0?h.slice(0,i+6)+strip+h.slice(i+6):h+strip}}
+
+/* ===================== 🗺 PLATFORM BLUEPRINT – every requirement, its status, and where it lives =====================
+   Tracks the three Construction-OS vision documents item by item so we can build them one at a time:
+   ✅ built (tap to open it) · 🟡 partly built · ⬜ still to build. Owner can add notes and change status. */
+(function(){const st=document.createElement('style');st.textContent=`
+.bp .sec{background:#fff;border:1.5px solid var(--line,#e2e8f0);border-radius:14px;margin:10px 0;overflow:hidden}
+.bp .sh{display:flex;align-items:center;gap:10px;padding:11px 13px;cursor:pointer}.bp .sh b{flex:1;font-size:15px}
+.bp .pb{height:7px;width:90px;background:#e2e8f0;border-radius:99px;overflow:hidden}.bp .pb i{display:block;height:100%;background:#16a34a}
+.bp .it{display:flex;align-items:flex-start;gap:9px;padding:8px 13px;border-top:1px solid #f1f5f9;font-size:14px}.bp .it .s{font-size:17px;line-height:1.1;cursor:pointer}
+.bp .it .t{flex:1}.bp .it small{color:#64748b}.bp .ln{display:inline-block;margin:3px 5px 0 0;border:1.5px solid var(--line,#e2e8f0);border-radius:999px;padding:2px 9px;font:700 12px Barlow,system-ui;cursor:pointer;background:#f8fafc}
+.bp .big{display:flex;gap:14px;align-items:center;background:#0f172a;color:#fff;border-radius:16px;padding:14px 16px;margin:10px 0}.bp .big b{font:800 34px Barlow,system-ui}
+.bp .big .pb{flex:1;height:10px;background:#334155}.bp .note{color:#92400e;background:#fffbeb;border-radius:8px;padding:2px 7px;font-size:12.5px;display:inline-block;margin-top:3px}`;document.head.appendChild(st)})();
+/* [id, title, status b/p/t, links ("v:view" or "r:register"), note] */
+const BP=[
+ {d:1,s:'1 · Executive & Portfolio + Company Management',i:[
+  ['1a','Portfolio of all projects – RAG, % complete, budget vs actual, milestones','b',['v:portfolio']],
+  ['1b','Regional & global dashboards (region, country, company, sector)','b',['v:portfolio']],
+  ['1c','Configurable KPI dashboard with targets','b',['v:kpis']],
+  ['1d','BI / report builder across all data, CSV export, saved reports','b',['v:bi','v:summary','v:insights']],
+  ['1e','AI Executive Assistant & board report','b',['v:portfolio']],
+  ['1f','Multi-company: parent, subsidiaries, branches, share %','b',['v:group','v:cos']],
+  ['1g','Joint ventures with partner shares','b',['v:group']],
+  ['1h','Organisation chart','b',['v:group','r:staff']],
+  ['1i','Departments, frameworks, preferred suppliers','b',['v:depts','r:frameworks','v:group']],
+  ['1j','Interactive world map of projects','p',['v:omap'],'Project pins open in maps; a full live map layer comes next']]},
+ {d:1,s:'2 · Design & Engineering',i:[['2a','Design reviews & comments','b',['r:designrev']],['2b','Technical queries & RFIs','b',['r:tq','r:rfi']],['2c','Design calculations library & checks','t',[]],['2d','Design responsibility matrix','b',['v:raci']]]},
+ {d:1,s:'3 · BIM & Digital Twin',i:[['3a','3D model viewer (IFC)','b',['v:bim']],['3b','Model & clash log','b',['r:models']],['3c','Digital twin with live sensors','p',['r:iot'],'Sensor register built – live feeds need the device provider']]},
+ {d:1,s:'4 · Drawing management (Bluebeam-style)',i:[['4a','Drawing register, revisions, PDF mark-up','b',['v:drawings']],['4b','Pins, snags & photos on drawings','b',['v:drawings','v:insp']],['4c','Measure / take-off on drawings','p',['v:drawings']],['4d','Transmittals','b',['r:trans']]]},
+ {d:1,s:'5 · QS & Commercial',i:[['5a','Cost plan, budget, committed, forecast','b',['v:cost','v:evm']],['5b','Variations & compensation events','b',['r:var']],['5c','Applications for payment, retentions','b',['r:apps','r:retent']],['5d','Final account & cash flow forecast','p',['v:fin']]]},
+ {d:1,s:'6 · Estimating',i:[['6a','Estimates & cost plans','b',['r:estimates']],['6b','Rates & price book','b',['r:rates']],['6c','Quantity take-off from drawings / BIM to estimate','t',[]]]},
+ {d:1,s:'7 · Planning (P6 / MS Project)',i:[['7a','Gantt programme with links & critical path','b',['v:programme']],['7b','Cost-loaded programme / EVM','b',['v:evm']],['7c','Import / export MS Project & P6 (XML)','p',['v:programme'],'Excel/CSV in; P6 XER/XML next']]},
+ {d:1,s:'8 · QA / QC',i:[['8a','Snagging & inspections (AuditMaster level)','b',['v:insp','v:sncfg']],['8b','ITPs, NCRs, audits, testing, commissioning','b',['v:itp','r:ncr','r:audits','r:test','r:comm']],['8c','Quality dashboard','b',['v:qdash']]]},
+ {d:1,s:'9 · Health & Safety',i:[['9a','RAMS builder','b',['v:rams']],['9b','Permits, COSHH, incidents, observations','b',['r:permits','r:coshh','r:incid','r:obs']],['9c','Inductions, site access, lone worker','b',['v:induct','v:access','v:lone']]]},
+ {d:1,s:'10 · Marketplace & procurement',i:[['10a','Marketplace & catalogue','b',['v:shop','r:market']],['10b','RFQs, POs, e-auctions','b',['r:rfq','r:po','v:eauc']],['10c','Supplier sign-up & performance','b',['v:supjoin','r:supperf']]]},
+ {d:1,s:'11 · Logistics',i:[['11a','Deliveries, vehicles, crane bookings','b',['r:deliv','r:vehicles','r:cranes']],['11b','Live vehicle tracking','t',[]]]},
+ {d:1,s:'12 · Workforce',i:[['12a','Clock in/out, timesheets, payroll','b',['v:clock','v:timesheets','r:payroll']],['12b','Worker passport, training matrix','b',['v:wpass','v:matrix']],['12c','HR: employees, vacancies, candidates, appraisals','b',['r:staff','r:jobs','r:cands','r:apprs']]]},
+ {d:1,s:'13 · Plant & Equipment',i:[['13a','Plant register, maintenance, calibration, fuel, bookings','b',['r:plant','v:maint','r:calib','r:fuel','r:booking']]]},
+ {d:1,s:'14 · Asset management',i:[['14a','Asset register, PPM, spares','b',['r:asset','r:ppm','r:spare','r:assets']]]},
+ {d:1,s:'15 · Facilities management',i:[['15a','Work orders & helpdesk','b',['r:wo']],['15b','O&M manual','b',['v:om']]]},
+ {d:1,s:'16 · Land & Property',i:[['16a','Properties & leases','b',['r:props']],['16b','Land acquisition & planning applications','t',[]]]},
+ {d:1,s:'17 · Infrastructure',i:[['17a','Highways / rail / utilities templates','p',['v:setup']]]},
+ {d:1,s:'18 · Offshore & Marine',i:[['18a','Offshore & marine module','t',[]]]},
+ {d:1,s:'19 · Underground & tunnelling',i:[['19a','Tunnelling & underground module','t',[]]]},
+ {d:1,s:'20 · MMC / off-site manufacture',i:[['20a','Factory production & tracking','t',[]]]},
+ {d:1,s:'21 · AI Construction Brain',i:[['21a','Site AI assistant','b',['v:ai']],['21b','AI workforce & meeting recorder','b',['v:aiwf','v:meet']],['21c','Company-wide AI that learns from all projects','p',['v:ai','r:kb']]]},
+ {d:1,s:'22 · Universal Workflow Engine',i:[['22a','Approval workflows & matrix','b',['v:wfboard','v:wfset','v:approvals']],['22b','Automations','b',['v:autos']]]},
+ {d:2,s:'Global data model',i:[['g1','Project → Building → Floor → Room → Asset hierarchy','p',['v:projadmin'],'Projects and locations exist – full building/floor/room tree next'],['g2','Drawing → Spec → ITP → Inspection → Snag → NCR links','p',['v:itp','v:insp']],['g3','Commissioning → O&M → Warranty → Maintenance','b',['r:comm','v:om','r:warr','r:ppm']]]},
+ {d:2,s:'Missing modules (document 2)',i:[['m1','CDE / ISO 19650 document control','p',['v:docs','r:trans'],'Status codes & suitability next'],['m2','Knowledge base','b',['r:kb']],['m3','Design automation','t',[]],['m4','GIS','p',['v:omap']],['m5','Temporary works','b',['r:tw']],['m6','CRM','b',['v:crm','r:leads','r:clients']],['m7','Bid / tender management','b',['r:opps']],['m8','Legal & contracts (NEC / JCT / FIDIC)','p',['r:contracts','r:disputes'],'Registers built – clause timers next'],['m9','Resource management','b',['r:resource']],['m10','Multiple AI agents','p',['v:aiwf']],['m11','Client portal','b',['v:portal']],['m12','Compliance engine','p',['r:gov','r:bizpass']],['m13','Construction University','b',['v:academy','v:courses']],['m14','Integrated communications','b',['v:chat','v:mail','v:meet']],['m15','App store','p',['v:shop']]]},
+ {d:3,s:'Universal workspace (document 3)',i:[['w1','Drag-and-drop linking between items','p',['v:files']],['w2','Universal viewer (PDF, images, Office, CAD, IFC)','p',['v:files','v:bim'],'DWG needs a CAD viewer service'],['w3','Tabs & multi-screen','b',['v:snap']],['w4','Sharing engine','b',['v:files']],['w5','Digital signatures','b',['v:scansign']],['w6','Paperless forms & form builder','b',['v:forms','v:library']],['w7','Page builder','p',['v:office']],['w8','Storage choice (device / cloud)','b',['v:storage']],['w9','Open integrations, webhooks & API','b',['v:hooks']],['w10','Universal search','b',[]]]},
+ {d:4,s:'Connections – built-in first, then any provider',i:[
+  ['c1','Own Docs, Sheets & Slides (Word / Excel / PowerPoint files)','b',['v:office']],['c2','Own email, calendar, meetings, chat','b',['v:mail','v:ocal','v:meet','v:chat']],['c3','Own files & cloud storage','b',['v:files','v:storage']],
+  ['c4','Microsoft 365 – Outlook, Teams, OneDrive, SharePoint','p',['v:connect'],'Needs your Microsoft app registration (client ID) to go live'],['c5','Google Workspace – Gmail, Drive, Calendar, Meet','p',['v:connect'],'Needs your Google Cloud OAuth client to go live'],
+  ['c6','Dropbox, Box','p',['v:connect'],'Needs a Dropbox app key'],['c7','Apple – iCloud calendar, Files, Maps','p',['v:connect'],'.ics calendar and Apple Maps links work today'],
+  ['c8','Autodesk (AutoCAD, Revit, ACC) & Bluebeam','p',['v:bim','v:drawings'],'IFC/PDF in today – Autodesk Platform Services key for DWG/RVT'],['c9','Any other app via webhooks / Zapier / API','b',['v:hooks']]]}];
+const BP_DOC={1:'Document 1 – the 22 sections',2:'Document 2 – data model & missing modules',3:'Document 3 – universal workspace',4:'Connections'};
+const bpOv=()=>Store.c().bpOv||{};
+const bpSt=x=>(bpOv()[x[0]]||{}).s||x[2];
+const BP_IC={b:'✅',p:'🟡',t:'⬜'};
+function bpLab(l){const k=l.slice(2);if(l[0]==='r'){try{return (REG[k].ic||'🗂')+' '+REG[k].n}catch(e){return k}}const a=(typeof APPS!=='undefined'&&APPS[k])||null;return a?a[0]+' '+a[1]:k}
+function bpScore(L){if(!L.length)return 0;return Math.round(L.reduce((a,x)=>a+({b:1,p:.5,t:0})[bpSt(x)],0)/L.length*100)}
+function vBlueprint(){const all=BP.flatMap(s=>s.i);const f=LS.get('bpF','');const open=LS.get('bpOpen',{});
+ const c={b:0,p:0,t:0};all.forEach(x=>c[bpSt(x)]++);
+ let h='',lastD=0;BP.forEach((S,si)=>{const L=S.i.filter(x=>!f||bpSt(x)===f);if(!L.length)return;if(S.d!==lastD){h+=`<h3 style="margin:16px 0 4px">${esc(BP_DOC[S.d])}</h3>`;lastD=S.d}const sc=bpScore(S.i);const isO=open[si]!==undefined?open[si]:(f!==''||sc<100);
+  h+=`<div class="sec"><div class="sh" data-act="bpTog" data-i="${si}"><b>${esc(S.s)}</b><div class="pb"><i style="width:${sc}%"></i></div><small style="width:38px;text-align:right;font-weight:700">${sc}%</small><span>${isO?'▾':'▸'}</span></div>${isO?L.map(x=>{const n=(bpOv()[x[0]]||{}).n||x[4]||'';return `<div class="it"><span class="s" data-act="bpCyc" data-id="${x[0]}" title="Change status">${BP_IC[bpSt(x)]}</span><div class="t">${esc(x[1])}${x[3].length?'<br>'+x[3].map(l=>`<span class="ln" data-act="ocGo" data-t="${esc(l)}">${esc(bpLab(l))}</span>`).join(''):''}${n?`<br><span class="note">${esc(n)}</span>`:''}</div><button class="btn sm" data-act="bpNote" data-id="${x[0]}">✎</button></div>`}).join(''):''}</div>`});
+ const tot=bpScore(all);
+ return `<div class="ex bp"><h1>🗺 Platform blueprint</h1><div class="sub">Every requirement from your three Construction-OS documents, checked off one by one. Tap a green link to open the screen that does it; tap the status icon to change it.</div>${typeof exTabs==='function'?exTabs('blueprint'):''}
+ <div class="big"><b>${tot}%</b><div style="flex:1"><div>${c.b} built · ${c.p} partly built · ${c.t} to build</div><div class="pb" style="width:100%;margin-top:6px"><i style="width:${tot}%"></i></div></div></div>
+ <div class="tabs">${[['','All'],['b','✅ Built'],['p','🟡 Partly built'],['t','⬜ To build']].map(([k,l])=>`<button class="${f===k?'on':''}" data-act="bpF" data-f="${k}">${l}</button>`).join('')}</div>${h}<div style="height:90px"></div></div>`}
+async function bpSet(id,fn){const c=clone(Store.c());c.bpOv=c.bpOv||{};c.bpOv[id]=Object.assign({},c.bpOv[id]||{});fn(c.bpOv[id]);await Store.putCfg(c);render(true)}
+Object.assign(H,{
+ bpF:t=>{LS.set('bpF',t.dataset.f);render(true)},
+ bpTog:t=>{const o=LS.get('bpOpen',{});const i=t.dataset.i;const S=BP[+i];const f=LS.get('bpF','');const cur=o[i]!==undefined?o[i]:(f!==''||bpScore(S.i)<100);o[i]=!cur;LS.set('bpOpen',o);render(true)},
+ bpCyc:async t=>{const x=BP.flatMap(s=>s.i).find(y=>y[0]===t.dataset.id);if(!x)return;const nx={b:'p',p:'t',t:'b'}[bpSt(x)];await bpSet(x[0],o=>{o.s=nx})},
+ bpNote:t=>{const id=t.dataset.id;const x=BP.flatMap(s=>s.i).find(y=>y[0]===id);const n=(bpOv()[id]||{}).n||x[4]||'';sheet(`<div class="exf"><h2 style="margin:0">✎ ${esc(x[1])}</h2><label>Note</label><textarea id="bp_n" rows="4">${esc(n)}</textarea><div style="display:flex;gap:8px;margin-top:12px"><button class="btn pri" data-act="bpNoteSave" data-id="${esc(id)}">💾 Save</button><button class="btn" data-act="closeSheet">Cancel</button></div></div>`)},
+ bpNoteSave:async t=>{const v=$('#bp_n').value.trim();closeSheet();await bpSet(t.dataset.id,o=>{o.n=v})}
+});
+SEC_ADD.push(['blueprint','🗺','Platform blueprint – what’s built']);Object.assign(SEC_V,{blueprint:'Ownership Centre'});Object.assign(VIEW_MOD,{blueprint:'__admin'});Object.assign(PARENT,{blueprint:'ownc'});Object.assign(APPS,{blueprint:['🗺','Platform blueprint']});
+
 </script>
-<script src="/install.js" data-accent="#f59e0b" data-name="Construction-OS" defer></script>
 </body>
 </html>
