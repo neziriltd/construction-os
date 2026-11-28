@@ -14,10 +14,10 @@
 
   /* ---------- styles ---------- */
   const st = document.createElement('style'); st.textContent = `
-  #cosL{position:fixed;inset:0;z-index:2147483000;background:linear-gradient(160deg,#0f172a,#1e293b 60%,#0b1220);display:flex;align-items:center;justify-content:center;padding:20px;font-family:Barlow,system-ui,-apple-system,Segoe UI,sans-serif}
+  #cosL{position:fixed;inset:0;z-index:2147483000;background:linear-gradient(160deg,#0f172a,#1e293b 60%,#0b1220);display:flex;flex-direction:column;align-items:center;justify-content:center;overflow:auto;padding:20px;font-family:Barlow,system-ui,-apple-system,Segoe UI,sans-serif}
   #cosL .bx{width:min(420px,100%);background:#fff;border-radius:20px;padding:26px;box-shadow:0 30px 80px rgba(0,0,0,.5)}
   #cosL h1{margin:6px 0 2px;font:800 26px Barlow,system-ui}#cosL .sub{color:#64748b;font-size:14.5px;margin-bottom:14px}
-  #cosL .lg{display:flex;align-items:center;gap:10px}#cosL .lg img{height:44px;max-width:160px;object-fit:contain}#cosL .lg b{width:44px;height:44px;border-radius:12px;background:#f59e0b;display:grid;place-items:center;font:800 18px Barlow,system-ui,sans-serif;color:#0f172a}
+  #cosL .lg{display:flex;align-items:center;gap:10px}#cosL .lg img{height:44px;max-width:160px;object-fit:contain}#cosL .cosbig{display:block;width:min(300px,72vw);height:auto;margin:0 auto 14px;filter:drop-shadow(0 10px 30px rgba(245,158,11,.25))}#cosL .lg b{width:44px;height:44px;border-radius:12px;background:#f59e0b;display:grid;place-items:center;font:800 18px Barlow,system-ui,sans-serif;color:#0f172a}
   #cosL label{display:block;font:700 13px Barlow,system-ui;color:#334155;margin:10px 0 4px}#cosL input,#cosP input,#cosP select{width:100%;box-sizing:border-box;border:1.5px solid #cbd5e1;border-radius:11px;padding:11px 12px;font:500 16px system-ui}
   #cosL input:focus,#cosP input:focus,#cosP select:focus{outline:2px solid #f59e0b;border-color:#f59e0b}
   #cosL button.go,#cosP .p{width:100%;margin-top:16px;border:0;border-radius:12px;padding:13px;background:#f59e0b;color:#0f172a;font:800 16px Barlow,system-ui;cursor:pointer}
@@ -36,7 +36,7 @@
 
   /* ---------- sign in / first set-up / change password ---------- */
   let loginDone; const loginP = new Promise(r => loginDone = r);
-  function screen(html, bind) { let el = $('#cosL'); if (!el) { el = document.createElement('div'); el.id = 'cosL'; (document.body || document.documentElement).appendChild(el); } el.innerHTML = `<div class="bx"><div class="lg">${ME.st && ME.st.logo ? `<img src="${esc(ME.st.logo)}" alt="">` : '<b>OS</b>'}<div><div style="font:800 15px Barlow,system-ui,sans-serif">${esc(ME.st ? ME.st.company : 'Construction-OS')}</div><div style="color:#94a3b8;font-size:12px">Construction-OS™</div></div></div>${html}<div class="ft">Protected – no ID, no access. Ask your administrator for a login.</div></div>`; bind(el); }
+  function screen(html, bind) { let el = $('#cosL'); if (!el) { el = document.createElement('div'); el.id = 'cosL'; (document.body || document.documentElement).appendChild(el); } el.innerHTML = `<img class="cosbig" src="/img/cos-logo.webp" alt="Construction-OS – a smarter built world"><div class="bx"><div class="lg">${ME.st && ME.st.logo ? `<img src="${esc(ME.st.logo)}" alt="">` : '<img src="/img/icon-192.png" alt="" style="height:44px">'}<div><div style="font:800 15px Barlow,system-ui,sans-serif">${esc(ME.st ? ME.st.company : 'Construction-OS')}</div><div style="color:#94a3b8;font-size:12px">Construction-OS™</div></div></div>${html}<div class="ft">Protected – no ID, no access. Ask your administrator for a login.</div></div>`; bind(el); }
   const busy = (b, t) => { b.disabled = !!t; if (t) { b.dataset.l = b.textContent; b.textContent = t; } else if (b.dataset.l) b.textContent = b.dataset.l; };
   function showLogin(msg) {
     screen(`<h1>Sign in</h1><div class="sub">Use the email (or username) and password your administrator gave you.</div><form id="cl_f"><label>Email or username</label><input id="cl_u" autocomplete="username" autocapitalize="none" autocorrect="off" spellcheck="false" required><label>Password</label><input id="cl_p" type="password" autocomplete="current-password" required><button class="go" type="submit">Sign in</button><div class="er" id="cl_e">${esc(msg || '')}</div></form><div class="sub" style="margin-top:10px;font-size:13px">Forgotten your password? Your administrator can reset it.</div>`, el => {
@@ -119,7 +119,9 @@
   sample.limits = async () => ({ images: true });
 
   const portal = { create: async o => api('portal', { method: 'POST', body: o }) };
-  window.claude = { use: async n => { if (['db', 'user', 'assets', 'portal'].includes(n)) { await loginP; if (n === 'db') await loadedP; } return n === 'db' ? dbApi : n === 'user' ? userApi : n === 'assets' ? assets : n === 'downloads' ? downloads : n === 'sample' ? sample : n === 'portal' ? portal : null; } };
+  /* secure share links stored on this website's server */
+  const share = { link: async (blob, name) => { const r = await fetch('/api/share?name=' + encodeURIComponent(name || 'file'), { method: 'POST', credentials: 'same-origin', headers: { 'content-type': (blob && blob.type) || 'application/octet-stream' }, body: blob }); const j = await r.json().catch(() => ({})); if (!r.ok) throw new Error(j.error || 'Could not create the link'); return { url: j.url, exp: j.exp }; } };
+  window.claude = { use: async n => { if (['db', 'user', 'assets', 'portal', 'share'].includes(n)) { await loginP; if (n === 'db') await loadedP; } return n === 'db' ? dbApi : n === 'user' ? userApi : n === 'assets' ? assets : n === 'downloads' ? downloads : n === 'sample' ? sample : n === 'portal' ? portal : n === 'share' ? (ME.u && ME.u.level !== 'viewer' ? share : null) : null; } };
 
   /* ---------- account button & People & logins ---------- */
   function accBtn() { let b = $('#cosAcc'); if (!b) { b = document.createElement('button'); b.id = 'cosAcc'; b.title = 'Your account'; b.onclick = () => panel('me'); document.body.appendChild(b); } b.textContent = String(ME.u.name || ME.u.login).split(/\s+/).map(w => w[0]).slice(0, 2).join('').toUpperCase(); }

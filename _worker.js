@@ -359,6 +359,19 @@ async function api(req, env, url, parts, ctx) {
   try {
   if (r === 'me') { if (dirty) await save(); return J(200, { me: pub(A, me) }); }
   if (r === 'oauth') { if (dirty) await save(); return await oauthApi(req, env, url, parts, me); }
+  if (r === 'share') { if (dirty) await save(); const db = env.DB;
+    if (req.method === 'POST' && !parts[2]) { if (me.level === 'viewer') return J(403, { error: 'View-only access can’t share files.' }); const len = +(req.headers.get('content-length') || 0); if (len > 25 * 1048576) return J(413, { error: 'Files up to 25 MB can be shared by link.' });
+      const buf = new Uint8Array(await req.arrayBuffer()); if (!buf.length) return J(400, { error: 'The file is empty.' }); if (buf.length > 25 * 1048576) return J(413, { error: 'Files up to 25 MB can be shared by link.' });
+      const name = String(url.searchParams.get('name') || 'file').replace(/[\\/:*?"<>|\r\n]/g, '_').slice(0, 180); const days = Math.min(365, Math.max(1, +url.searchParams.get('days') || 60));
+      const b = await blobPut(db, buf, req.headers.get('content-type') || 'application/octet-stream', me.id); const token = hex(rnd(16));
+      await kvSet(db, 'share:' + token, { id: b.id, name, size: b.size, by: me.id, byName: me.name || me.login, at: Date.now(), exp: Date.now() + days * 864e5, views: 0 });
+      const idx = await kvGet(db, 'shares', []); idx.unshift(token); await kvSet(db, 'shares', idx.slice(0, 2000));
+      return J(200, { url: url.origin + '/s/' + token + '/' + encodeURIComponent(name), token, exp: Date.now() + days * 864e5 }); }
+    if (req.method === 'GET' && !parts[2]) { const adm = (LEVELS[me.level] || 0) >= 4; const idx = await kvGet(db, 'shares', []); const out = [];
+      for (const t of idx.slice(0, 300)) { const x = await kvGet(db, 'share:' + t, null); if (x && (adm || x.by === me.id)) out.push({ token: t, name: x.name, size: x.size, by: x.byName, at: x.at, exp: x.exp, views: x.views || 0, revoked: !!x.revoked, url: url.origin + '/s/' + t + '/' + encodeURIComponent(x.name) }); }
+      return J(200, { links: out }); }
+    if (req.method === 'DELETE' && parts[2]) { const t = String(parts[2]).replace(/[^a-f0-9]/g, ''); const x = await kvGet(db, 'share:' + t, null); if (!x) return J(404, { error: 'Not found' }); if (x.by !== me.id && (LEVELS[me.level] || 0) < 4) return J(403, { error: 'Only the sender or an administrator can switch this link off.' }); x.revoked = true; await kvSet(db, 'share:' + t, x); return J(200, { ok: true }); }
+    return J(404, { error: 'Unknown request' }); }
   if (r === 'password' && req.method === 'POST') { const d = await body(req, 1e4); if (!me.mustChange && !(await checkPw(me, d.current))) return J(403, { error: 'Your current password is wrong.' }); if (!pwOK(A, d.password)) return J(400, { error: 'New password: at least ' + Math.max(8, +POL(A).minLen || 8) + ' characters with letters and a number.' }); await setPw(me, d.password); me.mustChange = false; audit(A, me, 'changed own password', me.name); await save(); return J(200, { me: pub(A, me) }); }
   if (r === 'mfa') { const act = parts[2]; const d = req.method === 'POST' ? await body(req, 1e4) : {};
     if (act === 'setup') { me.totpPending = b32enc(rnd(20)); await save(); const co = (await company(db)).company; return J(200, { secret: me.totpPending, url: 'otpauth://totp/' + encodeURIComponent(co + ':' + me.login) + '?secret=' + me.totpPending + '&issuer=' + encodeURIComponent(co) }); }
@@ -417,9 +430,18 @@ async function blobGet(req, env, id) { const db = env.DB; if (!db) return new Re
   const m = await db.prepare('SELECT * FROM blobmeta WHERE id = ?').bind(id).first(); if (!m) return new Response('Not found', { status: 404 }); let i = 0;
   const stream = new ReadableStream({ async pull(c) { if (i >= m.parts) return c.close(); const row = await db.prepare('SELECT data FROM blobs WHERE id = ? AND idx = ?').bind(id, i++).first(); if (row) c.enqueue(new Uint8Array(row.data)); } });
   return new Response(stream, { headers: { 'content-type': m.type || 'application/octet-stream', 'content-length': String(m.size), 'cache-control': 'private, max-age=86400' } }); }
+/* ---------- 🔗 secure share links: /s/<token>/<file name> – anyone with the link can open the file until it expires ---------- */
+async function shareGet(req, env, token, dl) { const db = env.DB; if (!db) return new Response('Not found', { status: 404 }); await schema(db);
+  const sh = await kvGet(db, 'share:' + String(token).replace(/[^a-f0-9]/g, ''), null); const page = (t, c) => new Response(`<!doctype html><meta name="viewport" content="width=device-width,initial-scale=1"><title>Construction-OS</title><body style="font-family:system-ui;background:#0f172a;color:#fff;display:grid;place-items:center;min-height:90vh;text-align:center;padding:20px"><div><div style="font-size:40px">🔒</div><h2>${t}</h2><p style="color:#94a3b8">Ask the sender for a new link.</p></div></body>`, { status: c, headers: { 'content-type': 'text/html; charset=utf-8', 'x-robots-tag': 'noindex' } });
+  if (!sh) return page('This link isn’t valid', 404); if (sh.exp && sh.exp < Date.now()) return page('This link has expired', 410); if (sh.revoked) return page('This link was switched off', 410);
+  const m = await db.prepare('SELECT * FROM blobmeta WHERE id = ?').bind(sh.id).first(); if (!m) return page('This file is no longer available', 404);
+  sh.views = (sh.views || 0) + 1; sh.last = Date.now(); await kvSet(db, 'share:' + token, sh); let i = 0;
+  const stream = new ReadableStream({ async pull(c) { if (i >= m.parts) return c.close(); const row = await db.prepare('SELECT data FROM blobs WHERE id = ? AND idx = ?').bind(sh.id, i++).first(); if (row) c.enqueue(new Uint8Array(row.data)); } });
+  return new Response(stream, { headers: { 'content-type': m.type || 'application/octet-stream', 'content-length': String(m.size), 'content-disposition': (dl ? 'attachment' : 'inline') + "; filename*=UTF-8''" + encodeURIComponent(sh.name || 'file'), 'cache-control': 'private, no-store', 'x-robots-tag': 'noindex', 'x-content-type-options': 'nosniff' } }); }
 export default { async fetch(req, env, ctx) { const url = new URL(req.url); const parts = url.pathname.split('/').filter(Boolean);
   if (parts[0] === 'api') { try { return await api(req, env, url, parts, ctx); } catch (e) { return J(500, { error: 'Server error – ' + String(e && e.message || e).slice(0, 160) }); } }
   if (parts[0] === '_blob' && parts[1]) return blobGet(req, env, parts[1]);
+  if (parts[0] === 's' && parts[1]) { try { return await shareGet(req, env, parts[1], url.searchParams.has('download')); } catch (e) { return new Response('Error', { status: 500 }); } }
   const html = t => new Response(t, { headers: { 'content-type': 'text/html; charset=utf-8', 'cache-control': 'no-store', 'x-robots-tag': 'noindex' } });
   if (url.pathname === '/.well-known/assetlinks.json') { let j = null; try { if (env.DB) { await schema(env.DB); j = await kvGet(env.DB, 'assetlinks', null); } } catch (e) {} if (!j && env.ANDROID_PACKAGE && env.ANDROID_SHA256) j = [{ relation: ['delegate_permission/common.handle_all_urls'], target: { namespace: 'android_app', package_name: env.ANDROID_PACKAGE, sha256_cert_fingerprints: String(env.ANDROID_SHA256).split(',').map(x => x.trim()) } }]; if (!j) return J(404, { error: 'Not set up' }); return J(200, j); }
   if (parts[0] === 'supplier' && parts[1] && !parts[2]) return html(SUP_HTML);
