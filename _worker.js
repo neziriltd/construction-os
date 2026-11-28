@@ -207,6 +207,125 @@ var b=document.getElementById('go');b.disabled=true;b.textContent='Sending…';t
 </script></body></html>`;
 const PAID_HTML = `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Payment – Construction-OS</title><style>body{font:16px system-ui;background:#f1f5f9;display:grid;place-items:center;min-height:100vh;margin:0}.c{background:#fff;border-radius:18px;padding:28px;max-width:420px;text-align:center;box-shadow:0 8px 30px #0001}</style></head><body><div class="c" id="c"></div><script>var ok=!/c=1/.test(location.search);document.getElementById('c').innerHTML=ok?'<h1>✅ Thank you</h1><p>Your card payment has been received. You can close this page.</p>':'<h1>Payment cancelled</h1><p>No money was taken. You can use the same link again to pay.</p>';</script></body></html>`;
 
+/* ---------- 🔌 LIVE CONNECTIONS – Microsoft 365, Google, Dropbox, Box, Autodesk (OAuth) ----------
+   The administrator registers Construction-OS once with each provider (client ID + secret – from Cloudflare secrets
+   such as MS_CLIENT_ID / MS_CLIENT_SECRET, or entered in the app's Connections set-up screen). Then each person
+   connects their own account. Files: browse, import, save. Microsoft & Google: calendar events with Teams / Meet
+   links, and send e-mail from the person's own mailbox. Tokens never leave the server. */
+const OAP = {
+  ms: { n: 'Microsoft 365', env: 'MS', authz: a => `https://login.microsoftonline.com/${a.tenant || 'common'}/oauth2/v2.0/authorize`, token: a => `https://login.microsoftonline.com/${a.tenant || 'common'}/oauth2/v2.0/token`, api: 'https://graph.microsoft.com/v1.0',
+    scope: 'offline_access openid email profile User.Read Files.ReadWrite.All Sites.Read.All Calendars.ReadWrite Mail.Send OnlineMeetings.ReadWrite' },
+  google: { n: 'Google Workspace', env: 'GOOGLE', authz: () => 'https://accounts.google.com/o/oauth2/v2/auth', token: () => 'https://oauth2.googleapis.com/token', api: 'https://www.googleapis.com',
+    scope: 'openid email profile https://www.googleapis.com/auth/drive https://www.googleapis.com/auth/calendar.events https://www.googleapis.com/auth/gmail.send', extra: { access_type: 'offline', prompt: 'consent', include_granted_scopes: 'true' } },
+  dropbox: { n: 'Dropbox', env: 'DROPBOX', authz: () => 'https://www.dropbox.com/oauth2/authorize', token: () => 'https://api.dropboxapi.com/oauth2/token', api: 'https://api.dropboxapi.com/2', scope: '', extra: { token_access_type: 'offline' } },
+  box: { n: 'Box', env: 'BOX', authz: () => 'https://account.box.com/api/oauth2/authorize', token: () => 'https://api.box.com/oauth2/token', api: 'https://api.box.com/2.0', scope: '' },
+  autodesk: { n: 'Autodesk (ACC / BIM 360)', env: 'APS', authz: () => 'https://developer.api.autodesk.com/authentication/v2/authorize', token: () => 'https://developer.api.autodesk.com/authentication/v2/token', api: 'https://developer.api.autodesk.com', scope: 'data:read data:write data:create account:read viewables:read', basic: true }
+};
+/* test hook: OA_TEST_BASE sends every provider call to one mock server */
+const oaU = (env, u) => env.OA_TEST_BASE ? env.OA_TEST_BASE.replace(/\/$/, '') + '/' + u.replace(/^https?:\/\//, '') : u;
+async function oaApps(db, env) { const s = await kvGet(db, 'oauthApps', {}); const o = {};
+  for (const [p, d] of Object.entries(OAP)) { const k = s[p] || {}; o[p] = { id: env[d.env + '_CLIENT_ID'] || k.id || '', secret: env[d.env + '_CLIENT_SECRET'] || k.secret || '', tenant: env.MS_TENANT || k.tenant || '', fromEnv: !!env[d.env + '_CLIENT_ID'] }; } return o; }
+const oaRedirect = (url, p) => url.origin + '/api/oauth/' + p + '/callback';
+const oaTokKey = (uid, p) => 'oatok:' + uid + ':' + p;
+async function oaExchange(env, p, a, params) { const d = OAP[p]; const h = { 'content-type': 'application/x-www-form-urlencoded', accept: 'application/json' }; const b = new URLSearchParams(params);
+  if (d.basic) h.authorization = 'Basic ' + btoa(a.id + ':' + a.secret); else { b.set('client_id', a.id); b.set('client_secret', a.secret); }
+  const r = await fetch(oaU(env, d.token(a)), { method: 'POST', headers: h, body: b }); const j = await r.json().catch(() => ({})); if (!r.ok || !j.access_token) throw new Error(j.error_description || j.error_summary || j.error || ('Sign-in with ' + d.n + ' failed')); return j; }
+async function oaToken(db, env, uid, p) { const t = await kvGet(db, oaTokKey(uid, p), null); if (!t) throw Object.assign(new Error('Connect your ' + OAP[p].n + ' account first.'), { code: 400 });
+  if (!t.exp || t.exp > Date.now() + 60000) return t.access; if (!t.refresh) throw Object.assign(new Error('Please connect ' + OAP[p].n + ' again.'), { code: 409 });
+  const a = (await oaApps(db, env))[p]; const j = await oaExchange(env, p, a, { grant_type: 'refresh_token', refresh_token: t.refresh });
+  t.access = j.access_token; if (j.refresh_token) t.refresh = j.refresh_token; t.exp = j.expires_in ? Date.now() + j.expires_in * 1000 : 0; await kvSet(db, oaTokKey(uid, p), t); return t.access; }
+async function oaFetch(db, env, uid, p, url, o) { const tok = await oaToken(db, env, uid, p); o = o || {}; o.headers = Object.assign({ authorization: 'Bearer ' + tok }, o.headers || {}); const full = /^https?:/.test(url) ? url : OAP[p].api + url; return fetch(oaU(env, full), o); }
+async function oaJson(db, env, uid, p, url, o) { const r = await oaFetch(db, env, uid, p, url, o); const t = await r.text(); let j = {}; try { j = t ? JSON.parse(t) : {}; } catch (e) {} if (!r.ok) throw Object.assign(new Error((j.error && (j.error.message || j.error_summary || j.error)) || j.error_summary || j.message || (OAP[p].n + ' said ' + r.status)), { code: r.status === 401 ? 409 : 502 }); return j; }
+async function oaWho(db, env, uid, p) { try {
+  if (p === 'ms') { const j = await oaJson(db, env, uid, p, '/me'); return j.mail || j.userPrincipalName || j.displayName || ''; }
+  if (p === 'google') { const j = await oaJson(db, env, uid, p, 'https://openidconnect.googleapis.com/v1/userinfo'); return j.email || j.name || ''; }
+  if (p === 'dropbox') { const j = await oaJson(db, env, uid, p, '/users/get_current_account', { method: 'POST' }); return j.email || (j.name && j.name.display_name) || ''; }
+  if (p === 'box') { const j = await oaJson(db, env, uid, p, '/users/me'); return j.login || j.name || ''; }
+  if (p === 'autodesk') { const j = await oaJson(db, env, uid, p, 'https://api.userprofile.autodesk.com/userinfo'); return j.email || j.name || ''; }
+ } catch (e) { return ''; } return ''; }
+/* list a folder – normalised to {id,name,folder,size,modified,url} */
+async function oaList(db, env, uid, p, id) { const n = x => x;
+  if (p === 'ms') { const j = await oaJson(db, env, uid, p, '/me/drive/' + (id ? 'items/' + encodeURIComponent(id) : 'root') + '/children?$top=200&$select=id,name,folder,size,lastModifiedDateTime,webUrl,file');
+    return (j.value || []).map(x => n({ id: x.id, name: x.name, folder: !!x.folder, size: x.size || 0, modified: x.lastModifiedDateTime || '', url: x.webUrl || '', type: x.file && x.file.mimeType || '' })); }
+  if (p === 'google') { const q = encodeURIComponent(`'${(id || 'root').replace(/'/g, '')}' in parents and trashed=false`); const j = await oaJson(db, env, uid, p, `/drive/v3/files?q=${q}&pageSize=200&orderBy=folder,name&fields=files(id,name,mimeType,size,modifiedTime,webViewLink)&supportsAllDrives=true&includeItemsFromAllDrives=true`);
+    return (j.files || []).map(x => ({ id: x.id, name: x.name, folder: x.mimeType === 'application/vnd.google-apps.folder', size: +x.size || 0, modified: x.modifiedTime || '', url: x.webViewLink || '', type: x.mimeType || '' })); }
+  if (p === 'dropbox') { const j = await oaJson(db, env, uid, p, '/files/list_folder', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ path: id || '', limit: 500 }) });
+    return (j.entries || []).map(x => ({ id: x.path_lower, name: x.name, folder: x['.tag'] === 'folder', size: x.size || 0, modified: x.server_modified || '', url: 'https://www.dropbox.com/home' + (x.path_display || '') })); }
+  if (p === 'box') { const j = await oaJson(db, env, uid, p, '/folders/' + encodeURIComponent(id || '0') + '/items?limit=500&fields=id,name,type,size,modified_at');
+    return (j.entries || []).map(x => ({ id: x.id, name: x.name, folder: x.type === 'folder', size: x.size || 0, modified: x.modified_at || '', url: 'https://app.box.com/' + (x.type === 'folder' ? 'folder/' : 'file/') + x.id })); }
+  if (p === 'autodesk') { const pp = String(id || '').split('|');
+    if (!id) { const j = await oaJson(db, env, uid, p, '/project/v1/hubs'); return (j.data || []).map(h => ({ id: 'hub|' + h.id, name: '🏢 ' + ((h.attributes || {}).name || h.id), folder: true })); }
+    if (pp[0] === 'hub') { const j = await oaJson(db, env, uid, p, '/project/v1/hubs/' + encodeURIComponent(pp[1]) + '/projects'); return (j.data || []).map(x => ({ id: 'proj|' + pp[1] + '|' + x.id, name: '🏗 ' + ((x.attributes || {}).name || x.id), folder: true })); }
+    if (pp[0] === 'proj') { const j = await oaJson(db, env, uid, p, '/project/v1/hubs/' + encodeURIComponent(pp[1]) + '/projects/' + encodeURIComponent(pp[2]) + '/topFolders'); return (j.data || []).map(x => ({ id: 'fold|' + pp[2] + '|' + x.id, name: (x.attributes || {}).displayName || (x.attributes || {}).name || x.id, folder: true })); }
+    if (pp[0] === 'fold') { const j = await oaJson(db, env, uid, p, '/data/v1/projects/' + encodeURIComponent(pp[1]) + '/folders/' + encodeURIComponent(pp[2]) + '/contents');
+      return (j.data || []).map(x => { const a = x.attributes || {}; return { id: (x.type === 'folders' ? 'fold|' : 'item|') + pp[1] + '|' + x.id, name: a.displayName || a.name || x.id, folder: x.type === 'folders', size: a.storageSize || 0, modified: a.lastModifiedTime || '', url: ((x.links || {}).webView || {}).href || '' }; }); }
+    return []; }
+  return []; }
+async function oaDownload(db, env, uid, p, id) { let r, name = 'file';
+  if (p === 'ms') { const m = await oaJson(db, env, uid, p, '/me/drive/items/' + encodeURIComponent(id) + '?$select=name'); name = m.name || name; r = await oaFetch(db, env, uid, p, '/me/drive/items/' + encodeURIComponent(id) + '/content', { redirect: 'follow' }); }
+  else if (p === 'google') { const m = await oaJson(db, env, uid, p, '/drive/v3/files/' + encodeURIComponent(id) + '?fields=name,mimeType&supportsAllDrives=true'); name = m.name || name;
+    const EX = { 'application/vnd.google-apps.document': ['application/vnd.openxmlformats-officedocument.wordprocessingml.document', '.docx'], 'application/vnd.google-apps.spreadsheet': ['application/vnd.openxmlformats-officedocument.spreadsheetml.sheet', '.xlsx'], 'application/vnd.google-apps.presentation': ['application/vnd.openxmlformats-officedocument.presentationml.presentation', '.pptx'], 'application/vnd.google-apps.drawing': ['application/pdf', '.pdf'] };
+    const ex = EX[m.mimeType]; if (ex) { name += ex[1]; r = await oaFetch(db, env, uid, p, '/drive/v3/files/' + encodeURIComponent(id) + '/export?mimeType=' + encodeURIComponent(ex[0])); } else r = await oaFetch(db, env, uid, p, '/drive/v3/files/' + encodeURIComponent(id) + '?alt=media&supportsAllDrives=true'); }
+  else if (p === 'dropbox') { name = String(id).split('/').pop() || name; r = await oaFetch(db, env, uid, p, 'https://content.dropboxapi.com/2/files/download', { method: 'POST', headers: { 'Dropbox-API-Arg': JSON.stringify({ path: id }) } }); }
+  else if (p === 'box') { const m = await oaJson(db, env, uid, p, '/files/' + encodeURIComponent(id) + '?fields=name'); name = m.name || name; r = await oaFetch(db, env, uid, p, '/files/' + encodeURIComponent(id) + '/content', { redirect: 'follow' }); }
+  else throw Object.assign(new Error('Open Autodesk files with the “Open in Autodesk” link – direct download comes with the Autodesk viewer step.'), { code: 400 });
+  if (!r.ok) throw Object.assign(new Error('Could not download the file (' + r.status + ')'), { code: 502 });
+  return new Response(r.body, { headers: { 'content-type': r.headers.get('content-type') || 'application/octet-stream', 'content-disposition': "attachment; filename*=UTF-8''" + encodeURIComponent(name), 'x-file-name': encodeURIComponent(name), 'cache-control': 'no-store' } }); }
+function oaMultipart(meta, bytes, type, metaName, fileName) { const bd = 'cos' + hex(rnd(8)); const pre = enc.encode(`--${bd}\r\nContent-Disposition: form-data; name="${metaName}"\r\nContent-Type: application/json; charset=UTF-8\r\n\r\n${JSON.stringify(meta)}\r\n--${bd}\r\nContent-Disposition: form-data; name="file"; filename="${fileName.replace(/"/g, '')}"\r\nContent-Type: ${type}\r\n\r\n`);
+  const post = enc.encode(`\r\n--${bd}--\r\n`); const out = new Uint8Array(pre.length + bytes.length + post.length); out.set(pre, 0); out.set(bytes, pre.length); out.set(post, pre.length + bytes.length); return { body: out, type: 'multipart/form-data; boundary=' + bd }; }
+async function oaUpload(db, env, uid, p, folder, name, type, bytes) { name = String(name || 'file').replace(/[\\/:*?"<>|]/g, '_').slice(0, 200); type = type || 'application/octet-stream';
+  if (p === 'ms') { const base = '/me/drive/' + (folder ? 'items/' + encodeURIComponent(folder) : 'root'); const s = await oaJson(db, env, uid, p, base + ':/' + encodeURIComponent(name) + ':/createUploadSession', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ item: { '@microsoft.graph.conflictBehavior': 'rename' } }) });
+    const r = await fetch(oaU(env, s.uploadUrl), { method: 'PUT', headers: { 'content-range': `bytes 0-${bytes.length - 1}/${bytes.length}` }, body: bytes }); const j = await r.json().catch(() => ({})); if (!r.ok) throw new Error('Upload to OneDrive failed'); return { id: j.id, name: j.name, url: j.webUrl }; }
+  if (p === 'google') { const m = oaMultipart(Object.assign({ name }, folder ? { parents: [folder] } : {}), bytes, type, 'metadata', name); const j = await oaJson(db, env, uid, p, '/upload/drive/v3/files?uploadType=multipart&supportsAllDrives=true&fields=id,name,webViewLink', { method: 'POST', headers: { 'content-type': m.type.replace('form-data', 'related') }, body: m.body }); return { id: j.id, name: j.name, url: j.webViewLink }; }
+  if (p === 'dropbox') { const j = await oaJson(db, env, uid, p, 'https://content.dropboxapi.com/2/files/upload', { method: 'POST', headers: { 'content-type': 'application/octet-stream', 'Dropbox-API-Arg': JSON.stringify({ path: (folder || '') + '/' + name, mode: 'add', autorename: true }).replace(/[\u007f-￿]/g, c => '\\u' + c.charCodeAt(0).toString(16).padStart(4, '0')) }, body: bytes }); return { id: j.path_lower, name: j.name, url: 'https://www.dropbox.com/home' + (j.path_display || '') }; }
+  if (p === 'box') { const m = oaMultipart({ name, parent: { id: folder || '0' } }, bytes, type, 'attributes', name); const j = await oaJson(db, env, uid, p, 'https://upload.box.com/api/2.0/files/content', { method: 'POST', headers: { 'content-type': m.type }, body: m.body }); const f = (j.entries || [])[0] || {}; return { id: f.id, name: f.name, url: 'https://app.box.com/file/' + f.id }; }
+  throw Object.assign(new Error('Saving to ' + OAP[p].n + ' isn’t available yet.'), { code: 400 }); }
+async function oaEvent(db, env, uid, p, d) { const tz = String(d.tz || 'Europe/London'); const att = (d.attendees || []).map(String).filter(x => /@/.test(x)).slice(0, 100);
+  if (p === 'ms') { const j = await oaJson(db, env, uid, p, '/me/events', { method: 'POST', headers: { 'content-type': 'application/json', Prefer: `outlook.timezone="${tz}"` }, body: JSON.stringify({ subject: d.title, body: { contentType: 'HTML', content: String(d.body || '') }, start: { dateTime: d.start, timeZone: tz }, end: { dateTime: d.end, timeZone: tz }, location: { displayName: d.location || '' }, attendees: att.map(a => ({ emailAddress: { address: a }, type: 'required' })), isOnlineMeeting: !!d.online, onlineMeetingProvider: d.online ? 'teamsForBusiness' : undefined }) });
+    return { id: j.id, link: j.webLink, join: (j.onlineMeeting || {}).joinUrl || '' }; }
+  if (p === 'google') { const ev = { summary: d.title, description: String(d.body || '').replace(/<[^>]+>/g, ''), location: d.location || '', start: { dateTime: d.start, timeZone: tz }, end: { dateTime: d.end, timeZone: tz }, attendees: att.map(email => ({ email })) };
+    if (d.online) ev.conferenceData = { createRequest: { requestId: 'cos' + hex(rnd(8)), conferenceSolutionKey: { type: 'hangoutsMeet' } } };
+    const j = await oaJson(db, env, uid, p, 'https://www.googleapis.com/calendar/v3/calendars/primary/events?conferenceDataVersion=1&sendUpdates=all', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(ev) }); return { id: j.id, link: j.htmlLink, join: j.hangoutLink || '' }; }
+  throw Object.assign(new Error('Calendar invites work with Microsoft 365 and Google.'), { code: 400 }); }
+async function oaMail(db, env, uid, p, d) { const to = (d.to || []).map(String).filter(x => /@/.test(x)).slice(0, 100); if (!to.length) throw Object.assign(new Error('Add at least one e-mail address.'), { code: 400 });
+  if (p === 'ms') { await oaJson(db, env, uid, p, '/me/sendMail', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ message: { subject: d.subject || '', body: { contentType: 'HTML', content: String(d.html || '') }, toRecipients: to.map(a => ({ emailAddress: { address: a } })) }, saveToSentItems: true }) }); return { ok: true }; }
+  if (p === 'google') { const b64 = s => btoa(unescape(encodeURIComponent(s))); const mime = `To: ${to.join(', ')}\r\nSubject: =?UTF-8?B?${b64(d.subject || '')}?=\r\nMIME-Version: 1.0\r\nContent-Type: text/html; charset=UTF-8\r\nContent-Transfer-Encoding: base64\r\n\r\n${b64(String(d.html || ''))}`;
+    await oaJson(db, env, uid, p, 'https://gmail.googleapis.com/gmail/v1/users/me/messages/send', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ raw: b64(mime).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '') }) }); return { ok: true }; }
+  throw Object.assign(new Error('E-mail sending works with Microsoft 365 and Google.'), { code: 400 }); }
+/* OAuth callback – the provider sends the person back here (identified by the one-time state, not the cookie) */
+async function oauthCallback(req, env, url, parts) { const db = env.DB; const p = parts[2]; const back = (q) => new Response(null, { status: 302, headers: { location: '/#connect=' + p + '&' + q, 'cache-control': 'no-store' } });
+  if (!OAP[p]) return back('error=' + encodeURIComponent('Unknown provider'));
+  if (url.searchParams.get('error')) return back('error=' + encodeURIComponent(url.searchParams.get('error_description') || url.searchParams.get('error')));
+  const st = url.searchParams.get('state') || ''; const S = await kvGet(db, 'oast:' + st, null); if (!S || S.p !== p || S.exp < Date.now()) return back('error=' + encodeURIComponent('This sign-in link has expired – try Connect again.'));
+  await db.prepare('DELETE FROM kv WHERE k = ?').bind('oast:' + st).run();
+  try { const a = (await oaApps(db, env))[p]; const j = await oaExchange(env, p, a, { grant_type: 'authorization_code', code: url.searchParams.get('code') || '', redirect_uri: oaRedirect(url, p) });
+    await kvSet(db, oaTokKey(S.uid, p), { access: j.access_token, refresh: j.refresh_token || '', exp: j.expires_in ? Date.now() + j.expires_in * 1000 : 0, at: Date.now() });
+    const who = await oaWho(db, env, S.uid, p); const t = await kvGet(db, oaTokKey(S.uid, p), {}); t.who = who; await kvSet(db, oaTokKey(S.uid, p), t); return back('ok=1'); }
+  catch (e) { return back('error=' + encodeURIComponent(String(e.message || e).slice(0, 200))); } }
+async function oauthApi(req, env, url, parts, me) { if (parts[1] !== 'oauth') return null; const db = env.DB; const p = parts[2] || ''; const op = parts[3] || ''; const adm = (LEVELS[me.level] || 0) >= 4;
+  try {
+  if (!p) return J(404, { error: 'Use /api/oauth/status' });
+  if (p === 'status') { const A = await oaApps(db, env); const out = {};
+    for (const [k, d] of Object.entries(OAP)) { const t = await kvGet(db, oaTokKey(me.id, k), null); out[k] = { name: d.n, ready: !!(A[k].id && A[k].secret), fromEnv: A[k].fromEnv, connected: !!t, who: t && t.who || '', since: t && t.at || 0, redirect: oaRedirect(url, k), clientId: adm ? A[k].id : (A[k].id ? '•••' : '') , tenant: adm ? A[k].tenant : '' }; }
+    return J(200, { providers: out, admin: adm }); }
+  if (!OAP[p]) return J(404, { error: 'Unknown provider' });
+  if (op === 'app' && req.method === 'POST') { if (!adm) return J(403, { error: 'Only an administrator can set this up.' }); const d = await body(req, 1e4); const s = await kvGet(db, 'oauthApps', {});
+    if (d.remove) delete s[p]; else s[p] = { id: String(d.id || '').trim().slice(0, 300), secret: d.secret ? String(d.secret).trim().slice(0, 500) : ((s[p] || {}).secret || ''), tenant: String(d.tenant || '').trim().slice(0, 100) };
+    await kvSet(db, 'oauthApps', s); return J(200, { ok: true }); }
+  if (op === 'start') { const a = (await oaApps(db, env))[p]; if (!a.id || !a.secret) return new Response(null, { status: 302, headers: { location: '/#connect=' + p + '&error=' + encodeURIComponent('Your administrator hasn’t set up ' + OAP[p].n + ' yet.') } });
+    const st = hex(rnd(16)); await kvSet(db, 'oast:' + st, { uid: me.id, p, exp: Date.now() + 15 * 60000 }); const d = OAP[p];
+    const q = new URLSearchParams(Object.assign({ client_id: a.id, response_type: 'code', redirect_uri: oaRedirect(url, p), state: st }, d.scope ? { scope: d.scope } : {}, d.extra || {}, p === 'ms' ? { response_mode: 'query' } : {}));
+    return new Response(null, { status: 302, headers: { location: oaU(env, d.authz(a)) + '?' + q.toString(), 'cache-control': 'no-store' } }); }
+  if (op === 'disconnect' && req.method === 'POST') { await db.prepare('DELETE FROM kv WHERE k = ?').bind(oaTokKey(me.id, p)).run(); return J(200, { ok: true }); }
+  if (op === 'files') return J(200, { items: await oaList(db, env, me.id, p, url.searchParams.get('id') || '') });
+  if (op === 'download') return await oaDownload(db, env, me.id, p, url.searchParams.get('id') || '');
+  if (op === 'upload' && req.method === 'POST') { const len = +(req.headers.get('content-length') || 0); if (len > 60 * 1048576) return J(413, { error: 'Files up to 60 MB can be saved this way.' }); const bytes = new Uint8Array(await req.arrayBuffer()); if (bytes.length > 60 * 1048576) return J(413, { error: 'Files up to 60 MB can be saved this way.' });
+    return J(200, await oaUpload(db, env, me.id, p, url.searchParams.get('folder') || '', decodeURIComponent(url.searchParams.get('name') || 'file'), req.headers.get('content-type'), bytes)); }
+  if (op === 'event' && req.method === 'POST') return J(200, await oaEvent(db, env, me.id, p, await body(req, 1e5)));
+  if (op === 'mail' && req.method === 'POST') return J(200, await oaMail(db, env, me.id, p, await body(req, 2e6)));
+  return J(404, { error: 'Unknown request' });
+  } catch (e) { return J(e.code && e.code >= 400 && e.code < 600 ? e.code : 502, { error: String(e.message || e).slice(0, 300) }); } }
+
 async function api(req, env, url, parts, ctx) {
   const db = env.DB; if (!db) return J(500, { error: 'The database is not connected yet – in Cloudflare add a D1 binding named DB to this project (Settings → Bindings), then deploy again.' });
   await schema(db); const r = parts[1]; const A = await loadAuth(db); let dirty = false; const save = async () => { await saveAuth(db, A); };
@@ -231,6 +350,7 @@ async function api(req, env, url, parts, ctx) {
     u.devices[did] = Object.assign(dv || { first: Date.now() }, { ok: true, pending: false, ua, name: devName(ua), ip, at: Date.now() }); secLog(A, 'login', u, req, devName(ua));
     delete A.fails['u:' + u.id]; u.lastLogin = Date.now(); const t = hex(rnd(32)); A.sessions[await tokHash(t)] = { uid: u.id, did, exp: Date.now() + 30 * 864e5 }; await save(); return J(200, { me: pub(A, u) }, { 'set-cookie': [setCookie(t, 30 * 86400)['set-cookie'], devCookie(did)] }); }
   if (r === 'logout') { const t = cookies(req).cos_s; if (t) { delete A.sessions[await tokHash(t)]; await save(); } return J(200, { ok: true }, setCookie('', 0)); }
+  if (parts[1] === 'oauth' && parts[3] === 'callback') return oauthCallback(req, env, url, parts);
   { const pr = await publicApi(req, env, ctx, url, parts, A); if (pr) return pr; }
   /* everything below needs a signed-in person */
   const tk = cookies(req).cos_s; const sh = tk && await tokHash(tk); const s = sh && A.sessions[sh]; const me = s && s.exp > Date.now() && A.users[s.uid];
@@ -238,6 +358,7 @@ async function api(req, env, url, parts, ctx) {
   if (s.exp - Date.now() < 25 * 864e5) { s.exp = Date.now() + 30 * 864e5; dirty = true; }
   try {
   if (r === 'me') { if (dirty) await save(); return J(200, { me: pub(A, me) }); }
+  if (r === 'oauth') { if (dirty) await save(); return await oauthApi(req, env, url, parts, me); }
   if (r === 'password' && req.method === 'POST') { const d = await body(req, 1e4); if (!me.mustChange && !(await checkPw(me, d.current))) return J(403, { error: 'Your current password is wrong.' }); if (!pwOK(A, d.password)) return J(400, { error: 'New password: at least ' + Math.max(8, +POL(A).minLen || 8) + ' characters with letters and a number.' }); await setPw(me, d.password); me.mustChange = false; audit(A, me, 'changed own password', me.name); await save(); return J(200, { me: pub(A, me) }); }
   if (r === 'mfa') { const act = parts[2]; const d = req.method === 'POST' ? await body(req, 1e4) : {};
     if (act === 'setup') { me.totpPending = b32enc(rnd(20)); await save(); const co = (await company(db)).company; return J(200, { secret: me.totpPending, url: 'otpauth://totp/' + encodeURIComponent(co + ':' + me.login) + '?secret=' + me.totpPending + '&issuer=' + encodeURIComponent(co) }); }
