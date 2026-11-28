@@ -571,7 +571,7 @@ function renderNav(){renderSide();const NV=NAV.map(([k,n])=>k==='home'&&!can('ho
 function sideMod(v){if(v.startsWith('reg:'))return 'registers';const M={library:'build',import:'build',exportx:'export',qrhub:'qr',scanpick:'scansign',newproj:'__admin',storage:'__admin',branding:'__admin',summary:'insights',settings:null,lang:null};return M[v]!==undefined?M[v]:VIEW_MOD[v]}
 function modOK(m){if(!m)return true;if(m==='__admin')return myRole()==='Admin';return can(m)}
 function go(v){if(v==='home'&&!can('home'))v='myid';if(!viewOK(v)){toast('Not available for your role – ask your admin');return}if(S.view==='drawing'&&v!=='drawing')dvClose();S.view=v;render();$('#main').scrollTop=0}
-function render(soft){const m=$('#main');const st=soft?m.scrollTop:0;const V={home:vHome,forms:vForms,records:vRecords,actions:vActions,ai:vAI,builder:vBuilder,fill:vFill,report:vReport,drawings:vDrawings,drawing:vDrawing,clock:vClock,registers:vRegisters,register:vRegister,more:vMore,photos:vPhotos,programme:vProgramme,cost:vCost,docs:vDocs,matrix:vMatrix,notices:vNotices,insights:vInsights,timesheets:vTimesheets,leave:vLeave,myid:vMyIdSync,scansign:vScanSign,insp:vInsp,inspd:vInspD,lone:vLone,maint:vMaint,courses:vCourses,course:vCourse,chat:vChat,mail:vMail,office:vOffice,odoc:vODoc,osheet:vOSheet,files:vFiles,flive:vFLive,pdash:vPdash,autos:vAutos,web:vWeb,fin:vFin,crm:vCrm,aiwf:vAiwf,meet:vMeet,wpass:vWpass,help:vHelp,media:vMedia,gallery:vGallery,om:vOM,cos:vCos,bin:vBin,snap:vSnap,shop:vShop,connect:vConnect,ownc:vOwnc,adminc:vAdminc,users:vUsers,projadmin:vProjadmin,mediac:vMediac,portal:vPortal,eauc:vEauc,vr:vVr,nfc:vNfc,bim:vBim,supjoin:vSupjoin,approvals:vApprovals,evm:vEvm,raci:vRaci,rams:vRams,hsdocs:vHsdocs,itp:vItp,wfboard:vWfboard,wfset:vWfset,depts:vDepts,advert:vAdvert,sncfg:vSncfg,snrep:vSnrep,sntpl:vSntpl,portfolio:vPortfolio,kpis:vKpis,bi:vBi,group:vGroup,blueprint:vBlueprint,qdash:vQdash,hooks:vHooks,setup:vSetup,academy:vAcademy,health:vHealth,access:vAccess,induct:vInduct,oslides:vOSlides,ocal:vOCal,omap:vOMap,oboard:vOBoard}[S.view]||vHome;
+function render(soft){const m=$('#main');const st=soft?m.scrollTop:0;const V={home:vHome,forms:vForms,records:vRecords,actions:vActions,ai:vAI,builder:vBuilder,fill:vFill,report:vReport,drawings:vDrawings,drawing:vDrawing,clock:vClock,registers:vRegisters,register:vRegister,more:vMore,photos:vPhotos,programme:vProgramme,cost:vCost,docs:vDocs,matrix:vMatrix,notices:vNotices,insights:vInsights,timesheets:vTimesheets,leave:vLeave,myid:vMyIdSync,scansign:vScanSign,insp:vInsp,inspd:vInspD,lone:vLone,maint:vMaint,courses:vCourses,course:vCourse,chat:vChat,mail:vMail,office:vOffice,odoc:vODoc,osheet:vOSheet,files:vFiles,flive:vFLive,pdash:vPdash,autos:vAutos,web:vWeb,fin:vFin,crm:vCrm,aiwf:vAiwf,meet:vMeet,wpass:vWpass,help:vHelp,media:vMedia,gallery:vGallery,om:vOM,cos:vCos,bin:vBin,snap:vSnap,shop:vShop,connect:vConnect,ownc:vOwnc,adminc:vAdminc,users:vUsers,projadmin:vProjadmin,mediac:vMediac,portal:vPortal,eauc:vEauc,vr:vVr,nfc:vNfc,bim:vBim,supjoin:vSupjoin,approvals:vApprovals,evm:vEvm,raci:vRaci,rams:vRams,hsdocs:vHsdocs,itp:vItp,wfboard:vWfboard,wfset:vWfset,depts:vDepts,advert:vAdvert,sncfg:vSncfg,snrep:vSnrep,sntpl:vSntpl,portfolio:vPortfolio,kpis:vKpis,bi:vBi,group:vGroup,blueprint:vBlueprint,locs:vLocs,qdash:vQdash,hooks:vHooks,setup:vSetup,academy:vAcademy,health:vHealth,access:vAccess,induct:vInduct,oslides:vOSlides,ocal:vOCal,omap:vOMap,oboard:vOBoard}[S.view]||vHome;
  m.classList.toggle('full',S.view==='drawing');
  if(soft&&document.activeElement&&m.contains(document.activeElement)&&/INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName))return;
  m.innerHTML=V();renderNav();if(soft)m.scrollTop=st;after()}
@@ -17056,9 +17056,9 @@ const BP=[
  {d:1,s:'20 · MMC / off-site manufacture',i:[['20a','Factory production & tracking','t',[]]]},
  {d:1,s:'21 · AI Construction Brain',i:[['21a','Site AI assistant','b',['v:ai']],['21b','AI workforce & meeting recorder','b',['v:aiwf','v:meet']],['21c','Company-wide AI that learns from all projects','p',['v:ai','r:kb']]]},
  {d:1,s:'22 · Universal Workflow Engine',i:[['22a','Approval workflows & matrix','b',['v:wfboard','v:wfset','v:approvals']],['22b','Automations','b',['v:autos']]]},
- {d:2,s:'Global data model',i:[['g1','Project → Building → Floor → Room → Asset hierarchy','p',['v:projadmin'],'Projects and locations exist – full building/floor/room tree next'],['g2','Drawing → Spec → ITP → Inspection → Snag → NCR links','p',['v:itp','v:insp']],['g3','Commissioning → O&M → Warranty → Maintenance','b',['r:comm','v:om','r:warr','r:ppm']]]},
+ {d:2,s:'Global data model',i:[['g1','Project → Building → Floor → Zone → Room hierarchy (link assets to rooms)','b',['v:locs','v:projadmin']],['g2','Drawing → Spec → ITP → Inspection → Snag → NCR links, with 🧭 chain trace','b',['v:itp','v:insp','v:locs']],['g3','Commissioning → O&M → Warranty → Maintenance','b',['r:comm','v:om','r:warr','r:ppm']]]},
  {d:2,s:'Missing modules (document 2)',i:[['m1','CDE / ISO 19650 document control','p',['v:docs','r:trans'],'Status codes & suitability next'],['m2','Knowledge base','b',['r:kb']],['m3','Design automation','t',[]],['m4','GIS','p',['v:omap']],['m5','Temporary works','b',['r:tw']],['m6','CRM','b',['v:crm','r:leads','r:clients']],['m7','Bid / tender management','b',['r:opps']],['m8','Legal & contracts (NEC / JCT / FIDIC)','p',['r:contracts','r:disputes'],'Registers built – clause timers next'],['m9','Resource management','b',['r:resource']],['m10','Multiple AI agents','p',['v:aiwf']],['m11','Client portal','b',['v:portal']],['m12','Compliance engine','p',['r:gov','r:bizpass']],['m13','Construction University','b',['v:academy','v:courses']],['m14','Integrated communications','b',['v:chat','v:mail','v:meet']],['m15','App store','p',['v:shop']]]},
- {d:3,s:'Universal workspace (document 3)',i:[['w1','Drag-and-drop linking between items','p',['v:files']],['w2','Universal viewer (PDF, images, Office, CAD, IFC)','p',['v:files','v:bim'],'DWG needs a CAD viewer service'],['w3','Tabs & multi-screen','b',['v:snap']],['w4','Sharing engine','b',['v:files']],['w5','Digital signatures','b',['v:scansign']],['w6','Paperless forms & form builder','b',['v:forms','v:library']],['w7','Page builder','p',['v:office']],['w8','Storage choice (device / cloud)','b',['v:storage']],['w9','Open integrations, webhooks & API','b',['v:hooks']],['w10','Universal search','b',[]]]},
+ {d:3,s:'Universal workspace (document 3)',i:[['w1','Drag-and-drop linking between any items (rows, 🔗 button, files from your computer)','b',['v:locs','v:files']],['w2','Universal viewer (PDF, images, Office, CAD, IFC)','p',['v:files','v:bim'],'DWG needs a CAD viewer service'],['w3','Tabs & multi-screen','b',['v:snap']],['w4','Sharing engine','b',['v:files']],['w5','Digital signatures','b',['v:scansign']],['w6','Paperless forms & form builder','b',['v:forms','v:library']],['w7','Page builder','p',['v:office']],['w8','Storage choice (device / cloud)','b',['v:storage']],['w9','Open integrations, webhooks & API','b',['v:hooks']],['w10','Universal search','b',[]]]},
  {d:4,s:'Connections – built-in first, then any provider',i:[
   ['c1','Own Docs, Sheets & Slides (Word / Excel / PowerPoint files)','b',['v:office']],['c2','Own email, calendar, meetings, chat','b',['v:mail','v:ocal','v:meet','v:chat']],['c3','Own files & cloud storage','b',['v:files','v:storage']],
   ['c4','Microsoft 365 – Outlook, Teams, OneDrive, SharePoint','p',['v:connect'],'Needs your Microsoft app registration (client ID) to go live'],['c5','Google Workspace – Gmail, Drive, Calendar, Meet','p',['v:connect'],'Needs your Google Cloud OAuth client to go live'],
@@ -17087,6 +17087,177 @@ Object.assign(H,{
  bpNoteSave:async t=>{const v=$('#bp_n').value.trim();closeSheet();await bpSet(t.dataset.id,o=>{o.n=v})}
 });
 SEC_ADD.push(['blueprint','🗺','Platform blueprint – what’s built']);Object.assign(SEC_V,{blueprint:'Ownership Centre'});Object.assign(VIEW_MOD,{blueprint:'__admin'});Object.assign(PARENT,{blueprint:'ownc'});Object.assign(APPS,{blueprint:['🗺','Platform blueprint']});
+
+/* ===================== 🔗 LINK ANYTHING TO ANYTHING + 🏢 BUILDINGS, FLOORS & ROOMS =====================
+   • Every photo, drawing, snag, inspection, form record, action, register item, document, file, programme task,
+     notice and location can be linked to any other – both ways.
+   • 🔗 Links button appears whenever an item is open: see what it’s linked to, open it, unlink, search & link more,
+     follow the chain (🧭 trace: drawing → ITP → inspection → snag → NCR …).
+   • Drag & drop (computer / iPad with mouse): drag any row onto another row to link them, drag it onto 🔗 to link to
+     the open item, or drop files from your computer onto 🔗 to upload and link in one go.
+   • 🏢 Buildings & locations: Project → Building → Floor → Zone → Room tree, bulk-create floors and rooms, link
+     drawings, assets, snags and photos to a room, and pick locations when typing a “location” anywhere. */
+(function(){const st=document.createElement('style');st.textContent=`
+#lkpill{position:fixed;right:14px;bottom:calc(var(--wbH,74px) + 14px);z-index:6100;display:none;align-items:center;gap:6px;border:0;border-radius:999px;padding:10px 15px;background:#0f172a;color:#fff;font:800 14px Barlow,system-ui;box-shadow:0 8px 24px rgba(0,0,0,.28);cursor:pointer}
+#lkpill.on{display:flex}#lkpill b{background:#f59e0b;color:#0f172a;border-radius:99px;padding:1px 8px;font-size:12.5px}
+#lkpill.drop,#lkp .dz.drop{outline:3px dashed #f59e0b;outline-offset:3px;background:#1e293b}
+body.lkdrag #lkpill{display:flex}
+#lkp{position:fixed;top:0;right:0;bottom:0;width:min(440px,100vw);background:#fff;z-index:6200;box-shadow:-12px 0 40px rgba(0,0,0,.25);display:none;flex-direction:column;font-family:Barlow,system-ui}
+#lkp.on{display:flex}#lkp .hd{padding:14px 16px;border-bottom:1.5px solid #e2e8f0;display:flex;gap:10px;align-items:flex-start}#lkp .hd h3{margin:0;font-size:17px;flex:1}#lkp .hd small{display:block;color:#64748b;font-weight:600}
+#lkp .bd{flex:1;overflow:auto;padding:10px 16px 30px}#lkp h4{margin:14px 0 6px;font-size:14px;color:#334155}
+#lkp .r{display:flex;align-items:center;gap:8px;padding:8px 6px;border:1.5px solid #e2e8f0;border-radius:12px;margin:6px 0;background:#fff}#lkp .r .i{font-size:19px;width:26px;text-align:center}#lkp .r .t{flex:1;min-width:0}#lkp .r .t b{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:14px}#lkp .r .t small{color:#64748b;font-size:12px}
+#lkp input[type=search]{width:100%;box-sizing:border-box;border:1.5px solid #e2e8f0;border-radius:10px;padding:10px;font:500 15px Barlow,system-ui}
+#lkp .dz{border:2px dashed #cbd5e1;border-radius:14px;padding:14px;text-align:center;color:#64748b;font-weight:600;margin:10px 0}
+#lkp .tr{padding-left:14px;border-left:2px dashed #e2e8f0;margin-left:10px}
+.lkdragok{outline:2px dashed #f59e0b!important;outline-offset:2px}
+.lc .nd{display:flex;align-items:center;gap:8px;padding:8px 10px;border:1.5px solid var(--line,#e2e8f0);border-radius:12px;background:#fff;margin:5px 0;cursor:pointer}
+.lc .nd b{flex:1}.lc .nd small{color:#64748b;font-weight:600}.lc .kids{margin-left:22px;border-left:2px dashed #e2e8f0;padding-left:8px}
+.lc .cnt{background:#e0f2fe;color:#0369a1;border-radius:99px;padding:1px 8px;font:700 12px Barlow,system-ui}`;document.head.appendChild(st)})();
+
+/* ---------- references ---------- */
+const LK_ACT={records:'report',actions:'editAction',reg:'gsReg',drawings:'openDrawing',photos:'photoOpen',prog:'gsProg',docs:'docOpen',insp:'gsInsp',issues:'gsIssue',files:'fOpen',folders:'fGo',notices:'noticeOpen'};
+const LK_COLL=Object.fromEntries(Object.entries(LK_ACT).map(([k,v])=>[v,k]));
+const LK_NAME={records:'Form record',actions:'Action',reg:'Register item',drawings:'Drawing',photos:'Photo',prog:'Programme task',docs:'Document',insp:'Inspection',issues:'Snag / issue',files:'File',folders:'Folder',notices:'Notice',loc:'Location'};
+const LK_SRC={photoOpen:'photos',fOpen:'files',docOpen:'docs',report:'records',isOpen:'issues',editAction:'actions',openDrawing:'drawings',progEdit:'prog',noticeOpen:'notices',inOpen:'insp',regEdit:'reg',lcOpen:'loc',lkRow:'*'};
+let LK={cur:null,src:'',idx:null,q:'',trace:false};
+const lkLinks=()=>{const L=Store.c().links;return Array.isArray(L)?L:[]};
+const lkOf=ref=>lkLinks().filter(l=>l[0]===ref||l[1]===ref).map(l=>l[0]===ref?l[1]:l[0]);
+async function lkSave(fn){const c=clone(Store.c());c.links=Array.isArray(c.links)?c.links:[];fn(c);await Store.putCfg(c)}
+async function lkAdd(a,b){if(!a||!b||a===b)return false;if(lkLinks().some(l=>(l[0]===a&&l[1]===b)||(l[0]===b&&l[1]===a)))return false;await lkSave(c=>c.links.push([a,b,Date.now(),me()]));return true}
+async function lkDel(a,b){await lkSave(c=>{c.links=c.links.filter(l=>!((l[0]===a&&l[1]===b)||(l[0]===b&&l[1]===a)))})}
+/* index of everything linkable (re-uses the global search index, all projects) */
+function lkBuild(){const m={};let L=[];const ap=LS.get('proj','all');try{LS.set('proj','all');L=gsIndex()}catch(e){}finally{LS.set('proj',ap)}
+ L.forEach(x=>{const c=LK_COLL[x.act];if(!c||!x.ds||!x.ds.id)return;m[c+':'+x.ds.id]={ref:c+':'+x.ds.id,c,ic:x.ic&&x.ic!=='•'&&x.ic!=='▦'?x.ic:(c==='reg'?((REG[x.ds.t]||{}).ic||'🗂'):'📎'),title:x.title,sub:(c==='reg'?(REG[x.ds.t]||{}).n+' · ':'')+x.sub,act:x.act,ds:x.ds,hay:x.hay}});
+ lcAll().forEach(n=>{m['loc:'+n.id]={ref:'loc:'+n.id,c:'loc',ic:LC_K[n.kind]?LC_K[n.kind][0]:'📍',title:lcPath(n),sub:(LC_K[n.kind]||['',n.kind])[1]+' · '+projName(n.pid),hay:(lcPath(n)+' '+(n.code||'')).toLowerCase()}});
+ LK.idx=m;return m}
+const lkGet=ref=>(LK.idx||lkBuild())[ref]||null;
+function lkTitle(ref){const x=lkGet(ref);if(x)return x;const [c]=String(ref).split(':');return {ref,c,ic:'📎',title:LK_NAME[c]||c,sub:'Not available in this view (deleted, or no access)',missing:true}}
+function lkOpenRef(ref){const x=lkGet(ref);if(!x)return toast('That item is no longer available');lkClose();try{closeSheet()}catch(e){}
+ if(x.c==='loc'){go('locs');return setTimeout(()=>lcNode(ref.slice(4)),60)}
+ const ds=Object.assign({a:x.act},x.ds);H.gsGo({dataset:ds})}
+/* ---------- the current (open) item ---------- */
+function lkViewRef(){if(S.view==='inspd'&&S.insp)return 'insp:'+S.insp;if(S.view==='report'&&S.report)return 'records:'+S.report;if(S.view==='drawing'&&LK.dw)return 'drawings:'+LK.dw;return null}
+function lkSet(ref,src){LK.cur=ref;LK.src=src;lkPill()}
+function lkPill(){let p=document.getElementById('lkpill');if(!p){p=document.createElement('button');p.id='lkpill';p.type='button';p.setAttribute('aria-label','Links');document.body.appendChild(p);p.addEventListener('click',()=>lkPanel())}
+ const r=LK.cur;p.classList.toggle('on',!!r);if(r){const n=lkOf(r).length;p.innerHTML=`🔗 Links <b>${n}</b>`}else p.innerHTML='🔗 Drop to link';
+ const pn=document.getElementById('lkp');if(pn&&pn.classList.contains('on'))lkPanelDraw()}
+{const W=(o,fn)=>function(){const r=o.apply(this,arguments);try{fn.apply(this,arguments)}catch(e){}return r};
+ actionSheet=W(actionSheet,id=>{if(id&&Store.actions[id])lkSet('actions:'+id,'sheet')});
+ photoOpen=W(photoOpen,id=>lkSet('photos:'+id,'sheet'));
+ docOpenSheet=W(docOpenSheet,id=>lkSet('docs:'+id,'sheet'));
+ fileSheet=W(fileSheet,f=>{if(f&&f.id)lkSet('files:'+f.id,'sheet')});
+ regSheet=W(regSheet,(t,id)=>{if(id&&Store.reg[id])lkSet('reg:'+id,'sheet')});
+ isSheet=W(isSheet,()=>{if(typeof ISD!=='undefined'&&ISD&&Store.issues[ISD.id])lkSet('issues:'+ISD.id,'sheet')});
+ pgSheet=W(pgSheet,id=>{if(id&&Store.prog[id])lkSet('prog:'+id,'sheet')});
+ openDrawing=(o=>function(id){LK.dw=id;return o.apply(this,arguments)})(openDrawing);
+ closeSheet=W(closeSheet,()=>{if(LK.src==='sheet')lkSet(lkViewRef(),'view')});
+ const _r=render;render=function(){const r=_r.apply(this,arguments);try{if(S.view!=='drawing')LK.dw=null;const sw=document.getElementById('sheetWrap');if(LK.src!=='sheet'||!sw||sw.classList.contains('hidden'))lkSet(lkViewRef(),'view')}catch(e){}return r}}
+
+/* ---------- links panel ---------- */
+function lkClose(){const p=document.getElementById('lkp');if(p)p.classList.remove('on')}
+function lkPanel(){if(!LK.cur){toast('Open an item first (a photo, snag, drawing, record…) – or drag one row onto another');return}let p=document.getElementById('lkp');
+ if(!p){p=document.createElement('div');p.id='lkp';document.body.appendChild(p);
+  p.addEventListener('click',async e=>{const t=e.target.closest('[data-lk]');if(!t)return;const k=t.dataset.lk,ref=t.dataset.ref;
+   if(k==='x')return lkClose();if(k==='open')return lkOpenRef(ref);if(k==='del'){await lkDel(LK.cur,ref);toast('Unlinked');return lkPill()}
+   if(k==='add'){if(await lkAdd(LK.cur,ref))toast('Linked');return lkPill()}if(k==='trace'){LK.trace=!LK.trace;return lkPanelDraw()}
+   if(k==='file'){const i=document.getElementById('lk_f');if(i)i.click()}});
+  p.addEventListener('input',e=>{if(e.target.id==='lk_q'){LK.q=e.target.value;const r=document.getElementById('lk_res');if(r)r.innerHTML=lkResults()}});
+  p.addEventListener('change',async e=>{if(e.target.id==='lk_f'&&e.target.files.length){await lkUploadLink([...e.target.files],LK.cur);e.target.value=''}})}
+ lkBuild();LK.q='';LK.trace=false;p.classList.add('on');lkPanelDraw();setTimeout(()=>{const q=document.getElementById('lk_q');if(q&&matchMedia('(pointer:fine)').matches)q.focus()},60)}
+const lkRow=(x,btns)=>`<div class="r" draggable="true" data-act="lkRow" data-ref="${esc(x.ref)}"><span class="i">${x.ic}</span><div class="t"><b>${esc(x.title)}</b><small>${esc(LK_NAME[x.c]||'')}${x.sub?' · '+esc(x.sub):''}</small></div>${btns}</div>`;
+function lkResults(){const q=LK.q.trim().toLowerCase();if(q.length<2)return '<div class="sub" style="color:#64748b">Type 2+ letters – photos, drawings, snags, records, registers, files, locations…</div>';const have=new Set(lkOf(LK.cur).concat([LK.cur]));
+ const words=q.split(/\s+/);const R=Object.values(LK.idx||lkBuild()).filter(x=>!have.has(x.ref)&&words.every(w=>x.hay.includes(w))).slice(0,30);
+ return R.length?R.map(x=>lkRow(x,`<button class="btn sm pri" data-lk="add" data-ref="${esc(x.ref)}">＋ Link</button>`)).join(''):'<div class="sub">Nothing found.</div>'}
+function lkTrace(ref,depth,seen){if(depth>3)return '';const L=lkOf(ref).filter(r=>!seen.has(r));L.forEach(r=>seen.add(r));return L.map(r=>{const x=lkTitle(r);return `<div class="tr">${lkRow(x,`<button class="btn sm" data-lk="open" data-ref="${esc(r)}">Open</button>`)}${lkTrace(r,depth+1,seen)}</div>`}).join('')}
+function lkMentions(ref){if(!ref.startsWith('loc:'))return '';const n=lcAll().find(x=>x.id===ref.slice(4));if(!n||!n.name)return '';const k=n.name.toLowerCase();
+ const I=Object.values(Store.issues||{}).filter(i=>String(i.location||'').toLowerCase().includes(k)).slice(0,30);const P=photos().filter(p=>String(p.loc||'').toLowerCase().includes(k)).slice(0,30);
+ const L=I.map(i=>lkTitle('issues:'+i.id)).concat(P.map(p=>lkTitle('photos:'+p.id)));return L.length?`<h4>📍 Mentions “${esc(n.name)}” (not linked yet)</h4>`+L.map(x=>lkRow(x,`<button class="btn sm" data-lk="add" data-ref="${esc(x.ref)}">＋ Link</button>`)).join(''):''}
+function lkPanelDraw(){const p=document.getElementById('lkp');if(!p||!LK.cur)return;const me_=lkTitle(LK.cur);const L=lkOf(LK.cur);const q=document.getElementById('lk_q');const hadQ=q&&document.activeElement===q;
+ p.innerHTML=`<div class="hd"><span style="font-size:24px">${me_.ic}</span><h3>${esc(me_.title)}<small>${esc(LK_NAME[me_.c]||'')} · ${L.length} link${L.length===1?'':'s'}</small></h3><button class="btn sm" data-lk="x">✕</button></div>
+ <div class="bd"><h4>🔗 Linked to</h4>${L.length?(LK.trace?lkTrace(LK.cur,1,new Set([LK.cur])):L.map(r=>{const x=lkTitle(r);return lkRow(x,`<button class="btn sm" data-lk="open" data-ref="${esc(r)}">Open</button><button class="btn sm" data-lk="del" data-ref="${esc(r)}" title="Unlink">✕</button>`)}).join('')):'<div class="sub" style="color:#64748b">Nothing linked yet.</div>'}
+ ${L.length?`<button class="btn sm" data-lk="trace" style="margin-top:4px">${LK.trace?'← Simple list':'🧭 Trace the full chain'}</button>`:''}
+ ${lkMentions(LK.cur)}
+ <div class="dz" id="lk_dz">⬇ Drop files here to upload & link<br><small>or drag any row from the screen onto 🔗</small><div style="margin-top:8px"><button class="btn sm" data-lk="file">📎 Choose files</button><input type="file" id="lk_f" multiple hidden></div></div>
+ <h4>＋ Link something else</h4><input type="search" id="lk_q" placeholder="🔍 Search everything…" value="${esc(LK.q)}"><div id="lk_res">${lkResults()}</div></div>`;
+ if(hadQ){const n=document.getElementById('lk_q');n.focus();n.setSelectionRange(n.value.length,n.value.length)}}
+async function lkFolder(){const id='fd_company_linked';if(!Store.folders[id])await Store.put('folders',{id,name:'🔗 Linked uploads',parent:null,scope:'company',at:Date.now()});return id}
+async function lkUploadLink(files,ref){if(!ref||!files.length)return;const fid=await lkFolder();await fUpload(files,fid);let n=0;
+ for(const f of files){const it=filesIn(fid).filter(x=>x.name===f.name).sort((a,b)=>(b.updatedAt||b.at||0)-(a.updatedAt||a.at||0))[0];if(it&&await lkAdd(ref,'files:'+it.id))n++}
+ LK.idx=null;lkBuild();toast(n?`Uploaded & linked ${n} file${n===1?'':'s'}`:'Uploaded');lkPill()}
+
+/* ---------- drag & drop ---------- */
+function lkRefOf(el){if(!el||!el.closest)return null;const t=el.closest('[data-act]');if(!t)return null;const a=t.dataset.act,c=LK_SRC[a];if(!c)return null;
+ if(a==='lkRow')return t.dataset.ref;if(a==='regEdit'){const id=t.dataset.id;return id&&Store.reg[id]?'reg:'+id:null}const id=t.dataset.id;return id?c+':'+id:null}
+document.addEventListener('mouseover',e=>{const t=e.target.closest&&e.target.closest('[data-act]');if(t&&!t.draggable&&LK_SRC[t.dataset.act]&&lkRefOf(t))t.draggable=true},true);
+let LKD=null;
+document.addEventListener('dragstart',e=>{const r=lkRefOf(e.target);if(!r)return;LKD=r;try{e.dataTransfer.setData('text/x-cos-ref',r);e.dataTransfer.setData('text/plain',lkTitle(r).title);e.dataTransfer.effectAllowed='link'}catch(x){}document.body.classList.add('lkdrag');lkPill()},true);
+document.addEventListener('dragend',()=>{LKD=null;document.body.classList.remove('lkdrag');document.querySelectorAll('.lkdragok,.drop').forEach(x=>x.classList.remove('lkdragok','drop'));lkPill()},true);
+const lkTarget=e=>{const pill=e.target.closest&&e.target.closest('#lkpill,#lk_dz');if(pill)return {el:pill,ref:LK.cur,pill:true};const t=e.target.closest&&e.target.closest('[data-act]');const r=lkRefOf(t);return r?{el:t.closest('[data-act]'),ref:r}:null};
+const lkHasFiles=e=>{try{return [...(e.dataTransfer.types||[])].includes('Files')}catch(x){return false}};
+document.addEventListener('dragover',e=>{const T=lkTarget(e);if(!T||!T.ref)return;if(LKD&&T.ref!==LKD||(!LKD&&lkHasFiles(e)&&T.pill)){e.preventDefault();e.stopPropagation();try{e.dataTransfer.dropEffect=LKD?'link':'copy'}catch(x){}document.querySelectorAll('.lkdragok,.drop').forEach(x=>{if(x!==T.el)x.classList.remove('lkdragok','drop')});T.el.classList.add(T.pill?'drop':'lkdragok')}},true);
+document.addEventListener('drop',async e=>{const T=lkTarget(e);if(!T||!T.ref)return;if(LKD){e.preventDefault();e.stopPropagation();const a=LKD;LKD=null;document.body.classList.remove('lkdrag');document.querySelectorAll('.lkdragok,.drop').forEach(x=>x.classList.remove('lkdragok','drop'));
+  if(a===T.ref)return;const ok=await lkAdd(a,T.ref);toast(ok?`🔗 Linked “${lkTitle(a).title}” ↔ “${lkTitle(T.ref).title}”`:'Already linked');lkPill();return}
+ if(T.pill&&lkHasFiles(e)&&e.dataTransfer.files.length){e.preventDefault();e.stopPropagation();document.querySelectorAll('.drop').forEach(x=>x.classList.remove('drop'));await lkUploadLink([...e.dataTransfer.files],T.ref)}},true);
+
+/* ---------- 🏢 BUILDINGS, FLOORS & ROOMS ---------- */
+const LC_K={site:['🗺','Site / plot'],building:['🏢','Building / block'],floor:['🧱','Floor / level'],zone:['🔲','Zone / wing'],room:['🚪','Room / space'],external:['🌳','External area'],plantroom:['⚙','Plant room / riser']};
+const LC_NEXT={site:'building',building:'floor',floor:'room',zone:'room',room:'room',external:'zone',plantroom:'room'};
+const lcAll=()=>{const L=Store.c().locs;return Array.isArray(L)?L:[]};
+const lcKids=(pid,parent)=>lcAll().filter(n=>n.pid===pid&&(n.parent||'')===(parent||'')).sort((a,b)=>(a.o||0)-(b.o||0)||String(a.name).localeCompare(String(b.name),undefined,{numeric:true}));
+function lcPath(n){const P=[];let x=n,k=0;while(x&&k++<12){P.unshift(x.name);x=lcAll().find(y=>y.id===x.parent)}return P.join(' › ')}
+async function lcSave(fn){const c=clone(Store.c());c.locs=Array.isArray(c.locs)?c.locs:[];fn(c.locs,c);await Store.putCfg(c);LK.idx=null;render(true)}
+const lcPid=()=>{const a=activeP();if(a!=='all')return a;const p=LS.get('lcP','');const P=Store.c().projects||[];return P.some(x=>x.id===p)?p:(P[0]||{}).id||''};
+function lcTree(pid,parent,d){return lcKids(pid,parent).map(n=>{const k=LC_K[n.kind]||['📍',n.kind];const c=lkOf('loc:'+n.id).length;const kids=lcKids(pid,n.id);
+ return `<div class="nd" data-act="lcOpen" data-id="${esc(n.id)}"><span style="font-size:20px">${k[0]}</span><b>${esc(n.name)}${n.code?` <small>${esc(n.code)}</small>`:''}</b>${c?`<span class="cnt">🔗 ${c}</span>`:''}<small>${kids.length?kids.length+' inside':''}</small><button class="btn sm" data-act="lcAdd" data-id="${esc(n.id)}" title="Add inside">＋</button><button class="btn sm" data-act="lcEdit" data-id="${esc(n.id)}" title="Edit">✎</button></div>${kids.length?`<div class="kids">${lcTree(pid,n.id,d+1)}</div>`:''}`}).join('')}
+function vLocs(){const P=(Store.c().projects||[]).filter(p=>!p.archived);const pid=lcPid();const all=lcAll().filter(n=>n.pid===pid);const cnt=k=>all.filter(n=>n.kind===k).length;
+ return `<div class="lc"><h1>🏢 Buildings & locations</h1><div class="sub">Build your project’s structure – site, buildings, floors, zones and rooms. Link drawings, assets, snags, photos and records to any location, and pick them when you type a location anywhere.</div>
+ ${activeP()==='all'?`<div style="margin:10px 0"><select data-lcp style="border:1.5px solid var(--line,#e2e8f0);border-radius:10px;padding:8px;font:600 14px Barlow,system-ui">${P.map(p=>`<option value="${esc(p.id)}"${p.id===pid?' selected':''}>${esc(p.name)}</option>`).join('')}</select></div>`:''}
+ <div class="sub" style="margin:8px 0;font-weight:700">${cnt('building')} buildings · ${cnt('floor')} floors · ${cnt('zone')} zones · ${cnt('room')} rooms</div>
+ <div style="display:flex;gap:8px;flex-wrap:wrap;margin:8px 0"><button class="btn pri" data-act="lcAdd" data-id="">＋ Add building / site area</button><button class="btn" data-act="lcBulk" data-id="">⚡ Quick build (floors & rooms)</button></div>
+ ${all.length?lcTree(pid,'',0):'<div class="card" style="padding:18px;text-align:center;color:#64748b">No locations yet – start with “＋ Add building”, or ⚡ Quick build to create a whole building with floors and rooms in one go.</div>'}
+ <div class="sub" style="margin-top:12px">💡 Tap a location to see and link everything in it. On a computer you can drag photos, drawings or snags straight onto a location.</div><div style="height:90px"></div></div>`}
+function lcForm(n,parent){const pn=parent?lcAll().find(x=>x.id===parent):null;const kind=n.kind||(pn?LC_NEXT[pn.kind]||'room':'building');
+ sheet(`<div class="exf"><h2 style="margin:0">${n.id?'✎ Edit location':'＋ New location'}</h2>${pn?`<div class="sub">Inside: ${esc(lcPath(pn))}</div>`:''}
+ <label>Type</label><select id="lc_k">${Object.entries(LC_K).map(([k,v])=>`<option value="${k}"${k===kind?' selected':''}>${v[0]} ${v[1]}</option>`).join('')}</select>
+ <label>Name *</label><input id="lc_n" value="${esc(n.name||'')}" placeholder="e.g. Block A, Level 2, Flat 2.04, Plant room">
+ <label>Code / reference</label><input id="lc_c" value="${esc(n.code||'')}" placeholder="e.g. A-L02-R04 (optional)">
+ <label>Notes</label><textarea id="lc_x" rows="2">${esc(n.notes||'')}</textarea>
+ <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:12px"><button class="btn pri" data-act="lcSave" data-id="${esc(n.id||'')}" data-p="${esc(parent||'')}">💾 Save</button>${n.id?`<button class="btn" data-act="lcDel" data-id="${esc(n.id)}">🗑 Delete</button>`:''}<button class="btn" data-act="closeSheet">Cancel</button></div></div>`)}
+function lcNode(id){const n=lcAll().find(x=>x.id===id);if(!n)return;lkSet('loc:'+id,'view');lkPanel()}
+function lcBulkSheet(){const pid=lcPid();const B=lcAll().filter(n=>n.pid===pid&&n.kind==='building');
+ sheet(`<div class="exf"><h2 style="margin:0">⚡ Quick build</h2><div class="sub">Create a building with all its floors and rooms in one go. You can rename anything afterwards.</div>
+ <label>Building</label><select id="lb_b"><option value="">＋ New building…</option>${B.map(b=>`<option value="${esc(b.id)}">${esc(b.name)}</option>`).join('')}</select>
+ <label>New building name</label><input id="lb_n" value="Block ${String.fromCharCode(65+B.length)}">
+ <div class="two"><div><label>Basement levels</label><input id="lb_bs" type="number" min="0" max="10" value="0"></div><div><label>Floors above ground (incl. ground)</label><input id="lb_f" type="number" min="1" max="120" value="3"></div></div>
+ <div class="two"><div><label>Rooms per floor (0 = none)</label><input id="lb_r" type="number" min="0" max="200" value="4"></div><div><label>Room name</label><select id="lb_rn"><option value="Room">Room 1.01, 1.02…</option><option value="Flat">Flat 1.01, 1.02…</option><option value="Unit">Unit 1.01…</option><option value="Office">Office 1.01…</option><option value="Bay">Bay 1.01…</option></select></div></div>
+ <div style="display:flex;gap:8px;margin-top:12px"><button class="btn pri" data-act="lcBulkGo">⚡ Create</button><button class="btn" data-act="closeSheet">Cancel</button></div></div>`)}
+Object.assign(H,{
+ lcOpen:t=>lcNode(t.dataset.id),
+ lcAdd:(t,e)=>{if(e&&e.stopPropagation)e.stopPropagation();lcForm({},t.dataset.id||'')},
+ lcEdit:(t,e)=>{if(e&&e.stopPropagation)e.stopPropagation();const n=lcAll().find(x=>x.id===t.dataset.id);if(n)lcForm(n,n.parent)},
+ lcSave:async t=>{const name=$('#lc_n').value.trim();if(!name){toast('Give it a name');return}const id=t.dataset.id;const pid=lcPid();const o={kind:$('#lc_k').value,name,code:$('#lc_c').value.trim(),notes:$('#lc_x').value.trim()};
+  await lcSave(L=>{if(id){const n=L.find(x=>x.id===id);if(n)Object.assign(n,o)}else L.push(Object.assign({id:'lc'+uid(),pid,parent:t.dataset.p||'',o:L.length},o))});closeSheet();toast('Saved')},
+ lcDel:async t=>{const id=t.dataset.id;if(lcAll().some(n=>n.parent===id)){toast('Delete or move what’s inside first');return}
+  sheet(`<div class="exf"><h2 style="margin:0">🗑 Delete this location?</h2><div class="sub">Its links will be removed. Linked items themselves are not deleted.</div><div style="display:flex;gap:8px;margin-top:12px"><button class="btn danger" data-act="lcDel2" data-id="${esc(id)}">Delete</button><button class="btn" data-act="closeSheet">Cancel</button></div></div>`)},
+ lcDel2:async t=>{const id=t.dataset.id,r='loc:'+id;const c=clone(Store.c());c.locs=(c.locs||[]).filter(n=>n.id!==id);c.links=(c.links||[]).filter(l=>l[0]!==r&&l[1]!==r);await Store.putCfg(c);LK.idx=null;closeSheet();render(true);toast('Deleted')},
+ lcBulk:()=>lcBulkSheet(),
+ lcBulkGo:async()=>{const pid=lcPid();const bs=Math.max(0,Math.min(10,+$('#lb_bs').value||0)),fl=Math.max(1,Math.min(120,+$('#lb_f').value||1)),rm=Math.max(0,Math.min(200,+$('#lb_r').value||0)),rn=$('#lb_rn').value;let bid=$('#lb_b').value;const bn=$('#lb_n').value.trim()||'Block';let made=0;
+  if(rm*(fl+bs)>3000){toast('That’s over 3,000 rooms – do it in smaller parts');return}
+  await lcSave(L=>{if(!bid){bid='lc'+uid();L.push({id:bid,pid,parent:'',kind:'building',name:bn,o:L.length});made++}
+   const lv=[];for(let i=bs;i>=1;i--)lv.push(['Basement '+i,'B'+i,-i]);lv.push(['Ground floor','00',0]);for(let i=1;i<fl;i++)lv.push(['Level '+i,String(i).padStart(2,'0'),i]);
+   lv.forEach(([nm,code,num],k)=>{let f=L.find(x=>x.parent===bid&&x.name===nm);if(!f){f={id:'lc'+uid()+k,pid,parent:bid,kind:'floor',name:nm,code,o:k};L.push(f);made++}
+    for(let r=1;r<=rm;r++){const rname=`${rn} ${num<0?'B'+(-num):num}.${String(r).padStart(2,'0')}`;if(!L.some(x=>x.parent===f.id&&x.name===rname)){L.push({id:'lc'+uid()+k+'_'+r,pid,parent:f.id,kind:'room',name:rname,o:r});made++}}})});
+  closeSheet();toast(`Created ${made} locations`)}
+});
+document.addEventListener('change',e=>{if(e.target&&e.target.hasAttribute&&e.target.hasAttribute('data-lcp')){LS.set('lcP',e.target.value);try{e.target.blur()}catch(x){}render(true)}});
+/* location suggestions in any “location” box */
+document.addEventListener('focusin',e=>{const t=e.target;if(!t||t.tagName!=='INPUT'||(t.type&&t.type!=='text'&&t.type!=='search'))return;let lab='';try{const L=t.closest('label');if(L)lab=L.textContent;else if(t.id){const f=document.querySelector('label[for="'+t.id+'"]');if(f)lab=f.textContent}if(!lab){let pv=t.previousElementSibling;for(let i=0;i<2&&pv&&!lab;i++){if(/LABEL|B|SPAN|DIV/.test(pv.tagName)&&pv.textContent.length<60)lab=pv.textContent;pv=pv.previousElementSibling}}}catch(x){}const k=(t.id+' '+(t.name||'')+' '+(t.placeholder||'')+' '+(t.getAttribute('aria-label')||'')+' '+lab).toLowerCase();if(!/(^|[_\s-])(loc|location|where|room|area)\b|location|📍/.test(k)||t.id==='lk_q')return;
+ const pid=activeP()!=='all'?activeP():null;const L=lcAll().filter(n=>!pid||n.pid===pid);if(!L.length)return;let dl=document.getElementById('lcDL');if(!dl){dl=document.createElement('datalist');dl.id='lcDL';document.body.appendChild(dl)}
+ dl.innerHTML=L.map(n=>`<option value="${esc(lcPath(n))}">`).join('');t.setAttribute('list','lcDL')});
+/* menus */
+SEC_ADD.push(['locs','🏢','Buildings, floors & rooms']);Object.assign(SEC_V,{locs:'Project Management'});Object.assign(VIEW_MOD,{locs:'programme'});Object.assign(PARENT,{locs:'projadmin'});Object.assign(APPS,{locs:['🏢','Buildings & locations']});
+try{if(typeof MSCR!=='undefined')MSCR.locs=['Project',['locs','🏢','Buildings & locations']]}catch(e){}
+setTimeout(()=>{try{lkPill()}catch(e){}},0);
 
 /* ===================== 🏷 CONSTRUCTION-OS LOGO & APP ICON =====================
    The Construction-OS emblem is used for the app icon, the browser tab and the top-left logo.
