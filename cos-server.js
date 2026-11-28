@@ -63,7 +63,9 @@
       const x = el.querySelector('#mf_x'); if (x) x.onclick = () => el.remove();
       el.querySelector('#mf_f').onsubmit = async e => { e.preventDefault(); const b = el.querySelector('.go'); busy(b, 'Checking…'); try { const j = await api('mfa/enable', { method: 'POST', body: { code: el.querySelector('#mf_c').value } }); ME.u = j.me; el.remove(); if (forced) afterLogin(); else toast2('🔐 Two-step verification is on'); } catch (er) { el.querySelector('#mf_e').textContent = er.message; busy(b); } };
     }); }
-  async function boot() { try { ME.st = await api('status'); } catch (e) { ME.st = { company: 'Construction-OS' }; }
+  async function boot() { try { ME.st = await api('status'); } catch (e) { ME.st = { company: 'Construction-OS' };
+      /* this copy has no server behind it (e.g. a plain static host) – send people to the live sign-in site */
+      try { const LIVE = 'https://construction-os-uk.pages.dev'; if (location.origin !== LIVE && !/^(localhost|127\.0\.0\.1|\[::1\])$/.test(location.hostname)) { const r = await fetch('/api/status', { cache: 'no-store' }); if (r.status === 404 || r.status === 405) { location.replace(LIVE + location.pathname + location.search + location.hash); return; } } } catch (x) {} }
     if (ME.st.setup) return showSetup(); try { const r = await api('me'); ME.u = r.me; afterLogin(); } catch (e) { showLogin(); } }
   if (document.body) boot(); else document.addEventListener('DOMContentLoaded', boot);
   function toast2(m) { try { if (typeof toast === 'function') return toast(m); } catch (e) {} alert(m); }
