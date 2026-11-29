@@ -17987,6 +17987,42 @@ SEC_ADD.push(['shrlinks','🔗','Shared links (files sent by link)']);Object.ass
 /* downloads always work: if the host has no download service, use the browser’s own download */
 {const _cap=cap;cap=function(n){const r=_cap.apply(this,arguments);if(n!=='downloads')return r;return Promise.resolve(r).then(d=>d||{save:async({filename,data})=>{const b=data instanceof Blob?data:new Blob([data]);const u=URL.createObjectURL(b);const a=document.createElement('a');a.href=u;a.download=filename||'download';a.rel='noopener';document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),8000);return true}})}}
 
+/* ---- Inside the Claude app (or any screen that can't hand files to other apps): save, then a clear next-step screen ---- */
+const SHR_APPS=[['wa','🟢','WhatsApp'],['email','✉️','Email'],['teams','🟣','Teams'],['outlook','📨','Outlook'],['gmail','📧','Gmail'],['sms','💬','Text']];
+function shrSavedSheet(k){const o=SHR;if(!o)return;const U=a=>shrURL(a,o.name,'');
+ sheet(`<h3>✅ Saved “${esc(o.name)}”</h3><div class="sub">It’s in your device’s <b>Downloads / Files</b>. To send it:</div>
+ <ol style="margin:8px 0 4px 18px;line-height:1.6"><li>Tap the app below</li><li>Tap <b>📎 attach</b> (or ➕)</li><li>Choose <b>${esc(o.name)}</b> from Downloads / Files</li></ol>
+ <div class="outg mt">${SHR_APPS.map(([a,i,n])=>`<a class="btn${a===k?' pri':''}" href="${esc(U(a))}" target="_blank" rel="noopener" data-notr><span>${i}</span> ${n}</a>`).join('')}</div>
+ <div class="outg mt"><button data-act="outChat"><span>💬</span>Team chat – sends the file now</button><button data-act="shrMailIn"><span>📮</span>Email from Construction-OS</button><button data-act="shrAgain"><span>⬇</span>Save again</button></div>
+ <div class="note mt small">💡 On your Construction-OS website or installed app, <b>Share…</b> sends the PDF straight into WhatsApp, Mail or Teams – no saving needed.</div>
+ <div class="sbtns"><button class="btn" data-act="closeSheet">Done</button></div>`)}
+const shrCanNat=o=>{try{return !!(navigator.share&&navigator.canShare&&navigator.canShare({files:[new File([o.blob],o.name,{type:o.blob.type||'application/octet-stream'})]}))}catch(e){return false}};
+async function shrNat(o){try{await navigator.share({files:[new File([o.blob],o.name,{type:o.blob.type||'application/octet-stream'})],title:o.name});return 'ok'}catch(e){return e&&e.name==='AbortError'?'abort':'fail'}}
+H.outShare=async()=>{const o=SHR;if(!o)return;
+ if(shrCanNat(o)){const r=await shrNat(o);if(r==='ok'){closeSheet();return}if(r==='abort')return}
+ let link=null;try{if(SHRCAP&&SHRCAP.share)link=await shrLink()}catch(e){}
+ if(link){try{if(navigator.share){await navigator.share({title:o.name,text:o.name+' – '+Store.c().company,url:link});closeSheet();return}}catch(e){if(e&&e.name==='AbortError')return}shrLinkSheet(link);return}
+ shrSavedSheet('');try{_dlOrig(o.name,o.blob,o.blob.type)}catch(e){}};
+{const _oa=H.outApp;H.outApp=async t=>{const o=SHR;if(!o)return;const k=t.dataset.k;
+ if(shrCanNat(o)){const r=await shrNat(o);if(r==='ok'){closeSheet();return}if(r==='abort')return}
+ if(SHRCAP&&SHRCAP.share)return _oa(t);
+ shrSavedSheet(k);try{_dlOrig(o.name,o.blob,o.blob.type)}catch(e){}}}
+H.shrAgain=async()=>{const o=SHR;if(o){await _dlOrig(o.name,o.blob,o.blob.type)}};
+H.shrMailIn=async()=>{if(H.outMail)return H.outMail();toast('Open Email in Construction-OS and attach the file')};
+/* keep these handlers – other modules re-register older versions at run time (e.g. when Email starts) */
+['outShare','outApp','shrAgain','shrMailIn'].forEach(k=>{const mine=H[k];let theirs=null;try{Object.defineProperty(H,k,{configurable:true,enumerable:true,get(){return mine},set(v){theirs=v}})}catch(e){}});
+let SHR_MSG='';
+/* Team chat: ask for your name first if it isn't set, and only say “Sent” when it really was */
+H.outChatGo=async t=>{const o=SHR;if(!o)return;const ch=t.dataset.ch;const txt=($('#oc_t')||{}).value||(typeof SHR_MSG!=='undefined'?SHR_MSG:'')||'';
+ if(!me()){sheet(`<h3>💬 Your name</h3><div class="sub">Shown on your chat messages. You only need to do this once on this device.</div><input class="in mt" id="oc_me" placeholder="e.g. Saimir Neziri" autocomplete="name"><div class="sbtns"><button class="btn" data-act="outBack">‹ Back</button><button class="btn pri" data-act="outChatMe" data-ch="${esc(ch)}" data-msg="${esc(txt)}">Send</button></div>`);setTimeout(()=>{const i=$('#oc_me');if(i)i.focus()},80);return}
+ closeSheet();try{const st=await chBlob(o.blob);const isImg=/^image\//.test(o.blob.type);const ok=await chPost(Object.assign(isImg?{kind:'photo',photo:st.data||null}:{kind:'file',name:o.name,size:o.blob.size,type:o.blob.type},st,{text:txt}),ch);
+  if(ok!==false)toast('✅ Sent “'+o.name+'” to '+chInfo(ch).name,'Open chat',()=>{S.chatCh=ch;go('chat')});else toast('Not sent – try again')}catch(e){toast(e.message||'Not sent – try again')}};
+H.outChatMe=async t=>{const n=($('#oc_me')||{}).value||'';if(!n.trim()){toast('Enter your name');return}LS.set('me',n.trim());SHR_MSG=t.dataset.msg||'';await H.outChatGo({dataset:{ch:t.dataset.ch}});};
+['outChatGo','outChatMe'].forEach(k=>{const mine=H[k];try{Object.defineProperty(H,k,{configurable:true,enumerable:true,get(){return mine},set(v){}})}catch(e){}});
+/* never let a slow upload hang Team chat: after 25 s fall back to sending small files inline */
+{const _cb=chBlob;chBlob=async function(blob){const to=new Promise(r=>setTimeout(()=>r('__t'),25000));const r=await Promise.race([_cb.apply(this,arguments).catch(e=>({__e:e})),to]);
+ if(r==='__t'||(r&&r.__e)){if(blob.size<220*1024)return {data:await new Promise((ok,no)=>{const fr=new FileReader();fr.onload=()=>ok(fr.result);fr.onerror=no;fr.readAsDataURL(blob)})};throw (r&&r.__e)||new Error('Upload is taking too long – check your signal and try again')}return r}}
+
 /* ===================== 🏷 CONSTRUCTION-OS LOGO & APP ICON =====================
    The Construction-OS emblem is used for the app icon, the browser tab and the top-left logo.
    A company that uploads its own logo (Branding) still sees its own logo – this is only the default. */
