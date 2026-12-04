@@ -18051,5 +18051,182 @@ setTimeout(()=>{try{cosMarkApply()}catch(e){}},0);
  try{const _os=outSheet;outSheet=function(n,b){const prev=(typeof SHR!=='undefined'&&SHR&&SHR.blob===b&&SHR.url)?SHR.url:null;const r=_os.apply(this,arguments);if(prev&&SHR)SHR.url=prev;return r}}catch(e){}})();
 
 </script>
+<script>
+/* ===================== 📤 UNIVERSAL SHARE MENU · ▦ QR EVERYWHERE · 🔄 MORE FORMATS · ☁ C-OS DRIVE (Dec 2026) =====================
+   Share menu (every PDF, drawing, document, spreadsheet, photo, video and file):
+   • Share… – on phones the phone’s own menu with the real file; on the website a secure link; in the Claude app the
+     file is handed to the Claude app (save / send) in one tap – never just a message.
+   • 14 apps: WhatsApp, Email, Outlook, Gmail, Teams, Telegram, SMS, Slack, Discord, LinkedIn, Facebook, X, Signal, Messenger.
+   • Links with expiry (1 day → 1 year), copy, QR code (download as picture), list / switch off in Shared links.
+   • Save to OneDrive, Google Drive, Dropbox, Box (when connected) · save a copy in C-OS Drive · convert · preview · print.
+   Conversions added: PDF → Excel / CSV / WEBP, picture → SVG, any file → ZIP.
+   QR everywhere: any item (snag, drawing, NCR, ITP, asset, record, location…) gets a QR that opens it on the website.
+   C-OS Drive: every file, photo, video, drawing and document in one place – search, filters (type, project, building /
+   floor / room, person, date), grid or list, starred, recent, archive, storage meter, upload, connected drives. */
+(function(){const st=document.createElement('style');st.textContent=`
+.us .pri3{display:grid;grid-template-columns:repeat(auto-fill,minmax(98px,1fr));gap:8px;margin:10px 0}
+.us .pri3 button,.us .apps button{border:1.5px solid var(--line,#e2e8f0);background:#fff;border-radius:14px;padding:10px 6px;font:700 13px Barlow,system-ui;cursor:pointer;display:flex;flex-direction:column;align-items:center;gap:4px;color:#0f172a}
+.us .pri3 button span,.us .apps button span{font-size:22px;line-height:1}.us .pri3 button.big{background:#0f172a;color:#fff;border-color:#0f172a}
+.us .apps{display:grid;grid-template-columns:repeat(auto-fill,minmax(78px,1fr));gap:7px}.us .apps button{font-size:12px;padding:8px 4px}
+.us h4{margin:14px 0 6px;font:800 13px Barlow,system-ui;color:#334155;text-transform:uppercase;letter-spacing:.04em}
+.us .row2{display:flex;gap:8px;flex-wrap:wrap;align-items:center}.us select{border:1.5px solid var(--line,#e2e8f0);border-radius:10px;padding:8px;font:600 13px Barlow,system-ui}
+.us .qr{text-align:center;margin:10px 0}.us .qr img{width:210px;height:210px;image-rendering:pixelated;border:1px solid #e2e8f0;border-radius:12px;background:#fff}
+.us .tip{background:#fffbeb;border:1px solid #fde68a;border-radius:12px;padding:9px 11px;font-size:13px;color:#78350f;margin-top:10px}
+.cd2 .bar{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin:8px 0}.cd2 input[type=search],.cd2 select{border:1.5px solid var(--line,#e2e8f0);border-radius:10px;padding:9px;font:600 14px Barlow,system-ui;background:#fff}
+.cd2 input[type=search]{flex:1;min-width:180px}.cd2 .places{display:flex;gap:6px;overflow-x:auto;padding-bottom:4px;margin:8px 0}
+.cd2 .places button{border:1.5px solid var(--line,#e2e8f0);background:#fff;border-radius:999px;padding:7px 12px;font:700 13px Barlow,system-ui;white-space:nowrap;cursor:pointer}.cd2 .places button.on{background:#0f172a;color:#fff;border-color:#0f172a}
+.cd2 .meter{background:#fff;border:1.5px solid var(--line,#e2e8f0);border-radius:14px;padding:10px 12px;margin:8px 0;display:flex;gap:12px;align-items:center;flex-wrap:wrap}.cd2 .meter .mb{flex:1;min-width:160px;height:9px;background:#e2e8f0;border-radius:99px;overflow:hidden}.cd2 .meter .mb i{display:block;height:100%;background:linear-gradient(90deg,#f59e0b,#f97316)}
+.cd2 .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px}.cd2 .it{background:#fff;border:1.5px solid var(--line,#e2e8f0);border-radius:14px;overflow:hidden;cursor:pointer;position:relative}
+.cd2 .it .th{height:110px;background:#f1f5f9;display:grid;place-items:center;font-size:40px;overflow:hidden}.cd2 .it .th img{width:100%;height:100%;object-fit:cover}
+.cd2 .it .nm{padding:7px 9px 2px;font:700 13px Barlow,system-ui;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.cd2 .it .mt2{padding:0 9px 8px;font-size:11.5px;color:#64748b;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.cd2 .it .st{position:absolute;top:6px;right:6px;background:rgba(255,255,255,.92);border-radius:99px;border:0;width:30px;height:30px;font-size:15px;cursor:pointer}
+.cd2 .lst .it{display:flex;align-items:center;gap:10px;padding:6px 8px;margin:6px 0}.cd2 .lst .it .th{width:52px;height:52px;flex:none;border-radius:10px;font-size:24px}.cd2 .lst .it .nm{flex:1;padding:0}.cd2 .lst .it .mt2{padding:0;width:180px}.cd2 .lst .it .st{position:static}
+.cd2 .grp{margin:14px 0 6px;font:800 13px Barlow,system-ui;color:#334155}`;document.head.appendChild(st)})();
+const US_LIVE='https://construction-os-uk.pages.dev';
+const usWeb=()=>!!(typeof SHRCAP!=='undefined'&&SHRCAP&&SHRCAP.share);
+const usE=encodeURIComponent;
+const US_APPS=[['wa','🟢','WhatsApp'],['email','✉️','Email'],['outlook','📨','Outlook'],['gmail','📧','Gmail'],['teams','🟣','Teams'],['tg','✈️','Telegram'],['sms','💬','SMS'],['slack','🟪','Slack'],['discord','🎮','Discord'],['li','💼','LinkedIn'],['fb','📘','Facebook'],['x','✖️','X'],['signal','🔵','Signal'],['msgr','💭','Messenger']];
+function usURL(k,name,url){const co=(Store.c()||{}).company||'Construction-OS';const tx=name+' – '+co+(url?'\n'+url:'');
+ return ({wa:'https://wa.me/?text='+usE(tx),email:'mailto:?subject='+usE(name)+'&body='+usE(tx+(url?'':'\n\n(The file is attached.)')),outlook:'https://outlook.office.com/mail/deeplink/compose?subject='+usE(name)+'&body='+usE(tx),gmail:'https://mail.google.com/mail/?view=cm&su='+usE(name)+'&body='+usE(tx),
+  teams:url?'https://teams.microsoft.com/share?href='+usE(url)+'&msgText='+usE(name):'https://teams.microsoft.com/',tg:'https://t.me/share/url?url='+usE(url||'')+'&text='+usE(name+' – '+co),sms:'sms:?&body='+usE(tx),slack:'https://slack.com/app_redirect?channel=general',discord:'https://discord.com/app',
+  li:'https://www.linkedin.com/sharing/share-offsite/?url='+usE(url||''),fb:'https://www.facebook.com/sharer/sharer.php?u='+usE(url||''),x:'https://twitter.com/intent/tweet?text='+usE(name+' – '+co)+'&url='+usE(url||''),signal:'sgnl://send?text='+usE(tx),msgr:'fb-messenger://share/?link='+usE(url||'')})[k]}
+const usNeedsLink=k=>/^(li|fb|x|msgr)$/.test(k);
+async function usLink(days){days=+days||+LS.get('usDays',60)||60;if(SHR.url&&SHR.days===days)return SHR.url;toast('🔗 Creating a secure link…');
+ const r=await fetch('/api/share?name='+usE(SHR.name)+'&days='+days,{method:'POST',credentials:'same-origin',headers:{'content-type':SHR.blob.type||'application/octet-stream'},body:SHR.blob});const j=await r.json().catch(()=>({}));if(!r.ok)throw new Error(j.error||'Could not create the link');SHR.url=j.url;SHR.days=days;return j.url}
+function usOpen(u){try{const w=window.open(u,'_blank','noopener');if(w)return true}catch(e){}try{cosOpen(u);return true}catch(e){}return false}
+async function usSaveFile(){try{await _dlOrig(SHR.name,SHR.blob,SHR.blob.type);return true}catch(e){toast('Saving was blocked – try Open, then share from there');return false}}
+outSheet=function(name,blob){SHR={name,blob,url:null};let nat=false;try{nat=!!(navigator.canShare&&navigator.canShare({files:[new File([blob],name,{type:blob.type||'application/octet-stream'})]}))}catch(e){}SHR.nat=nat;const L=usWeb();const claude=!L&&!nat;
+ const ic=/pdf$/i.test(name)?'📕':/xlsx?$|csv$|ods$/i.test(name)?'📗':/docx?$|odt$|rtf$/i.test(name)?'📘':/pptx?$|odp$/i.test(name)?'📙':/zip$/i.test(name)?'🗜':/^image\//.test(blob.type||'')?'🖼':/^video\//.test(blob.type||'')?'🎬':/dwg$|dxf$|ifc$/i.test(name)?'📐':'📄';
+ const C=(typeof CW!=='undefined'&&CW&&CW.st&&CW.st.providers)||{};const clouds=[['ms','OneDrive / SharePoint'],['google','Google Drive'],['dropbox','Dropbox'],['box','Box']];
+ const days=+LS.get('usDays',60)||60;
+ sheet(`<div class="us"><h3>${ic} <span data-notr>${esc(name)}</span></h3><div class="sub">${fmtSize(blob.size)}${nat?' · goes straight to any app on this phone':L?' · share by secure link – no saving needed':' · in the Claude app, Share hands the file to the Claude app to save or send'}</div>
+ <div class="pvw"><div class="pvh"><span>👁</span><b>Preview – check it before you send</b><button type="button" data-act="pvFullOut">⛶ Full screen</button></div><div class="pvb" id="pv_out"><div class="sub small"><span class="spin"></span> Preparing preview…</div></div></div>
+ <div class="pri3"><button class="big" data-act="usShare"><span>📤</span>Share…</button><button data-act="usSave"><span>💾</span>Save</button><button data-act="outView"><span>👁</span>Open / print</button><button data-act="outChat"><span>💬</span>Team chat</button><button data-act="outMail"><span>✉️</span>C-OS email</button><button data-act="usDrive"><span>☁</span>Copy to C-OS Drive</button></div>
+ <h4>Send to</h4><div class="apps">${US_APPS.map(([k,i,n])=>`<button data-act="usApp" data-k="${k}"><span>${i}</span>${n}</button>`).join('')}</div>
+ <h4>Link & QR code</h4>${L?`<div class="row2"><select id="us_days">${[[1,'1 day'],[7,'7 days'],[30,'30 days'],[60,'60 days'],[365,'1 year']].map(([d,l])=>`<option value="${d}"${d===days?' selected':''}>Link works for ${l}</option>`).join('')}</select><button class="btn" data-act="usCopy">🔗 Copy link</button><button class="btn" data-act="usQR">▦ QR code</button><button class="btn" data-act="ocGo" data-t="v:shrlinks">📋 Shared links</button></div><div id="us_qr"></div>`:`<div class="sub">Secure links and QR codes are made on your Construction-OS website (<b>${esc(US_LIVE.replace('https://',''))}</b>) – they need your company’s server.</div>`}
+ <h4>Save to another drive</h4><div class="row2">${clouds.map(([k,n])=>C[k]&&C[k].connected&&L?`<button class="btn" data-act="usCloud" data-p="${k}">☁ ${n}</button>`:`<button class="btn" data-act="ocGo" data-t="v:conwiz">＋ ${n}</button>`).join('')}</div>
+ <h4>Change format</h4><div class="row2"><button class="btn" data-act="outConvert">🔄 Convert to Word, Excel, PowerPoint, pictures, ZIP…</button></div>
+ ${claude?`<div class="tip">📱 <b>In the Claude app</b> your phone doesn’t let pages pass files to other apps. <b>Share…</b> and the app buttons hand the file to the Claude app – choose <b>Save / Share</b> there, then pick WhatsApp, Mail, Teams… For <b>one-tap</b> sending, links and QR codes, use your website <b>${esc(US_LIVE.replace('https://',''))}</b>.</div>`:''}
+ <div class="sbtns"><button class="btn" data-act="closeSheet">Close</button></div></div>`);
+ try{pvRender($('#pv_out'),name,blob)}catch(e){}};
+Object.assign(H,{
+ usShare:async()=>{const o=SHR;if(!o)return;const file=new File([o.blob],o.name,{type:o.blob.type||'application/octet-stream'});
+  if(o.nat){try{await navigator.share({files:[file],title:o.name});closeSheet();return}catch(e){if(e&&e.name==='AbortError')return}}
+  if(usWeb()){try{const url=await usLink($('#us_days')&&$('#us_days').value);if(navigator.share){try{await navigator.share({title:o.name,text:o.name,url});closeSheet();return}catch(e){if(e&&e.name==='AbortError')return}}copyText(url,'🔗 Link copied – paste it into WhatsApp, email, Teams…');H.usQR();return}catch(e){toast(e.message);return}}
+  if(await usSaveFile())toast('📤 Handed to the Claude app – choose Save / Share there, then WhatsApp, Mail, Teams…')},
+ usSave:async()=>{if(await usSaveFile())toast('💾 Saved “'+SHR.name+'”')},
+ usApp:async t=>{const k=t.dataset.k;const o=SHR;if(!o)return;
+  if(o.nat&&!usNeedsLink(k)){try{await navigator.share({files:[new File([o.blob],o.name,{type:o.blob.type||'application/octet-stream'})],title:o.name});closeSheet();return}catch(e){if(e&&e.name==='AbortError')return}}
+  if(usWeb()){const pre=(()=>{try{return /^(sms|email|signal|msgr)$/.test(k)?null:window.open('about:blank','_blank')}catch(e){return null}})();
+   try{const url=await usLink($('#us_days')&&$('#us_days').value);const U=usURL(k,o.name,url);if(/^(slack|discord)$/.test(k))copyText(url,'🔗 Link copied – paste it into '+(k==='slack'?'Slack':'Discord'));
+    if(pre&&!pre.closed){try{pre.opener=null}catch(e){}pre.location.href=U}else usOpen(U);closeSheet()}catch(e){if(pre)try{pre.close()}catch(_){}toast(e.message)}return}
+  if(usNeedsLink(k)){toast('Posting to '+({li:'LinkedIn',fb:'Facebook',x:'X',msgr:'Messenger'})[k]+' needs a link – use your website, or Share… to save the file first');return}
+  if(await usSaveFile()){usOpen(usURL(k,o.name,''));toast('Saved – attach “'+o.name+'” in the app that opened')}},
+ usCopy:async()=>{try{const url=await usLink($('#us_days')&&$('#us_days').value);copyText(url,'🔗 Link copied – paste it anywhere')}catch(e){toast(e.message)}},
+ usQR:async()=>{const box=$('#us_qr');if(!box)return;try{const url=await usLink($('#us_days')&&$('#us_days').value);const img=await qrData(url);box.innerHTML=`<div class="qr"><img alt="QR code" src="${img}"><div class="sub" style="word-break:break-all">${esc(url)}</div><div class="row2" style="justify-content:center;margin-top:6px"><button class="btn" data-act="usQRSave">⬇ Save QR picture</button><button class="btn" data-act="usCopy">🔗 Copy link</button></div></div>`;box.dataset.img=img}catch(e){toast(e.message)}},
+ usQRSave:async()=>{const b=$('#us_qr');if(!b||!b.dataset.img)return;const blob=await (await fetch(b.dataset.img)).blob();await _dlOrig('QR – '+SHR.name.replace(/\.[^.]+$/,'')+'.png',blob,'image/png')},
+ usCloud:async t=>{const p=t.dataset.p;toast('Saving to your drive…');try{const r=await fetch('/api/oauth/'+p+'/upload?name='+usE(SHR.name),{method:'POST',credentials:'same-origin',headers:{'content-type':SHR.blob.type||'application/octet-stream'},body:SHR.blob});const j=await r.json().catch(()=>({}));if(!r.ok)throw new Error(j.error||'Save failed');toast('✓ Saved'+(j.name?' as “'+j.name+'”':''))}catch(e){toast(e.message)}},
+ usDrive:async()=>{try{const fid=await cdFolder();await fUpload([new File([SHR.blob],SHR.name,{type:SHR.blob.type||'application/octet-stream'})],fid);toast('☁ Copied to C-OS Drive')}catch(e){toast(e.message||'Could not copy')}}
+});
+document.addEventListener('change',e=>{if(e.target&&e.target.id==='us_days'){LS.set('usDays',+e.target.value);if(SHR)SHR.url=null;const q=$('#us_qr');if(q)q.innerHTML=''}});
+/* ---------- more conversions ---------- */
+try{const add=(k,f)=>{if(CV_TARGETS[k]&&!CV_TARGETS[k].some(x=>x[0]===f[0]))CV_TARGETS[k].push(f)};
+ add('pdf',['xlsx','📗','Excel (.xlsx)']);add('pdf',['csv','🧾','CSV']);add('pdf',['webp','🖼','Pictures (WEBP)']);add('image',['svg','✒️','SVG']);
+ ['doc','pdf','image','sheet','slides'].forEach(k=>add(k,['zip','🗜','ZIP (compressed)']));}catch(e){}
+{const _cv=H.cvGo;H.cvGo=async t=>{const f=t.dataset.f;if(!CV||!/^(xlsx|csv|webp|svg|zip)$/.test(f)||(f==='xlsx'&&CV.k!=='pdf')||(f==='csv'&&CV.k!=='pdf')||(f==='webp'&&CV.k!=='pdf'))return _cv(t);
+ const {name,blob,k}=CV;const base=name.replace(/\.[^.]+$/,'');const file=blob instanceof File?blob:new File([blob],name,{type:blob.type});sheet(`<h3>🔄 Converting…</h3><p class="sub"><span class="spin"></span> Making ${esc(f.toUpperCase())}.</p>`);
+ try{let res;
+  if(f==='zip'){await getJSZip();const z=new JSZip();z.file(name,blob);res=[base+'.zip',await z.generateAsync({type:'blob',compression:'DEFLATE'})]}
+  else if(f==='svg'){const im=await cvImages(blob);const c=document.createElement('canvas');c.width=im.naturalWidth;c.height=im.naturalHeight;c.getContext('2d').drawImage(im,0,0);const d=c.toDataURL('image/png');res=[base+'.svg',new Blob([`<svg xmlns="http://www.w3.org/2000/svg" width="${c.width}" height="${c.height}" viewBox="0 0 ${c.width} ${c.height}"><image href="${d}" width="${c.width}" height="${c.height}"/></svg>`],{type:'image/svg+xml'})]}
+  else if(f==='webp'){const pages=await cvPdfPages(blob,2);if(pages.length===1)res=[base+'.webp',await cvCanvasTo(pages[0],'webp')];else{await getJSZip();const z=new JSZip();for(let i=0;i<pages.length;i++)z.file(`${base}-page-${String(i+1).padStart(2,'0')}.webp`,await cvCanvasTo(pages[i],'webp'));res=[base+'-pictures.zip',await z.generateAsync({type:'blob'})]}}
+  else{const html=await ofPdfToHtml(file);const d=new DOMParser().parseFromString('<body>'+html+'</body>','text/html');const lines=[...d.body.querySelectorAll('p,li,h1,h2,h3,h4,td,tr,div')].filter(e=>!e.querySelector('p,li,div,tr'));
+   const rows=(lines.length?lines.map(e=>e.textContent):d.body.textContent.split('\n')).map(s=>s.replace(/ /g,' ').trim()).filter(Boolean).map(s=>s.split(/\s{2,}|\t/));
+   if(f==='csv'){const q=v=>/[",\n]/.test(v)?'"'+v.replace(/"/g,'""')+'"':v;res=[base+'.csv',new Blob(['﻿'+rows.map(r=>r.map(q).join(',')).join('\n')],{type:'text/csv'})]}
+   else{const X=await getXLSX();const ws=X.utils.aoa_to_sheet(rows);const wb=X.utils.book_new();X.utils.book_append_sheet(wb,ws,'From PDF');res=[base+'.xlsx',new Blob([X.write(wb,{bookType:'xlsx',type:'array'})],{type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'})]}}
+  outSheet(res[0],res[1])}catch(e){closeSheet();toast('Could not convert – '+(e.message||'try another format'))}}}
+/* ---------- QR everywhere: any item opens on the website ---------- */
+const usItemURL=ref=>(usWeb()?location.origin:US_LIVE)+'/#open='+usE(ref);
+async function usItemQR(ref,title){const url=usItemURL(ref);const img=await qrData(url);
+ sheet(`<div class="us"><h3>▦ QR code</h3><div class="sub">${esc(title||ref)} – scan on site to open it straight away (after signing in).</div><div class="qr"><img alt="QR code" src="${img}"><div class="sub" style="word-break:break-all">${esc(url)}</div></div>
+ ${usWeb()?'':'<div class="tip">This QR opens the item on your website – items made in the Claude app aren’t on your website, so make it there for site use.</div>'}
+ <div class="sbtns"><button class="btn" data-act="usItemQRSave">⬇ Save picture</button><button class="btn" data-act="usItemQRPdf">🖨 Label PDF</button><button class="btn" data-act="closeSheet">Close</button></div></div>`);window.__usq={img,title:title||ref,url}}
+Object.assign(H,{
+ usItemQRSave:async()=>{const q=window.__usq;if(!q)return;await _dlOrig('QR – '+safeName(q.title)+'.png',await (await fetch(q.img)).blob(),'image/png')},
+ usItemQRPdf:async()=>{const q=window.__usq;if(!q)return;const J=await getJsPDF();const d=new J({unit:'mm',format:[100,70],orientation:'l'});d.addImage(q.img,'PNG',4,6,56,56);d.setFontSize(10);d.text(d.splitTextToSize(q.title,34),62,14);d.setFontSize(7);d.text((Store.c().company||'')+'',62,58);d.text('Scan to open in Construction-OS',62,64);outSheet('QR label – '+safeName(q.title)+'.pdf',d.output('blob'))},
+ usQRRef:t=>{const r=t.dataset.ref;const x=typeof lkTitle==='function'?lkTitle(r):{title:r};usItemQR(r,x.title)}
+});
+/* QR button in the 🔗 Links panel */
+try{const _pd=lkPanelDraw;lkPanelDraw=function(){const r=_pd.apply(this,arguments);try{const hd=document.querySelector('#lkp .hd');if(hd&&LK.cur&&!hd.querySelector('[data-act=usQRRef]')){const b=document.createElement('button');b.className='btn sm';b.dataset.act='usQRRef';b.dataset.ref=LK.cur;b.textContent='▦ QR';hd.insertBefore(b,hd.lastElementChild)}}catch(e){}return r};
+ document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('#lkp [data-act=usQRRef]');if(b){e.stopPropagation();lkClose();H.usQRRef(b)}},true)}catch(e){}
+/* scanning a QR: #open=<ref> opens the item */
+function usDeep(){const m=(location.hash||'').match(/^#open=(.+)$/);if(!m)return;const ref=decodeURIComponent(m[1]);try{history.replaceState(null,'',location.pathname+location.search)}catch(e){}setTimeout(()=>{try{LK.idx=null;lkBuild();if(lkGet(ref))lkOpenRef(ref);else toast('That item isn’t on this account (or you don’t have access)')}catch(e){}},1500)}
+usDeep();addEventListener('hashchange',usDeep);
+
+/* ===================== ☁ C-OS DRIVE ===================== */
+async function cdFolder(){const id='fd_company_drive';if(!Store.folders[id])await Store.put('folders',{id,name:'☁ C-OS Drive',parent:null,scope:'company',at:Date.now()});return id}
+const CD_T={pdf:['📕','PDF'],doc:['📘','Documents'],sheet:['📗','Spreadsheets'],slides:['📙','Presentations'],image:['🖼','Photos & pictures'],video:['🎬','Videos'],cad:['📐','Drawings & CAD / BIM'],zip:['🗜','Archives'],other:['📄','Other']};
+function cdType(name,type){const n=String(name||'').toLowerCase();type=type||'';if(/\.pdf$/.test(n)||type==='application/pdf')return 'pdf';if(/\.(docx?|odt|rtf|txt|md|pages)$/.test(n))return 'doc';if(/\.(xlsx?|csv|ods|tsv|numbers)$/.test(n))return 'sheet';if(/\.(pptx?|odp|key)$/.test(n))return 'slides';
+ if(/^image\//.test(type)||/\.(jpe?g|png|webp|gif|heic|tiff?|svg|bmp)$/.test(n))return 'image';if(/^video\//.test(type)||/\.(mp4|mov|avi|m4v|webm|mkv)$/.test(n))return 'video';if(/\.(dwg|dxf|dgn|ifc|rvt|nwd|nwc|skp|3dm|step|stp)$/.test(n))return 'cad';if(/\.(zip|rar|7z)$/.test(n))return 'zip';return 'other'}
+function cdItems(){const out=[];const pn=id=>{try{return projName(id)}catch(e){return ''}};
+ Object.values(Store.files||{}).forEach(f=>{const v=fileLatest(f);out.push({ref:'files:'+f.id,kind:cdType(f.name,v.type),name:f.name,size:v.size||0,at:v.at||f.at||0,by:v.by||f.by||'',pid:f.projectId||((Store.folders[f.folderId]||{}).scope!=='company'?(Store.folders[f.folderId]||{}).scope:''),thumb:/^image\//.test(v.type||'')&&v.data?v.data:'',src:'Files',folder:(Store.folders[f.folderId]||{}).name||'',arch:/archive/i.test((Store.folders[f.folderId]||{}).name||''),open:()=>fileSheet(f)})});
+ try{gAll().forEach(o=>out.push({ref:'gal:'+o.key,kind:'image',name:o.name||o.ref||'Photo',size:o.size||0,at:o.at||o.takenAt||0,by:o.by||'',pid:o.projectId||'',thumb:o.thumb||o.data||'',src:'Gallery',folder:o.loc||'',tags:(o.tags||[]).join(' ')+' '+(o.caption||'')+' '+(o.ai||''),open:()=>gSheet(o.key)}))}catch(e){}
+ Object.values(Store.drawings||{}).forEach(d=>out.push({ref:'drawings:'+d.id,kind:'cad',name:d.name+(d.rev?' – Rev '+d.rev:''),size:d.size||0,at:d.createdAt||0,by:d.by||'',pid:d.projectId||'',thumb:d.thumb||'',src:'Drawings',folder:'Drawings',open:()=>openDrawing(d.id)}));
+ Object.values(Store.office||{}).forEach(d=>out.push({ref:'office:'+d.id,kind:d.kind==='sheet'?'sheet':d.kind==='slides'?'slides':d.kind==='board'?'other':'doc',name:(d.title||'Untitled')+(d.kind==='sheet'?'.xlsx':d.kind==='slides'?'.pptx':d.kind==='board'?' (whiteboard)':'.docx'),size:0,at:d.updated||d.updatedAt||d.createdAt||0,by:d.by||'',pid:d.projectId||'',src:'Docs',folder:'Docs, Sheets & Slides',open:()=>ofOpen(d.id)}));
+ out.forEach(x=>{x.pn=x.pid?pn(x.pid):'';if(x.pn==='—')x.pn='';x.hay=(x.name+' '+x.pn+' '+x.folder+' '+x.by+' '+(x.tags||'')+' '+CD_T[x.kind][1]).toLowerCase()});return out}
+const CDS=()=>Object.assign({place:'all',q:'',proj:'',view:'grid',sort:'new',when:'',by:'',loc:''},LS.get('cdS',{}));
+const cdStar=()=>new Set(LS.get('cdStar',[]));
+let CDU=null;
+async function cdUsage(){if(CDU&&Date.now()-CDU.t<60000)return CDU;let u=null;if(usWeb()){try{const r=await fetch('/api/drive/usage',{credentials:'same-origin'});if(r.ok)u=await r.json()}catch(e){}}
+ if(!u){const L=cdItems();u={files:L.length,bytes:L.reduce((a,x)=>a+(x.size||0),0),backend:'claude',unlimited:false,limitBytes:null}}CDU=Object.assign(u,{t:Date.now()});return CDU}
+function vDrive(){const s=CDS();const all=cdItems();const star=cdStar();const t0=Date.now();const W={today:864e5,week:7*864e5,month:31*864e5,year:366*864e5};
+ let L=all.filter(x=>(s.place==='all'?!x.arch:s.place==='starred'?star.has(x.ref):s.place==='recent'?t0-(x.at||0)<14*864e5:s.place==='archive'?x.arch:x.kind===s.place)&&(!s.proj||x.pid===s.proj)&&(!s.when||t0-(x.at||0)<W[s.when])&&(!s.by||x.by===s.by)&&(!s.loc||x.hay.includes(s.loc.toLowerCase())));
+ if(s.q){const w=s.q.toLowerCase().split(/\s+/).filter(Boolean);L=L.filter(x=>w.every(k=>x.hay.includes(k)))}
+ L.sort((a,b)=>s.sort==='name'?a.name.localeCompare(b.name,undefined,{numeric:true}):s.sort==='size'?(b.size||0)-(a.size||0):s.sort==='type'?a.kind.localeCompare(b.kind)||(b.at||0)-(a.at||0):(b.at||0)-(a.at||0));
+ const cnt=k=>all.filter(x=>x.kind===k).length;const P=(Store.c().projects||[]).filter(p=>!p.archived);const people=[...new Set(all.map(x=>x.by).filter(Boolean))].sort();const locs=(typeof lcAll==='function'?lcAll():[]).slice(0,300);
+ const u=CDU;if(!u||Date.now()-u.t>60000)cdUsage().then(()=>{if(S.view==='drive')render(true)});
+ const meter=u?`<div class="meter"><b>☁ ${fmtSize(u.bytes)||'0 B'}</b><span class="sub" style="margin:0">${u.files} item${u.files===1?'':'s'}</span>${u.unlimited?'<div class="mb"><i style="width:6%"></i></div><span class="badge b-ok">Unlimited storage</span>':u.limitBytes?`<div class="mb"><i style="width:${Math.min(100,u.bytes/u.limitBytes*100).toFixed(1)}%"></i></div><span class="sub" style="margin:0">of ${fmtSize(u.limitBytes)} – <a href="#" data-act="cdUnl">make it unlimited</a></span>`:'<span class="sub" style="margin:0">Claude app storage · use your website for company storage</span>'}</div>`:'';
+ const card=x=>{const tc=CD_T[x.kind];const th=x.thumb&&/^(data:image|blob:|https?:|\/_blob\/)/.test(x.thumb)?`<img loading="lazy" src="${esc(x.thumb)}" alt="">`:tc[0];
+  return `<div class="it" data-act="cdOpen" data-ref="${esc(x.ref)}"><div class="th">${th}</div><div class="nm" title="${esc(x.name)}">${esc(x.name)}</div><div class="mt2">${esc([x.pn||'',x.at?fmtD(x.at):'',x.size?fmtSize(x.size):''].filter(Boolean).join(' · ')||x.src)}</div><button class="st" data-act="cdStar" data-ref="${esc(x.ref)}" title="Star">${star.has(x.ref)?'⭐':'☆'}</button></div>`};
+ let body='';if(!L.length)body=`<div class="card" style="padding:22px;text-align:center;color:#64748b">${all.length?'Nothing matches – clear the filters.':'Your C-OS Drive is empty – upload files, photos, videos and drawings.'}</div>`;
+ else if(s.view==='grid'&&s.sort==='new'){const g={};L.slice(0,600).forEach(x=>{const d=x.at?new Date(x.at):null;const k=d?d.toLocaleDateString('en-GB',{month:'long',year:'numeric'}):'Undated';(g[k]=g[k]||[]).push(x)});body=Object.entries(g).map(([k,v])=>`<div class="grp">${esc(k)} · ${v.length}</div><div class="grid">${v.map(card).join('')}</div>`).join('')}
+ else body=`<div class="${s.view==='grid'?'grid':'lst'}">${L.slice(0,600).map(card).join('')}</div>`;
+ return `<div class="cd2"><h1>☁ C-OS Drive</h1><div class="sub">Every file, photo, video, drawing and document in one place – find anything in seconds, share it with anyone, open it without other software.</div>${meter}
+ <div class="bar"><input type="search" data-cds="q" placeholder="🔍 Search names, places, people, captions…" value="${esc(s.q)}"><label class="btn pri" style="cursor:pointer">⬆ Upload<input type="file" id="cd_up" multiple hidden></label><button class="btn" data-act="ocGo" data-t="v:conwiz">🔌 Connect drives</button></div>
+ <div class="places">${[['all','🗂 All'],['recent','🕘 Recent'],['starred','⭐ Starred'],['image','🖼 Photos ('+cnt('image')+')'],['video','🎬 Videos ('+cnt('video')+')'],['cad','📐 Drawings & CAD ('+cnt('cad')+')'],['pdf','📕 PDFs ('+cnt('pdf')+')'],['doc','📘 Documents ('+cnt('doc')+')'],['sheet','📗 Spreadsheets ('+cnt('sheet')+')'],['slides','📙 Presentations ('+cnt('slides')+')'],['zip','🗜 Archives'],['archive','📦 Archive']].map(([k,l])=>`<button class="${s.place===k?'on':''}" data-act="cdPlace" data-k="${k}">${l}</button>`).join('')}</div>
+ <div class="bar"><select data-cds="proj"><option value="">All projects</option>${P.map(p=>`<option value="${esc(p.id)}"${s.proj===p.id?' selected':''}>${esc(p.name)}</option>`).join('')}</select>
+ <select data-cds="loc"><option value="">Any building / floor / room</option>${locs.map(n=>`<option value="${esc(n.name)}"${s.loc===n.name?' selected':''}>${esc(typeof lcPath==='function'?lcPath(n):n.name)}</option>`).join('')}</select>
+ <select data-cds="when"><option value="">Any time</option>${[['today','Today'],['week','This week'],['month','This month'],['year','This year']].map(([k,l])=>`<option value="${k}"${s.when===k?' selected':''}>${l}</option>`).join('')}</select>
+ <select data-cds="by"><option value="">Anyone</option>${people.map(p=>`<option${s.by===p?' selected':''}>${esc(p)}</option>`).join('')}</select>
+ <select data-cds="sort">${[['new','Newest first'],['name','Name A–Z'],['size','Biggest first'],['type','By type']].map(([k,l])=>`<option value="${k}"${s.sort===k?' selected':''}>${l}</option>`).join('')}</select>
+ <button class="btn" data-act="cdView">${s.view==='grid'?'☰ List':'▦ Grid'}</button>${s.q||s.proj||s.when||s.by||s.loc?'<button class="btn" data-act="cdClear">✕ Clear</button>':''}</div>
+ <div class="sub" style="margin:4px 0 8px">${L.length} item${L.length===1?'':'s'}${L.length>600?' (showing 600 – narrow the search)':''}</div>${body}<div style="height:90px"></div></div>`}
+async function cdBlobOf(x){const [c,id]=[x.ref.split(':')[0],x.ref.slice(x.ref.indexOf(':')+1)];if(c==='files')return [x.name,await fBlob(Store.files[id])];if(c==='gal'){const o=gItem(id);return [(o.ref||'photo')+' '+safeName(o.name||'').slice(0,40)+'.jpg',await gBlob(o)]}return null}
+function cdMenu(x){const star=cdStar().has(x.ref);const canFile=/^(files|gal):/.test(x.ref);
+ sheet(`<h3>${CD_T[x.kind][0]} <span data-notr>${esc(x.name)}</span></h3><div class="sub">${esc([x.src,x.folder,x.pn,x.by,x.at?fmtD(x.at):'',x.size?fmtSize(x.size):''].filter(Boolean).join(' · '))}</div>
+ <div class="list mt"><div class="item" data-act="cdGo" data-ref="${esc(x.ref)}"><b>👁 Open</b></div>${canFile?`<div class="item" data-act="cdShare" data-ref="${esc(x.ref)}"><b>📤 Share, QR, convert, save to another drive…</b></div>`:''}
+ <div class="item" data-act="cdLinks" data-ref="${esc(x.ref)}"><b>🔗 Links to snags, drawings, RFIs…</b></div><div class="item" data-act="cdQR" data-ref="${esc(x.ref)}"><b>▦ QR code</b></div><div class="item" data-act="cdStar" data-ref="${esc(x.ref)}"><b>${star?'⭐ Remove star':'☆ Star it'}</b></div></div>
+ <div class="sbtns"><button class="btn" data-act="closeSheet">Close</button></div>`)}
+Object.assign(H,{
+ cdPlace:t=>{const s=CDS();s.place=t.dataset.k;LS.set('cdS',s);render(true)},
+ cdView:()=>{const s=CDS();s.view=s.view==='grid'?'list':'grid';LS.set('cdS',s);render(true)},
+ cdClear:()=>{const s=CDS();Object.assign(s,{q:'',proj:'',when:'',by:'',loc:''});LS.set('cdS',s);render(true)},
+ cdStar:(t,e)=>{if(e&&e.stopPropagation)e.stopPropagation();const s=cdStar();const r=t.dataset.ref;s.has(r)?s.delete(r):s.add(r);LS.set('cdStar',[...s]);if(document.querySelector('#sheetWrap:not(.hidden)'))closeSheet();render(true)},
+ cdOpen:t=>{const x=cdItems().find(y=>y.ref===t.dataset.ref);if(x)cdMenu(x)},
+ cdGo:t=>{const x=cdItems().find(y=>y.ref===t.dataset.ref);closeSheet();if(x)setTimeout(()=>x.open(),50)},
+ cdShare:async t=>{const x=cdItems().find(y=>y.ref===t.dataset.ref);if(!x)return;try{const r=await cdBlobOf(x);if(r)outSheet(r[0],r[1])}catch(e){toast(e.message||'File not available on this device')}},
+ cdLinks:t=>{closeSheet();const r=t.dataset.ref.replace(/^gal:/,'photos:');lkSet(r,'view');lkPanel()},
+ cdQR:t=>{const x=cdItems().find(y=>y.ref===t.dataset.ref);usItemQR(t.dataset.ref.replace(/^gal:/,'photos:'),x?x.name:'')},
+ cdUnl:(t,e)=>{e&&e.preventDefault&&e.preventDefault();sheet(`<h3>♾ Unlimited C-OS Drive storage</h3><div class="sub">Your files are stored in your website’s database today. Connect Cloudflare R2 storage and C-OS Drive has no size limit – you pay only for what you store (the first 10 GB are free, then about $0.015 per GB a month).</div>
+  <ol style="line-height:1.6;padding-left:20px"><li>Cloudflare dashboard → <b>R2 Object Storage</b> → <b>Create bucket</b>, name it <b>cos-drive</b>.</li><li>Workers & Pages → your Construction-OS project → <b>Settings → Bindings → Add → R2 bucket</b>. Variable name <b>DRIVE</b>, bucket <b>cos-drive</b>. Save.</li><li>Deployments → <b>Retry deployment</b>. New uploads now go to unlimited storage – existing files keep working.</li></ol><div class="sbtns"><button class="btn" data-act="closeSheet">OK</button></div>`)}
+});
+document.addEventListener('change',async e=>{const t=e.target;if(!t)return;if(t.dataset&&t.dataset.cds&&t.dataset.cds!=='q'){const s=CDS();s[t.dataset.cds]=t.value;LS.set('cdS',s);try{t.blur()}catch(x){}render(true)}
+ if(t.id==='cd_up'&&t.files.length){const fs=[...t.files];t.value='';const fid=await cdFolder();await fUpload(fs,fid);CDU=null;render(true);toast('⬆ Uploaded '+fs.length+' file'+(fs.length===1?'':'s')+' to C-OS Drive')}});
+document.addEventListener('input',e=>{const t=e.target;if(t&&t.dataset&&t.dataset.cds==='q'){const s=CDS();s.q=t.value;LS.set('cdS',s);clearTimeout(window._cdq2);window._cdq2=setTimeout(()=>{try{t.blur()}catch(x){}render(true);const q=document.querySelector('[data-cds=q]');if(q){q.focus();q.setSelectionRange(q.value.length,q.value.length)}},350)}});
+try{SEC_ADD.push(['drive','☁','C-OS Drive – all files, photos & videos']);Object.assign(SEC_V,{drive:'Document Control'});Object.assign(VIEW_MOD,{drive:'files'});Object.assign(PARENT,{drive:'home'});Object.assign(APPS,{drive:['☁','C-OS Drive']});if(typeof MSCR!=='undefined')MSCR.drive=['Drive',['drive','☁','C-OS Drive']]}catch(e){console.warn('drive menu',e)}
+/* the app draws unknown views with vHome – route C-OS Drive through it */
+{const _vh=vHome;vHome=function(){if(S.view==='drive')return vDrive();return _vh.apply(this,arguments)}}
+try{const q=LS.get('pins',null);if(Array.isArray(q)&&!q.includes('drive')){q.unshift('drive');LS.set('pins',q)}}catch(e){}
+
+</script>
 </body>
 </html>
