@@ -18040,5 +18040,16 @@ try{if(typeof renderHeader==='function'){const _h=renderHeader;renderHeader=func
 setTimeout(()=>{try{cosMarkApply()}catch(e){}},0);
 
 </script>
+<script>
+/* ===================== 📤 SHARING FIX (Dec 2026) =====================
+   • Inside the Claude app, stored files, photos and attachments are “data:” links that the Claude app does not let
+     pages fetch – so sharing a file from Files or a photo failed (“Failed to fetch”). They are now decoded directly.
+   • A share link is made once per file and reused (Share…, WhatsApp, Teams… all send the same link). */
+(function(){const dec=s=>{const i=s.indexOf(',');const meta=s.slice(5,i);const b64=/;base64/i.test(meta);const type=(meta.split(';')[0])||'application/octet-stream';const d=s.slice(i+1);
+  if(b64){const bin=atob(d.replace(/\s/g,''));const u=new Uint8Array(bin.length);for(let k=0;k<bin.length;k++)u[k]=bin.charCodeAt(k);return new Blob([u],{type})}return new Blob([decodeURIComponent(d)],{type})};
+ const _f=window.fetch;window.fetch=function(u,o){try{const s=typeof u==='string'?u:(u&&u.url)||'';if(/^data:/i.test(s)){const b=dec(s);return Promise.resolve(new Response(b,{status:200,headers:{'content-type':b.type}}))}}catch(e){}return _f.apply(this,arguments)};
+ try{const _os=outSheet;outSheet=function(n,b){const prev=(typeof SHR!=='undefined'&&SHR&&SHR.blob===b&&SHR.url)?SHR.url:null;const r=_os.apply(this,arguments);if(prev&&SHR)SHR.url=prev;return r}}catch(e){}})();
+
+</script>
 </body>
 </html>
