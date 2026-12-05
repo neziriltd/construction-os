@@ -35,7 +35,7 @@
   
   /* ---------- styles ---------- */
   const st = document.createElement('style'); st.textContent = `
-  #cosL{position:fixed;inset:0;z-index:2147483000;background:linear-gradient(160deg,#0f172a,#1e293b 60%,#0b1220);display:flex;flex-direction:column;align-items:center;justify-content:center;overflow:auto;padding:20px;font-family:Barlow,system-ui,-apple-system,Segoe UI,sans-serif}
+  body:has(#cosL) #ciBtn,body:has(#cosL) #ocBtn,body:has(#cosL) #ciBg,body:has(#cosL) #ocBg{display:none!important}#cosL{position:fixed;inset:0;z-index:2147483000;background:linear-gradient(160deg,#0f172a,#1e293b 60%,#0b1220);display:flex;flex-direction:column;align-items:center;justify-content:center;overflow:auto;padding:20px;font-family:Barlow,system-ui,-apple-system,Segoe UI,sans-serif}
   #cosL .bx{width:min(420px,100%);background:#fff;border-radius:20px;padding:26px;box-shadow:0 30px 80px rgba(0,0,0,.5)}
   #cosL h1{margin:6px 0 2px;font:800 26px Barlow,system-ui}#cosL .sub{color:#64748b;font-size:14.5px;margin-bottom:14px}
   #cosL .lg{display:flex;align-items:center;gap:10px}#cosL .lg img{height:44px;max-width:160px;object-fit:contain}#cosL .cosbig{display:block;width:min(300px,72vw);height:auto;margin:0 auto 14px;filter:drop-shadow(0 10px 30px rgba(245,158,11,.25))}#cosL .lg b{width:44px;height:44px;border-radius:12px;background:#f59e0b;display:grid;place-items:center;font:800 18px Barlow,system-ui,sans-serif;color:#0f172a}

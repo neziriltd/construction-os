@@ -71,7 +71,8 @@ const PK = (() => {
 /* Role doors: /signin/owner, /signin/admin, /signin/manager, /signin/operative – each only lets in its own logins. */
 const DOORS = { owner: ['owner'], admin: ['admin'], manager: ['member'], operative: ['crew', 'viewer'] };
 const DOOR_NAMES = { owner: 'the owner', admin: 'administrators', manager: 'managers', operative: 'site operatives' };
-const doorBlock = (door, u) => (door && DOORS[door] && u && !DOORS[door].includes(u.level)) ? 'This sign-in page is for ' + DOOR_NAMES[door] + ' only – please use your own sign-in page.' : null;
+const DOOR_BTN = { owner: 'Owner', admin: 'Administration', member: 'Management', crew: 'Operative', viewer: 'Operative' };
+const doorBlock = (door, u) => (door && DOORS[door] && u && !DOORS[door].includes(u.level)) ? 'Your password is right, but this is the ' + DOOR_NAMES[door] + ' sign-in page. Your login is ' + (/^[AEIOU]/.test(LEVEL_NAMES[u.level] || '') ? 'an ' : 'a ') + (LEVEL_NAMES[u.level] || 'different') + ' login – go back and tap “' + (DOOR_BTN[u.level] || 'Sign in') + '”, or open the main address without /signin.' : null;
 const LEVELS = { owner: 5, admin: 4, member: 3, crew: 2, viewer: 1 };
 const LEVEL_NAMES = { owner: 'Owner', admin: 'Administrator', member: 'Manager', crew: 'Site operative', viewer: 'View only' };
 const enc = new TextEncoder();
