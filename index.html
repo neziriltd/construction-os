@@ -18290,5 +18290,35 @@ Object.assign(H,{
 {const _g=go;go=function(v){if(v!=='drive')CDSEL=null;return _g.apply(this,arguments)}}
 
 </script>
+<script>
+/* ===================== ☁ C-OS DRIVE – part 3 (Dec 2026): 🔌 Connected drives inside C-OS Drive =====================
+   OneDrive & SharePoint, Google Drive, Dropbox, Box and Autodesk ACC / BIM 360 – each person taps “Sign in”, signs in on
+   that company’s own page once, comes straight back to C-OS Drive and browses, imports and saves files from then on.
+   Imported files land in C-OS Drive (☁ Imported) and are linked to whatever you had open. */
+const CD_CLOUDS=[['ms','🟦','OneDrive & SharePoint','Microsoft 365'],['google','🟩','Google Drive','Google Workspace'],['dropbox','🔷','Dropbox','Dropbox'],['box','📦','Box','Box'],['autodesk','📐','Autodesk ACC / BIM 360','Autodesk']];
+function cdCloudBody(){if(!usWeb())return `<div class="card" style="padding:16px"><b>🔌 Connected drives work on your Construction-OS website</b><div class="sub" style="margin-top:6px">Open <b>${esc(US_LIVE.replace('https://',''))}</b>, sign in, then C-OS Drive → 🔌 Connected drives. Signing in to Microsoft, Google, Dropbox, Box or Autodesk needs your company’s server – this Claude-app copy doesn’t have one.</div></div>`;
+ if(!CW.loaded){cwLoad().then(()=>{if(S.view==='drive')render(true)});return '<div class="sub"><span class="spin"></span> Checking your connections…</div>'}
+ const P=(CW.st&&CW.st.providers)||{};const adm=!!(CW.st&&CW.st.admin);
+ return `<div class="sub" style="margin:6px 0 10px">Sign in once – then browse, import and save without leaving Construction-OS. Your password goes only to Microsoft / Google / Dropbox / Box / Autodesk, never to us.</div><div class="grid" style="grid-template-columns:repeat(auto-fill,minmax(250px,1fr))">${CD_CLOUDS.map(([k,i,n,co])=>{const s=P[k]||{};
+  const st=s.connected?`<span class="badge b-ok">Connected${s.who?' · '+esc(s.who):''}</span>`:s.ready?'<span class="badge">Ready – sign in</span>':'<span class="badge b-warn">Not switched on yet</span>';
+  const btn=s.connected?`<button class="btn pri" data-act="cwBrowse" data-p="${k}" data-id="">📂 Open ${esc(n)}</button><button class="btn" data-act="cdCloudOff" data-p="${k}">Sign out</button>`
+   :s.ready?`<button class="btn pri" data-act="cdCloudIn" data-p="${k}">🔑 Sign in with ${esc(co)}</button>`
+   :adm?`<button class="btn pri" data-act="ocGo" data-t="v:conwiz">⚙ Switch on (one-time, ~5 min)</button>`:`<div class="sub">Ask your administrator to switch on ${esc(co)} – after that you just sign in.</div>`;
+  return `<div class="card" style="padding:14px"><div style="font-size:30px">${i}</div><b style="font-size:16px">${esc(n)}</b><div style="margin:6px 0">${st}</div><div class="row2" style="display:flex;gap:6px;flex-wrap:wrap">${btn}</div></div>`}).join('')}</div>
+ <div class="sub" style="margin-top:12px">📥 Imported files appear in C-OS Drive (☁ Imported) and are linked to the snag, drawing or record you had open. 📤 Any file’s Share menu → “Save to another drive” sends it the other way.</div>`}
+Object.assign(H,{
+ cdCloudIn:t=>{LS.set('cdRet',Date.now());location.href='/api/oauth/'+t.dataset.p+'/start'},
+ cdCloudOff:async t=>{try{await cwApi(t.dataset.p+'/disconnect',{method:'POST'});await cwLoad();render(true);toast('Signed out')}catch(e){toast(e.message)}}
+});
+{const _v=vDrive;vDrive=function(){let h=_v.apply(this,arguments);const s=CDS();
+ h=h.replace('<button class="" data-act="cdPlace" data-k="all">','<button class="" data-act="cdPlace" data-k="cloud">🔌 Connected drives</button><button class="" data-act="cdPlace" data-k="all">').replace('<button class="on" data-act="cdPlace" data-k="all">','<button class="" data-act="cdPlace" data-k="cloud">🔌 Connected drives</button><button class="on" data-act="cdPlace" data-k="all">');
+ if(s.place==='cloud'){h=h.replace('<button class="" data-act="cdPlace" data-k="cloud">','<button class="on" data-act="cdPlace" data-k="cloud">');const a=h.indexOf('<div class="sub" style="margin:4px 0 8px">');const b=h.lastIndexOf('<div style="height:90px"></div>');if(a>0&&b>a)h=h.slice(0,a)+cdCloudBody()+h.slice(b)}
+ return h}}
+/* the drive list in every Share menu needs to know what is connected */
+{const _o=outSheet;outSheet=function(){if(usWeb()&&typeof CW!=='undefined'&&!CW.loaded){const a=arguments,me=this;cwLoad().then(()=>{if(SHR&&document.querySelector('#sheet .us'))_o.apply(me,a)})}return _o.apply(this,arguments)}}
+/* back from signing in → straight back to Connected drives (the app clears the address first, so catch its jump to set-up) */
+{const t=+LS.get('cdRet',0);if(t&&Date.now()-t<15*60000){const _g=go;let done=false;go=function(v){if(!done&&v==='conwiz'){done=true;LS.set('cdRet',0);const s=CDS();s.place='cloud';LS.set('cdS',s);CW.loaded=false;return _g.call(this,'drive')}return _g.apply(this,arguments)};setTimeout(()=>{done=true},20000)}}
+
+</script>
 </body>
 </html>
