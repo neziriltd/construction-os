@@ -15,7 +15,24 @@
   var android = /Android/i.test(ua), win = /Windows/i.test(ua), mac = /Macintosh/.test(ua) && !iOS;
   var isTV = /SMART-TV|SmartTV|Tizen|Web0S|webOS|BRAVIA|AFT|CrKey|GoogleTV|Android TV|HbbTV/i.test(ua) || /[?&]tv=1/.test(location.search);
   var canPresent = typeof window.PresentationRequest === 'function' && window.isSecureContext;
-  var conn = null;
+  var conn = null, lastMedia = null;
+  // Remember the video/radio the person last played, and allow AirPlay on it.
+  function prep(m) { try { m.setAttribute('x-webkit-airplay', 'allow'); m.removeAttribute('disableremoteplayback'); m.disableRemotePlayback = false; } catch (e) {} }
+  document.addEventListener('play', function (e) { var m = e.target; if (m && /^(VIDEO|AUDIO)$/.test(m.tagName)) { prep(m); lastMedia = m; } }, true);
+  function media() {
+    var all = [].slice.call(document.querySelectorAll('video,audio'));
+    var on = all.filter(function (m) { return !m.paused && !m.ended && m.readyState > 1; })[0];
+    if (on) return on;
+    if (lastMedia && document.contains(lastMedia) && (lastMedia.currentSrc || lastMedia.src)) return lastMedia;
+    return null;
+  }
+  function castMedia(m) {
+    prep(m);
+    if (typeof m.webkitShowPlaybackTargetPicker === 'function') { m.webkitShowPlaybackTargetPicker(); return true; } // Safari: AirPlay list
+    if (m.remote && typeof m.remote.prompt === 'function') { m.remote.prompt().catch(function (e) { if (e && e.name !== 'AbortError' && e.name !== 'NotAllowedError') open(true); }); return true; } // Chrome: Cast list
+    return false;
+  }
+  window.osCastMedia = function (m) { return castMedia(m || media()); };
   if (/[?&]cast=1/.test(location.search)) LS.del('osCastHidden');
 
   var ICON = '<svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 8V6a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-6"/><path d="M2 12a9 9 0 0 1 8 8"/><path d="M2 16a5 5 0 0 1 4 4"/><line x1="2" y1="20" x2="2.01" y2="20"/></svg>';
@@ -42,7 +59,12 @@
   var btn = document.createElement('button');
   btn.id = 'ocBtn'; btn.type = 'button'; btn.title = 'Cast to TV or screen'; btn.setAttribute('aria-label', 'Cast to TV or screen');
   btn.innerHTML = ICON;
-  btn.onclick = open;
+  btn.onclick = function () {
+    if (conn) return open();
+    var m = media(); if (m && castMedia(m)) return;           // something playing: straight to the TV list (like YouTube)
+    if (canPresent) return startCast(true);                    // Chrome / Edge: straight to the TV list
+    open();                                                    // otherwise: the ways to connect on this device
+  };
   function show() { if (!LS.get('osCastHidden') && !isTV && !document.getElementById('ocBtn')) document.body.appendChild(btn); }
   if (document.body) show(); else document.addEventListener('DOMContentLoaded', show);
 
@@ -50,14 +72,14 @@
   function esc(s) { return String(s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
   function close() { var b = document.getElementById('ocBg'); if (b) b.remove(); }
 
-  function startCast() {
+  function startCast(fromBtn) {
     try {
       var req = new PresentationRequest([tvLink()]);
       req.start().then(function (c) {
         conn = c; btn.classList.add('on'); close();
         c.onclose = c.onterminate = function () { conn = null; btn.classList.remove('on'); };
-      }).catch(function (e) { if (e && e.name !== 'AbortError' && e.name !== 'NotAllowedError') alert('No TV found on this Wi-Fi. Make sure the TV and this device are on the same Wi-Fi network, then try again.'); });
-    } catch (e) { alert('This browser cannot cast directly. Use the steps below instead.'); }
+      }).catch(function (e) { if (e && e.name === 'NotFoundError') { if (fromBtn) open(); else alert('No TV found on this Wi-Fi. Make sure the TV and this device are on the same Wi-Fi network, then try again.'); } });
+    } catch (e) { if (fromBtn) open(); else alert('This browser cannot cast directly. Use the steps below instead.'); }
   }
   function stopCast() { try { conn && conn.terminate(); } catch (e) {} conn = null; btn.classList.remove('on'); close(); }
 
@@ -85,12 +107,15 @@
     var h = '<div id="ocBox" role="dialog" aria-label="Cast to TV or screen"><h3><span>' + ICON + '</span>Show ' + esc(NAME) + ' on a big screen</h3>' +
       '<p>Wireless, over Wi-Fi – TV, monitor or projector. Your phone or laptop and the screen must be on the same Wi-Fi.</p>';
     if (conn) h += '<button class="p" data-a="stop">Stop casting</button>';
+    var mm = media();
+    if (mm) h += '<button class="p" data-a="media">📺 Send what\'s playing to the TV</button>';
+    else h += '<div class="d me"><span class="h">▶️ Videos, TV channels and radio</span>Start a video or radio first, then tap the cast button – your TV list opens straight away' + (iOS || mac ? ' (AirPlay)' : '') + ', just like YouTube.</div>';
     // 1. Chromecast / Google TV / Android TV
     h += '<div class="d' + (canPresent ? ' me' : '') + '"><span class="h">📺 Chromecast · Google TV · Android TV' + (canPresent ? '<span class="tag">ONE TAP</span>' : '') + '</span>' +
       (canPresent ? 'Pick your TV from the list. ' + esc(NAME) + ' opens on the TV.' + '<button class="p" data-a="cast">Choose a TV</button>'
                   : 'Open this page in <b>Chrome</b> or <b>Edge</b>, then tap this button again – or use the browser menu <b>⋮ → Cast…</b>') + '</div>';
     // 2. Apple
-    h += '<div class="d' + (iOS || mac ? ' me' : '') + '"><span class="h">🍏 Apple TV · AirPlay TVs (Samsung, LG, Sony…)' + (iOS || mac ? '<span class="tag">THIS DEVICE</span>' : '') + '</span>' +
+    h += '<div class="d' + (iOS || mac ? ' me' : '') + '"><span class="h">🍏 The whole app on Apple TV · AirPlay TVs (Samsung, LG, Sony…)' + (iOS || mac ? '<span class="tag">THIS DEVICE</span>' : '') + '</span>' +
       (mac ? 'Click <b>Control Centre</b> (top-right of the screen) → <b>Screen Mirroring</b> → choose your TV.'
            : 'Swipe down from the top-right corner to open <b>Control Centre</b> → tap <b>Screen Mirroring</b> → choose your TV.') + '</div>';
     // 3. Windows / monitors / projectors
@@ -110,7 +135,7 @@
     bg.addEventListener('click', function (e) {
       var a = e.target.closest && e.target.closest('[data-a]'); if (!a) return;
       var k = a.getAttribute('data-a');
-      if (k === 'cast') startCast(); else if (k === 'stop') stopCast(); else if (k === 'second') secondScreen();
+      if (k === 'media') { if (!castMedia(media())) alert('This browser cannot send it – use the steps below.'); else close(); } else if (k === 'cast') startCast(); else if (k === 'stop') stopCast(); else if (k === 'second') secondScreen();
       else if (k === 'full') fullScreen(); else if (k === 'tv') { tvMode(!document.documentElement.classList.contains('os-tv')); close(); }
       else if (k === 'hide') { LS.set('osCastHidden', '1'); btn.remove(); close(); } else if (k === 'close') close();
     });
