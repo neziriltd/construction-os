@@ -18092,8 +18092,9 @@ function usURL(k,name,url){const co=(Store.c()||{}).company||'Construction-OS';c
   teams:url?'https://teams.microsoft.com/share?href='+usE(url)+'&msgText='+usE(name):'https://teams.microsoft.com/',tg:'https://t.me/share/url?url='+usE(url||'')+'&text='+usE(name+' – '+co),sms:'sms:?&body='+usE(tx),slack:'https://slack.com/app_redirect?channel=general',discord:'https://discord.com/app',
   li:'https://www.linkedin.com/sharing/share-offsite/?url='+usE(url||''),fb:'https://www.facebook.com/sharer/sharer.php?u='+usE(url||''),x:'https://twitter.com/intent/tweet?text='+usE(name+' – '+co)+'&url='+usE(url||''),signal:'sgnl://send?text='+usE(tx),msgr:'fb-messenger://share/?link='+usE(url||'')})[k]}
 const usNeedsLink=k=>/^(li|fb|x|msgr)$/.test(k);
-async function usLink(days){days=+days||+LS.get('usDays',60)||60;if(SHR.url&&SHR.days===days)return SHR.url;toast('🔗 Creating a secure link…');
- const r=await fetch('/api/share?name='+usE(SHR.name)+'&days='+days,{method:'POST',credentials:'same-origin',headers:{'content-type':SHR.blob.type||'application/octet-stream'},body:SHR.blob});const j=await r.json().catch(()=>({}));if(!r.ok)throw new Error(j.error||'Could not create the link');SHR.url=j.url;SHR.days=days;return j.url}
+const US_LINKS=new WeakMap();
+async function usLink(days){days=+days||+LS.get('usDays',60)||60;if(SHR.url&&SHR.days===days)return SHR.url;const c=US_LINKS.get(SHR.blob);if(c&&c.days===days&&Date.now()-c.at<days*864e5-36e5){SHR.url=c.url;SHR.days=days;return c.url}toast('🔗 Creating a secure link…');
+ const r=await fetch('/api/share?name='+usE(SHR.name)+'&days='+days,{method:'POST',credentials:'same-origin',headers:{'content-type':SHR.blob.type||'application/octet-stream'},body:SHR.blob});const j=await r.json().catch(()=>({}));if(!r.ok)throw new Error(j.error||'Could not create the link');SHR.url=j.url;SHR.days=days;US_LINKS.set(SHR.blob,{url:j.url,days,at:Date.now()});return j.url}
 function usOpen(u){try{const w=window.open(u,'_blank','noopener');if(w)return true}catch(e){}try{cosOpen(u);return true}catch(e){}return false}
 async function usSaveFile(){try{await _dlOrig(SHR.name,SHR.blob,SHR.blob.type);return true}catch(e){toast('Saving was blocked – try Open, then share from there');return false}}
 outSheet=function(name,blob){SHR={name,blob,url:null};let nat=false;try{nat=!!(navigator.canShare&&navigator.canShare({files:[new File([blob],name,{type:blob.type||'application/octet-stream'})]}))}catch(e){}SHR.nat=nat;const L=usWeb();const claude=!L&&!nat;
@@ -18227,6 +18228,9 @@ try{SEC_ADD.push(['drive','☁','C-OS Drive – all files, photos & videos']);Ob
 /* the app draws unknown views with vHome – route C-OS Drive through it */
 {const _vh=vHome;vHome=function(){if(S.view==='drive')return vDrive();return _vh.apply(this,arguments)}}
 try{const q=LS.get('pins',null);if(Array.isArray(q)&&!q.includes('drive')){q.unshift('drive');LS.set('pins',q)}}catch(e){}
+/* reuse the same secure link when the same file is shared again; C-OS email falls back to the phone's email app */
+{const _o=outSheet;outSheet=function(n,b){const prev=(typeof SHR!=='undefined'&&SHR&&SHR.blob===b&&SHR.url)?{url:SHR.url,days:SHR.days}:null;const r=_o.apply(this,arguments);if(prev&&SHR&&SHR.blob===b){SHR.url=prev.url;SHR.days=prev.days}return r}}
+{const _m=H.outMail;H.outMail=async t=>{if(typeof SHRCAP!=='undefined'&&SHRCAP&&SHRCAP.mail)return _m(t);return H.usApp({dataset:{k:'email'}})}}
 
 </script>
 <script>
