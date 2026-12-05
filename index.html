@@ -18322,5 +18322,78 @@ Object.assign(H,{
 </script>
 <script src="/install.js" data-accent="#f59e0b" data-name="Construction-OS" defer></script>
 <script src="/cast.js" data-accent="#f59e0b" data-name="Construction-OS" defer></script>
+<script>
+/* ===================== 🛡 AUTOMATIC FULL BACKUP (Dec 2026) =====================
+   A complete copy of the company: every record (forms, snags, inspections, permits, RAMS, drawings register, timesheets…)
+   AND every actual file, drawing, photo and video – in ZIP parts of up to 45 MB.
+   • Back up now – to this phone/computer, or straight into OneDrive / Google Drive / Dropbox / Box.
+   • Automatic – daily, weekly or monthly. When an administrator opens Construction-OS and a backup is due, it runs by itself
+     (to the connected drive), or offers a one-tap download. Last backup, size and who ran it are shown to every admin. */
+const BK_DEST=[['device','📱','This phone / computer'],['ms','🟦','OneDrive / SharePoint'],['google','🟩','Google Drive'],['dropbox','🔷','Dropbox'],['box','📦','Box']];
+const BK_FREQ=[['off','Off'],['daily','Every day'],['weekly','Every week'],['monthly','Every month']];
+const BK_GAP={daily:20*36e5,weekly:6.5*864e5,monthly:29*864e5};
+window.bkDl=(n,b)=>_dlOrig(n,b,'application/zip');
+const BK_PART=45*1048576;
+const bkMe=()=>{try{return me()||''}catch(e){return ''}};
+const bkCfg=()=>Object.assign({freq:'weekly',dest:'device'},(Store.c()||{}).backup||{});
+async function bkSave(patch){const c=clone(Store.c());c.backup=Object.assign(bkCfg(),patch);await Store.putCfg(c);return c.backup}
+async function bkAdmin(){try{if(typeof myRole==='function'&&myRole()==='Admin')return true}catch(e){}try{return await isAdmin()}catch(e){return false}}
+const bkSafe=n=>String(n||'file').replace(/[\\/:*?"<>|\u0000-\u001f]+/g,'-').replace(/\s+/g,' ').trim().slice(0,140)||'file';
+/* build the backup, one ZIP part at a time; each finished part is handed to send(name,blob,i,n?) */
+async function bkBuild(send,prog){await getJSZip();const day=todayISO();const co=bkSafe((Store.c()||{}).company||'Company');const base=`Construction-OS backup – ${co} – ${day}`;
+ const cols=(typeof COLLS!=='undefined'&&Array.isArray(COLLS)?COLLS:[]).concat(['cfg','templates','records','actions','drawings','reg','clock','photos','prog','cost','docs','signs','sched','notices','leave','insp','issues','lone','courses','chat','folders','files','office','cal','pins']).filter((v,i,a)=>a.indexOf(v)===i);
+ let z=new JSZip(),size=0,part=1,stats={records:0,files:0,photos:0,bytes:0,missing:[]};const parts=[];
+ const flush=async last=>{z.file('README.txt',`Construction-OS backup for ${(Store.c()||{}).company||''}\nMade ${new Date().toLocaleString('en-GB')}${bkMe()?' by '+bkMe():''}.\nThis is part ${part}. data/ holds every record as JSON (open with any database or spreadsheet tool); files/ and photos/ hold the real documents, drawings, photos and videos.\nKeep all parts together.`);
+  const b=await z.generateAsync({type:'blob',compression:'DEFLATE',compressionOptions:{level:4}});const nm=`${base} – part ${part}.zip`;parts.push([nm,b.size]);await send(nm,b,part);stats.bytes+=b.size;z=new JSZip();size=0;part++};
+ prog&&prog('Copying records…');for(const k of cols){const v=k==='cfg'?Store.cfg:Store[k];if(v&&typeof v==='object'&&Object.keys(v).length){const s=JSON.stringify(v,null,1);z.file('data/'+k+'.json',s);size+=s.length;stats.records+=Object.keys(v).length}}
+ const used={};const add=async(path,blob)=>{if(size+blob.size>BK_PART&&size>0)await flush();let k=path,i=2;while(used[k.toLowerCase()])k=path.replace(/(\.[^./]+)?$/,' ('+(i++)+')$1');used[k.toLowerCase()]=1;z.file(k,blob);size+=blob.size};
+ const F=Object.values(Store.files||{});let n=0;for(const f of F){n++;prog&&prog(`Copying files… ${n} of ${F.length}`);try{const b=await fBlob(f);if(!b){stats.missing.push(f.name);continue}const fo=(Store.folders[f.folderId]||{}).name||'Files';await add('files/'+bkSafe(fo)+'/'+bkSafe(f.name),b);stats.files++}catch(e){stats.missing.push(f.name)}}
+ let G=[];try{G=gAll()}catch(e){}n=0;for(const o of G){n++;prog&&prog(`Copying photos… ${n} of ${G.length}`);try{const b=await gBlob(o);if(!b)continue;const ext=/png/.test(b.type)?'png':/webp/.test(b.type)?'webp':/video\/mp4/.test(b.type)?'mp4':'jpg';await add('photos/'+bkSafe(o.ref||o.col||'photo')+' '+bkSafe((o.name||o.caption||o.id||'').slice(0,50))+'.'+ext,b);stats.photos++}catch(e){}}
+ if(stats.missing.length)z.file('NOT INCLUDED.txt','These files could not be read on this device (they may be on another device or need re-uploading):\n\n'+stats.missing.join('\n'));
+ await flush(true);stats.parts=parts;return stats}
+async function bkRun(dest,{quiet}={}){const d=dest||bkCfg().dest;const busy=t=>{if(!quiet){const p=document.querySelector('#bk_prog');if(p)p.textContent=t}};
+ const c0=bkCfg();if(c0.running&&Date.now()-c0.running<30*6e4&&c0.runningBy!==(bkMe()))throw new Error('Another administrator is backing up right now – try again in a few minutes');
+ await bkSave({running:Date.now(),runningBy:bkMe()});
+ try{const st=await bkBuild(async(nm,b,i)=>{if(d==='device'){busy(`Saving part ${i}…`);await window.bkDl(nm,b)}else{busy(`Uploading part ${i} to ${(CD_CLOUDS.find(x=>x[0]===d)||[])[2]||d}…`);
+   const r=await fetch('/api/oauth/'+d+'/upload?name='+encodeURIComponent(nm),{method:'POST',credentials:'same-origin',headers:{'content-type':'application/zip'},body:b});const j=await r.json().catch(()=>({}));if(!r.ok)throw new Error(j.error||'Upload failed')}},busy);
+  await bkSave({running:0,last:Date.now(),lastBy:bkMe(),lastDest:d,lastSize:st.bytes,lastParts:st.parts.length,lastCounts:{records:st.records,files:st.files,photos:st.photos},lastErr:'',missing:st.missing.length});return st}
+ catch(e){await bkSave({running:0,lastErr:(e.message||'Backup failed').slice(0,200),lastErrAt:Date.now()});throw e}}
+async function bkSheet(){const b=bkCfg();const adm=await bkAdmin();const P=(typeof CW!=='undefined'&&CW.st&&CW.st.providers)||{};const web=usWeb();
+ if(web&&typeof CW!=='undefined'&&!CW.loaded){try{await cwLoad()}catch(e){}return bkSheet()}
+ const ok=k=>k==='device'||(web&&P[k]&&P[k].connected);const ago=t=>{if(!t)return 'never';const h=(Date.now()-t)/36e5;return h<1?'less than an hour ago':h<48?Math.round(h)+' hours ago':Math.round(h/24)+' days ago'};
+ const due=b.freq!=='off'&&(!b.last||Date.now()-b.last>BK_GAP[b.freq]);
+ sheet(`<div class="us"><h3>🛡 Backup – a full copy of everything</h3><div class="sub">Every record, form, snag, permit and register <b>plus</b> every real file, drawing, photo and video. Keep it somewhere safe – it’s yours.</div>
+ <div class="card" style="padding:12px;margin:10px 0"><b>Last backup:</b> ${b.last?`${ago(b.last)} (${new Date(b.last).toLocaleString('en-GB')})${b.lastBy?' by '+esc(b.lastBy):''} → ${esc((BK_DEST.find(x=>x[0]===b.lastDest)||['','',b.lastDest])[2])} · ${fmtSize(b.lastSize||0)} in ${b.lastParts||1} part(s)${b.lastCounts?` · ${b.lastCounts.records} records, ${b.lastCounts.files} files, ${b.lastCounts.photos} photos`:''}`:'<span style="color:#b45309">never – make one now</span>'}
+ ${b.lastErr?`<div style="color:#b91c1c;margin-top:4px">⚠ Last attempt failed: ${esc(b.lastErr)}</div>`:''}${due&&b.last?'<div style="color:#b45309;margin-top:4px">A backup is due.</div>':''}</div>
+ <h4>Save the backup to</h4><div class="row2">${BK_DEST.map(([k,i,n])=>`<button class="btn${b.dest===k?' pri':''}" data-act="${ok(k)?'bkDest':'ocGo'}" data-k="${k}"${ok(k)?'':' data-t="v:drive"'}>${i} ${n}${ok(k)?'':' – connect first'}</button>`).join('')}</div>
+ ${!web?'<div class="sub" style="margin-top:4px">Backups to OneDrive, Google Drive, Dropbox or Box run from your website.</div>':''}
+ <h4>Automatic backup</h4>${adm?`<div class="row2">${BK_FREQ.map(([k,l])=>`<button class="btn${b.freq===k?' pri':''}" data-act="bkFreq" data-k="${k}">${l}</button>`).join('')}</div>
+ <div class="sub" style="margin-top:6px">${b.freq==='off'?'Automatic backup is off.':b.dest==='device'?'When an administrator opens Construction-OS and a backup is due, it offers a one-tap download.':'When an administrator opens Construction-OS and a backup is due, it runs by itself in the background and saves to the drive – nothing to press.'}</div>`:'<div class="sub">Only administrators can change backup settings.</div>'}
+ <div class="pri3" style="margin-top:12px"><button class="big" data-act="bkNow"><span>🛡</span>Back up now</button><button data-act="ocGdpr"><span>🧾</span>Records only (small)</button><button data-act="ocGo" data-t="v:storage"><span>💾</span>Storage</button></div>
+ <div class="sub" id="bk_prog" style="margin-top:6px"></div><div class="sbtns"><button class="btn" data-act="closeSheet">Close</button></div></div>`)}
+Object.assign(H,{
+ bkOpen:()=>bkSheet(),
+ bkDest:async t=>{await bkSave({dest:t.dataset.k});bkSheet()},
+ bkFreq:async t=>{await bkSave({freq:t.dataset.k});bkSheet();toast(t.dataset.k==='off'?'Automatic backup off':'🛡 Automatic backup: '+BK_FREQ.find(x=>x[0]===t.dataset.k)[1].toLowerCase())},
+ bkNow:async t=>{if(t)t.disabled=true;const p=document.querySelector('#bk_prog');if(p)p.innerHTML='<span class="spin"></span> Starting…';
+  try{const st=await bkRun();toast(`🛡 Backup done – ${st.records} records, ${st.files} files, ${st.photos} photos (${fmtSize(st.bytes)})`);bkSheet()}catch(e){if(p)p.textContent='⚠ '+(e.message||'Backup failed');toast(e.message||'Backup failed');if(t)t.disabled=false}},
+ bkLater:async()=>{LS.set('bkSnooze',Date.now());closeSheet();toast('OK – I’ll remind you tomorrow')},
+ cdExportAll:()=>bkSheet()
+});
+/* automatic: a few seconds after an administrator opens the app */
+setTimeout(async()=>{try{const b=bkCfg();if(b.freq==='off')return;if(b.last&&Date.now()-b.last<BK_GAP[b.freq])return;if(!(await bkAdmin()))return;
+ if(b.running&&Date.now()-b.running<30*6e4)return;if(b.lastErrAt&&Date.now()-b.lastErrAt<6*36e5)return;
+ if(b.dest!=='device'){if(!usWeb())return;try{await cwLoad()}catch(e){}const P=(CW.st&&CW.st.providers)||{};if(!(P[b.dest]&&P[b.dest].connected))return;
+  toast('🛡 Backing up to '+((BK_DEST.find(x=>x[0]===b.dest)||[])[2]||'your drive')+' in the background…');const st=await bkRun(b.dest,{quiet:true});toast('🛡 Backup saved – '+fmtSize(st.bytes));return}
+ if(+LS.get('bkSnooze',0)>Date.now()-20*36e5)return;
+ const tryAsk=n=>{if(document.querySelector('#sheetWrap:not(.hidden)')||S.view==='fill'){if(n<20)setTimeout(()=>tryAsk(n+1),30000);return}
+  sheet(`<div class="us"><h3>🛡 Your ${b.freq==='daily'?'daily':b.freq==='monthly'?'monthly':'weekly'} backup is due</h3><div class="sub">${b.last?'Last one was '+new Date(b.last).toLocaleDateString('en-GB')+'.':'You haven’t made one yet.'} One tap saves a full copy of everything to this ${/Mobi/i.test(navigator.userAgent)?'phone':'computer'}.</div>
+  <div class="pri3"><button class="big" data-act="bkNow"><span>🛡</span>Back up now</button><button data-act="bkLater"><span>⏰</span>Tomorrow</button><button data-act="bkOpen"><span>⚙</span>Settings</button></div><div class="sub" id="bk_prog"></div></div>`)};tryAsk(0)}catch(e){console.warn('auto backup',e)}},9000);
+/* reachable everywhere: C-OS Drive, menus, Quick access */
+{const _v=vDrive;vDrive=function(){let h=_v.apply(this,arguments);return h.replace('<button class="btn" data-act="cdExportAll">⬇ Export everything</button>','<button class="btn" data-act="bkOpen">🛡 Backup</button>')}}
+try{SEC_ADD.push(['backup','🛡','Backup – full copy of everything']);Object.assign(SEC_V,{backup:'Document Control'});Object.assign(VIEW_MOD,{backup:'files'});Object.assign(PARENT,{backup:'home'});Object.assign(APPS,{backup:['🛡','Backup']});
+ const _g=go;go=function(v){if(v==='backup'){bkSheet();return}return _g.apply(this,arguments)}}catch(e){}
+
+</script>
 </body>
 </html>
