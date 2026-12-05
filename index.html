@@ -18326,6 +18326,7 @@ Object.assign(H,{
 </script>
 <script src="/install.js" data-accent="#f59e0b" data-name="Construction-OS" defer></script>
 <script src="/cast.js" data-accent="#f59e0b" data-name="Construction-OS" defer></script>
+<script src="/access.js" defer></script>
 <script>
 /* ===================== 🛡 AUTOMATIC FULL BACKUP (Dec 2026) =====================
    A complete copy of the company: every record (forms, snags, inspections, permits, RAMS, drawings register, timesheets…)
@@ -18398,6 +18399,11 @@ setTimeout(async()=>{try{const b=bkCfg();if(b.freq==='off')return;if(b.last&&Dat
 try{SEC_ADD.push(['backup','🛡','Backup – full copy of everything']);Object.assign(SEC_V,{backup:'Document Control'});Object.assign(VIEW_MOD,{backup:'files'});Object.assign(PARENT,{backup:'home'});Object.assign(APPS,{backup:['🛡','Backup']});
  const _g=go;go=function(v){if(v==='backup'){bkSheet();return}return _g.apply(this,arguments)}}catch(e){}
 
+</script>
+<script>
+/* 🛡 Access control centre – in the menus for the owner and administrators (website) */
+try{SEC_ADD.push(['access','🛡','Access control – people, permissions & security']);Object.assign(SEC_V,{access:'Administration'});Object.assign(VIEW_MOD,{access:'more'});Object.assign(PARENT,{access:'home'});Object.assign(APPS,{access:['🛡','Access control']});
+ const _gA=go;go=function(v){if(v==='access'){if(window.cosAccess)window.cosAccess.open('people');else toast('Access control opens on your Construction-OS website');return}return _gA.apply(this,arguments)}}catch(e){}
 </script>
 </body>
 </html>
