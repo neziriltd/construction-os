@@ -18082,6 +18082,7 @@ setTimeout(()=>{try{cosMarkApply()}catch(e){}},0);
 .cd2 .it .st{position:absolute;top:6px;right:6px;background:rgba(255,255,255,.92);border-radius:99px;border:0;width:30px;height:30px;font-size:15px;cursor:pointer}
 .cd2 .lst .it{display:flex;align-items:center;gap:10px;padding:6px 8px;margin:6px 0}.cd2 .lst .it .th{width:52px;height:52px;flex:none;border-radius:10px;font-size:24px}.cd2 .lst .it .nm{flex:1;padding:0}.cd2 .lst .it .mt2{padding:0;width:180px}.cd2 .lst .it .st{position:static}
 .cd2 .grp{margin:14px 0 6px;font:800 13px Barlow,system-ui;color:#334155}`;document.head.appendChild(st)})();
+if(typeof safeName!=='function')window.safeName=n=>String(n||'file').replace(/[\\/:*?"<>|\u0000-\u001f]+/g,'-').replace(/\s+/g,' ').trim().slice(0,120)||'file';
 const US_LIVE='https://construction-os-uk.pages.dev';
 const usWeb=()=>!!(typeof SHRCAP!=='undefined'&&SHRCAP&&SHRCAP.share);
 const usE=encodeURIComponent;
@@ -18226,6 +18227,67 @@ try{SEC_ADD.push(['drive','☁','C-OS Drive – all files, photos & videos']);Ob
 /* the app draws unknown views with vHome – route C-OS Drive through it */
 {const _vh=vHome;vHome=function(){if(S.view==='drive')return vDrive();return _vh.apply(this,arguments)}}
 try{const q=LS.get('pins',null);if(Array.isArray(q)&&!q.includes('drive')){q.unshift('drive');LS.set('pins',q)}}catch(e){}
+
+</script>
+<script>
+/* ===================== ☁ C-OS DRIVE – part 2 (Dec 2026): select many · ZIP & share many · whole project pack · archive / restore · export everything · photo links & QR ===================== */
+(function(){const st=document.createElement('style');st.textContent=`
+.cd2 .selbar{position:sticky;top:0;z-index:5;background:#0f172a;color:#fff;border-radius:14px;padding:9px 12px;display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin:8px 0}
+.cd2 .selbar b{margin-right:auto}.cd2 .selbar button{background:#1e293b;color:#fff;border:1px solid #334155;border-radius:10px;padding:7px 10px;font:700 13px Barlow,system-ui;cursor:pointer}
+.cd2 .selbar button.pri{background:#f59e0b;border-color:#f59e0b;color:#111}
+.cd2.sm .it::after{content:'';position:absolute;top:7px;left:7px;width:22px;height:22px;border-radius:7px;border:2px solid #fff;background:rgba(15,23,42,.35);box-shadow:0 0 0 1px #94a3b8}
+.cd2.sm .it.on{outline:3px solid #f59e0b;outline-offset:-3px}.cd2.sm .it.on::after{background:#f59e0b url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M5 12l5 5 9-10' stroke='%23111' stroke-width='3' fill='none'/%3E%3C/svg%3E") center/16px no-repeat}
+.cd2 .lst.sm .it::after,.cd2.sm .lst .it::after{top:50%;transform:translateY(-50%)}`;document.head.appendChild(st)})();
+let CDSEL=null;
+const cdSafe=n=>String(n||'file').replace(/[\\/:*?"<>|\u0000-\u001f]+/g,'-').replace(/\s+/g,' ').trim().slice(0,140)||'file';
+
+/* gallery photos: link / QR to the real item (photo log, form, snag…) */
+{const _ci=cdItems;cdItems=function(){const L=_ci.apply(this,arguments);L.forEach(x=>{if(x.ref.startsWith('gal:')){const o=gItem(x.ref.slice(4));x.lref=o?o.col+':'+o.id:x.ref}else x.lref=x.ref});return L}}
+H.cdLinks=t=>{const x=cdItems().find(y=>y.ref===t.dataset.ref);closeSheet();lkSet(x?x.lref:t.dataset.ref,'view');lkPanel()};
+H.cdQR=t=>{const x=cdItems().find(y=>y.ref===t.dataset.ref);usItemQR(x?x.lref:t.dataset.ref,x?x.name:'')};
+/* archive */
+async function cdArchFolder(){const id='fd_cos_archive';if(!Store.folders[id])await Store.put('folders',{id,name:'📦 Archive',parent:null,scope:'company',at:Date.now()});return id}
+cdMenu=function(x){const star=cdStar().has(x.ref);const canFile=/^(files|gal):/.test(x.ref);const isFile=x.ref.startsWith('files:');
+ sheet(`<h3>${CD_T[x.kind][0]} <span data-notr>${esc(x.name)}</span></h3><div class="sub">${esc([x.src,x.folder,x.pn,x.by,x.at?fmtD(x.at):'',x.size?fmtSize(x.size):''].filter(Boolean).join(' · '))}</div>
+ <div class="list mt"><div class="item" data-act="cdGo" data-ref="${esc(x.ref)}"><b>👁 Open</b></div>${canFile?`<div class="item" data-act="cdShare" data-ref="${esc(x.ref)}"><b>📤 Share, link, QR, convert, save to another drive…</b></div><div class="item" data-act="cdDl" data-ref="${esc(x.ref)}"><b>⬇ Download</b></div>`:''}
+ <div class="item" data-act="cdLinks" data-ref="${esc(x.ref)}"><b>🔗 Links to snags, drawings, RFIs…</b></div><div class="item" data-act="cdQR" data-ref="${esc(x.ref)}"><b>▦ QR code</b></div><div class="item" data-act="cdStar" data-ref="${esc(x.ref)}"><b>${star?'⭐ Remove star':'☆ Star it'}</b></div>
+ ${isFile?(x.arch?`<div class="item" data-act="cdArch" data-ref="${esc(x.ref)}" data-v="0"><b>↩ Restore from archive</b></div>`:`<div class="item" data-act="cdArch" data-ref="${esc(x.ref)}" data-v="1"><b>📦 Move to archive</b></div>`):''}</div>
+ <div class="sbtns"><button class="btn" data-act="closeSheet">Close</button></div>`)};
+async function cdSetArch(refs,on){const to=on?await cdArchFolder():await cdFolder();let n=0;for(const r of refs){if(!r.startsWith('files:'))continue;const f=Store.files[r.slice(6)];if(!f)continue;f.folderId=to;await Store.put('files',f);n++}return n}
+/* many files → one ZIP */
+async function cdZip(items,zipName,byType){await getJSZip();const z=new JSZip();const used={};let n=0,skip=[];const idx=[['File','Type','Project','Date','By','Where it came from']];
+ sheet(`<h3>🗜 Packing…</h3><p class="sub"><span class="spin"></span> Putting ${items.length} item(s) into one ZIP file.</p>`);
+ try{for(const x of items){let r=null;try{r=await cdBlobOf(x)}catch(e){}if(!r||!r[1]){skip.push(x.name);continue}
+  let nm=cdSafe(r[0]).replace(/^\.+/,'')||'file';const dir=byType?CD_T[x.kind][1].replace(/[\\/:*?"<>|&]/g,'-')+'/':'';let k=dir+nm,i=2;while(used[k.toLowerCase()]){k=dir+nm.replace(/(\.[^.]+)?$/,' ('+(i++)+')$1')}used[k.toLowerCase()]=1;
+  z.file(k,r[1]);n++;idx.push([k,CD_T[x.kind][1],x.pn||'',x.at?new Date(x.at).toLocaleString('en-GB'):'',x.by||'',x.src+(x.folder?' – '+x.folder:'')])}
+  const q=v=>/[",\n]/.test(v)?'"'+String(v).replace(/"/g,'""')+'"':v;z.file('00 Index.csv','﻿'+idx.map(r=>r.map(q).join(',')).join('\n'));
+  if(skip.length)z.file('00 Not included.txt','These are made inside Construction-OS (drawings with mark-ups, Docs/Sheets/Slides). Open them and use Share / Export to include them:\n\n'+skip.join('\n'));
+  const blob=await z.generateAsync({type:'blob',compression:'DEFLATE',compressionOptions:{level:5}});return {blob,name:cdSafe(zipName)+'.zip',n,skip}}catch(e){closeSheet();throw e}}
+const cdSelItems=()=>{const all=cdItems();return all.filter(x=>CDSEL&&CDSEL.has(x.ref))};
+Object.assign(H,{
+ cdDl:async t=>{const x=cdItems().find(y=>y.ref===t.dataset.ref);if(!x)return;try{const r=await cdBlobOf(x);await _dlOrig(r[0],r[1],r[1].type);toast('⬇ Saved “'+r[0]+'”')}catch(e){toast(e.message||'Not available on this device')}},
+ cdArch:async t=>{const n=await cdSetArch([t.dataset.ref],t.dataset.v==='1');closeSheet();CDU=null;render(true);toast(t.dataset.v==='1'?'📦 Moved to archive – find it under 📦 Archive':'↩ Restored to C-OS Drive')},
+ cdSel:()=>{CDSEL=CDSEL?null:new Set();render(true)},
+ cdSelAll:()=>{if(!CDSEL)return;document.querySelectorAll('.cd2 .it[data-ref]').forEach(e=>CDSEL.add(e.dataset.ref));render(true)},
+ cdSelNone:()=>{if(CDSEL)CDSEL.clear();render(true)},
+ cdSelShare:async()=>{const L=cdSelItems();if(!L.length)return toast('Tick some items first');if(L.length===1&&/^(files|gal):/.test(L[0].ref)){const r=await cdBlobOf(L[0]);return outSheet(r[0],r[1])}
+  const z=await cdZip(L,'C-OS Drive – '+L.length+' items '+new Date().toLocaleDateString('en-GB').replace(/\//g,'-'),true);outSheet(z.name,z.blob);if(z.skip.length)toast(z.skip.length+' item(s) made in Construction-OS are listed in the ZIP – share those from their own screen')},
+ cdSelZip:async()=>{const L=cdSelItems();if(!L.length)return toast('Tick some items first');const z=await cdZip(L,'C-OS Drive – '+L.length+' items',true);closeSheet();await _dlOrig(z.name,z.blob,'application/zip');toast('⬇ Saved '+z.n+' file(s) in “'+z.name+'”')},
+ cdSelStar:()=>{const s=cdStar();cdSelItems().forEach(x=>s.add(x.ref));LS.set('cdStar',[...s]);toast('⭐ Starred');render(true)},
+ cdSelArch:async()=>{const L=cdSelItems();const on=CDS().place!=='archive';const n=await cdSetArch(L.map(x=>x.ref),on);CDSEL=new Set();CDU=null;render(true);toast(n?(on?'📦 '+n+' file(s) moved to archive':'↩ '+n+' file(s) restored'):'Only uploaded files can be archived')},
+ cdProjPack:async()=>{const s=CDS();if(!s.proj)return toast('Choose a project first');const pn=projName(s.proj);const L=cdItems().filter(x=>x.pid===s.proj);if(!L.length)return toast('No files in '+pn+' yet');
+  const z=await cdZip(L,pn+' – full project pack '+new Date().toLocaleDateString('en-GB').replace(/\//g,'-'),true);outSheet(z.name,z.blob)},
+ cdExportAll:()=>go('storage')
+});
+{const _o=H.cdOpen;H.cdOpen=t=>{if(CDSEL){const r=t.dataset.ref;CDSEL.has(r)?CDSEL.delete(r):CDSEL.add(r);const el=t.closest?t.closest('.it'):t;if(el&&el.classList)el.classList.toggle('on',CDSEL.has(r));const b=document.querySelector('.cd2 .selbar b');if(b)b.textContent=CDSEL.size+' selected';return}return _o(t)}}
+{const _v=vDrive;vDrive=function(){let h=_v.apply(this,arguments);const s=CDS();
+ const tools=`<button class="btn" data-act="cdSel">${CDSEL?'✕ Done selecting':'☑ Select'}</button>${s.proj?`<button class="btn" data-act="cdProjPack">📦 Whole project as ZIP</button>`:''}<button class="btn" data-act="cdExportAll">⬇ Export everything</button>`;
+ h=h.replace('<button class="btn" data-act="cdView">',tools+'<button class="btn" data-act="cdView">');
+ if(CDSEL){h=h.replace('<div class="cd2">','<div class="cd2 sm">');const arch=s.place==='archive';
+  h=h.replace(/(<div class="sub" style="margin:4px 0 8px">)/,`<div class="selbar"><b>${CDSEL.size} selected</b><button data-act="cdSelAll">Select all</button><button data-act="cdSelNone">None</button><button class="pri" data-act="cdSelShare">📤 Share</button><button data-act="cdSelZip">🗜 Download ZIP</button><button data-act="cdSelStar">⭐ Star</button><button data-act="cdSelArch">${arch?'↩ Restore':'📦 Archive'}</button></div>$1`);
+  h=h.replace(/<div class="it" data-act="cdOpen" data-ref="([^"]*)">/g,(m,r)=>CDSEL.has(r.replace(/&amp;/g,'&').replace(/&quot;/g,'"').replace(/&#39;/g,"'").replace(/&lt;/g,'<').replace(/&gt;/g,'>'))?`<div class="it on" data-act="cdOpen" data-ref="${r}">`:m)}
+ return h}}
+{const _g=go;go=function(v){if(v!=='drive')CDSEL=null;return _g.apply(this,arguments)}}
 
 </script>
 </body>
