@@ -100,7 +100,7 @@
       el.querySelector('#fg_qr').onclick = e => { e.preventDefault(); showQr(); };
       el.querySelector('#fg_f').onsubmit = async e => { e.preventDefault(); const er = el.querySelector('#fg_e'); const p1 = el.querySelector('#fg_p').value, p2 = el.querySelector('#fg_p2').value; if (p1 !== p2) { er.textContent = 'The two new passwords are not the same.'; return; }
         const b = el.querySelector('.go'); busy(b, 'Saving…'); const x = el.querySelector('#fg_x').value; const body = { login: el.querySelector('#fg_u').value, password: p1 }; if (m === 'email' || m === 'sms') body.ecode = x; else if (m === 'code') body.code = x; else if (m === 'backup') body.backup = x; else body.key = x;
-        try { await api('recover', { method: 'POST', body }); showLogin('✅ Password changed – sign in with your new password.'); } catch (x2) { er.textContent = x2.message; busy(b); } };
+        try { const rr = await api('recover', { method: 'POST', body }); showLogin(rr && rr.login ? '✅ Password changed. Your sign-in email is: ' + rr.login + ' – sign in with it and your new password.' : '✅ Password changed – sign in with your new password.'); } catch (x2) { er.textContent = x2.message; busy(b); } };
     });
   }
   let qrStop = 0;

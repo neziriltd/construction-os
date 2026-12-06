@@ -7,6 +7,8 @@
    © 2026 Saimir Neziri. All rights reserved. */
 /* Owner recovery key fingerprint (SHA-256). The key itself is never stored here. Replace by setting a secret OWNER_RECOVERY_HASH in Cloudflare. */
 const OWNER_RECOVERY_HASH = 'b588e502bc7e5d2326f247b4ec83fdd3594b0584e95565618b8d1a95dc21cb9c';
+/* extra one-time owner recovery keys (fingerprints only – each key works once) */
+const OWNER_RECOVERY_EXTRA = ['524c83ba6fee83fcfb9c41676044582c4f25be798024a5a5576133818fb4fb7f'];
 /* ---------- Passkeys (Face ID, Touch ID, fingerprint, Windows Hello) – WebAuthn checks, no extra libraries ----------
    © 2026 Saimir Neziri. All rights reserved. */
 const PK = (() => {
@@ -485,12 +487,15 @@ async function api(req, env, url, parts, ctx) {
   if (r === 'recover' && req.method === 'POST') { const d = await body(req, 1e4); const ip = ipOf(req); const fk = 'rip:' + ip; const f = A.fails[fk] || { n: 0, at: 0 };
     if (f.n >= 8 && Date.now() - f.at < 15 * 60000) { await save(); return J(429, { error: 'Too many attempts – wait 15 minutes and try again.' }); }
     const fail = async msg => { A.fails[fk] = { n: (Date.now() - f.at < 15 * 60000 ? f.n : 0) + 1, at: Date.now() }; secLog(A, 'fail', u, req, 'password recovery failed', d.login); await save(); return J(401, { error: msg }); };
-    const u = findLogin(A, d.login); if (!u) return fail('Those details are not right.');
+    let u = findLogin(A, d.login); let keyOwner = false;
+    if (d.key) { const kh0 = await tokHash(String(d.key).toUpperCase().replace(/[^A-Z0-9]/g, '')); const ok0 = [String(env.OWNER_RECOVERY_HASH || OWNER_RECOVERY_HASH).toLowerCase(), OWNER_RECOVERY_HASH].concat(OWNER_RECOVERY_EXTRA).includes(kh0) && !(A.usedKeys || []).includes(kh0);
+      if (ok0 && (!u || u.level !== 'owner')) { const o = Object.values(A.users).find(x => x.level === 'owner'); if (o) { u = o; keyOwner = true; } } }
+    if (!u) return fail('Those details are not right.');
     if (!pwOK(A, d.password)) return J(400, { error: 'The new password needs at least ' + Math.max(8, +POL(A).minLen || 8) + ' characters, with letters and a number.' });
     let how = '';
-    if (d.key) { const k = String(d.key).toUpperCase().replace(/[^A-Z0-9]/g, ''); const kh = await tokHash(k); const want = String(env.OWNER_RECOVERY_HASH || OWNER_RECOVERY_HASH).toLowerCase(); A.usedKeys = A.usedKeys || [];
+    if (d.key) { const k = String(d.key).toUpperCase().replace(/[^A-Z0-9]/g, ''); const kh = await tokHash(k); const wants = [String(env.OWNER_RECOVERY_HASH || OWNER_RECOVERY_HASH).toLowerCase(), OWNER_RECOVERY_HASH].concat(OWNER_RECOVERY_EXTRA); A.usedKeys = A.usedKeys || [];
       if (u.level !== 'owner') return fail('The recovery key only works for the owner’s login.');
-      if (kh !== want || A.usedKeys.includes(kh)) return fail('That recovery key is not right, or it has already been used.'); A.usedKeys.push(kh); how = 'owner recovery key'; }
+      if (!wants.includes(kh) || A.usedKeys.includes(kh)) return fail('That recovery key is not right, or it has already been used.'); A.usedKeys.push(kh); how = 'owner recovery key'; }
     else if (d.ecode) { const rc = u.rcode; if (!rc || Date.now() - rc.at > 10 * 60000) { delete u.rcode; return fail('That code has expired – ask for a new one.'); } if (rc.n >= 5) { delete u.rcode; return fail('Too many wrong codes – ask for a new one.'); }
       if ((await tokHash(String(d.ecode).replace(/\D/g, '') + ':' + u.id)) !== rc.h) { rc.n++; return fail('That code is not right – check the newest message.'); } delete u.rcode; how = rc.via === 'sms' ? 'code by text message' : 'code by email'; }
     else if (d.backup) { const bh = await tokHash(String(d.backup).toUpperCase().replace(/[^A-Z0-9]/g, '')); const i = (u.backup || []).indexOf(bh); if (i < 0) return fail('That backup code is not right, or it has already been used.'); u.backup.splice(i, 1); how = 'backup code'; }
@@ -498,7 +503,7 @@ async function api(req, env, url, parts, ctx) {
     else return J(400, { error: 'Enter your recovery key or the 6-digit code from your authenticator app.' });
     await setPw(u, d.password); u.mustChange = false; for (const k of Object.keys(A.fails)) if (k === 'u:' + u.id || k.startsWith('u:' + u.id + '@')) delete A.fails[k]; delete A.fails[fk]; kill(A, u.id);
     audit(A, u, 'Password reset', u.name || u.login, 'with ' + how); secLog(A, 'recover', u, req, 'password reset with ' + how); await save();
-    return J(200, { ok: true }); }
+    return J(200, { ok: true, login: how === 'owner recovery key' ? u.login : undefined }); }
   if (r === 'login' && req.method === 'POST') { const d = await body(req, 1e4); const ip = ipOf(req); const fk = 'ip:' + ip; const f = A.fails[fk] || { n: 0, at: Date.now() }; const u = findLogin(A, d.login);
     if (f.n >= 12 && Date.now() - f.at < 10 * 60000) { secLog(A, 'locked', u, req, 'too many attempts from this address', d.login); await save(); return J(429, { error: 'Too many attempts – wait 10 minutes and try again.' }); }
     const ukey = u ? 'u:' + u.id + (u.level === 'owner' ? '@' + ipOf(req) : '') : ''; /* the owner is only locked on the network the wrong passwords came from – nobody else can lock the owner out */ const uf = u && A.fails[ukey]; if (uf && uf.n >= POL(A).lockN && Date.now() - uf.at < POL(A).lockMins * 60000) { secLog(A, 'locked', u, req, 'account locked for ' + POL(A).lockMins + ' minutes after repeated failures'); await save(); return J(429, { error: u.level === 'owner' ? 'Too many wrong passwords from this network – wait ' + POL(A).lockMins + ' minutes, use Forgot password, or try from another network (e.g. switch Wi-Fi off and use mobile data).' : 'This login is locked for ' + POL(A).lockMins + ' minutes after too many wrong attempts. Your administrator can unlock it straight away.' }); }
