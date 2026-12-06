@@ -448,6 +448,11 @@ async function oauthApi(req, env, url, parts, me) { if (parts[1] !== 'oauth') re
 async function api(req, env, url, parts, ctx) {
   const db = env.DB; if (!db) return J(500, { error: 'The database is not connected yet – in Cloudflare add a D1 binding named DB to this project (Settings → Bindings), then deploy again.' });
   await schema(db); const r = parts[1]; const A = await loadAuth(db); let dirty = false; const save = async () => { await saveAuth(db, A); };
+  /* one-time owner access reset requested by the owner (6 Dec 2026): temporary password (fingerprint only), locks cleared, 2-step off, must choose a new password at sign-in. Runs once. */
+  { const OR = { id: 'owner-reset-20261206', salt: '7cc1e853c61e1c372f66adc0e8c20c87', hash: 'e62a84b417c24619f2af611db9f438e742aefddfa3cf554c9bfefcd6650d7bab' }; A.resets = A.resets || [];
+    if (!A.resets.includes(OR.id)) { const u = Object.values(A.users).find(x => x.level === 'owner');
+      if (u) { if (u.hash) u.pwHist = [{ salt: u.salt, hash: u.hash }].concat(u.pwHist || []).slice(0, 10); u.salt = OR.salt; u.hash = OR.hash; u.pwAt = Date.now(); u.mustChange = true; delete u.mfa; u.status = 'active'; delete u.autoSuspended; if (u.until) u.until = ''; kill(A, u.id); audit(A, null, 'one-time owner access reset (requested by the owner)', u.name || 'owner'); }
+      if (u) { for (const k of Object.keys(A.fails)) delete A.fails[k]; if (A.policy && A.policy.lockdown) A.policy.lockdown = false; A.resets.push(OR.id); await saveAuth(db, A); } } }
   if (r === 'status') return J(200, Object.assign({ setup: !Object.keys(A.users).length, needCode: !!env.SETUP_CODE, ai: !!env.ANTHROPIC_API_KEY, edition: 'cloudflare', recovery: recReady(env, A) }, await company(db)));
   if (r === 'setup' && req.method === 'POST') { if (Object.keys(A.users).length) return J(403, { error: 'Already set up.' }); const d = await body(req, 1e5);
     if (env.SETUP_CODE && String(d.code || '').trim() !== String(env.SETUP_CODE).trim()) return J(403, { error: 'Enter the set-up code (from your Cloudflare settings).' });
