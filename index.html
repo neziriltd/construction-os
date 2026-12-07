@@ -510,7 +510,7 @@ function updSync(){if(Store.mode!=='db')return setSync('local');const n=OUT.size
  if(n)return setSync('syncing',n);setSync(Store.loaded?'live':'loading')}
 window.addEventListener('online',()=>{lastFail=0;retryN=0;updSync();flushOut();setTimeout(flushOut,2500)});window.addEventListener('offline',()=>updSync());
 setInterval(()=>{if(OUT.size)flushOut();if(Store.mode==='db')updSync()},15000);
-let roT=0;function roToast(){if(Date.now()-roT<4000)return;roT=Date.now();toast('View-only access – changes are not saved. Ask the owner to invite you as Editor.')}
+let roT=0;function roToast(){if(Date.now()-roT<4000)return;roT=Date.now();toast('View only – you can look but not change anything. Ask your administrator if you need to add or edit.')}
 function setReadOnly(on){S.readOnly=!!on;let b=$('#robanner');if(on&&!b){b=document.createElement('div');b.id='robanner';b.setAttribute('style','background:#fef3c7;color:#78350f;padding:8px 14px;font-size:13px;font-weight:600;flex:none;border-bottom:1px solid #fde68a');b.innerHTML='👁 View-only access: you can look at everything, but forms, sign-ins and changes won’t be saved and AI is off. Make sure you are signed in to claude.ai with the account the app was shared with (Editor). <button data-act="roRecheck" style="margin-left:8px;font:inherit;font-weight:700;background:#78350f;color:#fff;border:0;border-radius:8px;padding:4px 10px;cursor:pointer">Check again</button>';b.onclick=async ev=>{if(ev.target.dataset.act!=='roRecheck')return;ev.target.textContent='Checking…';const ro=await checkAccess(true);if(!ro){setReadOnly(false);toast('Full access confirmed – you can work now')}else{ev.target.textContent='Check again';toast('Still view-only on this account')}};$('header').after(b)}if(!on&&b)b.remove()}
 async function checkAccess(strict){const u=await cap('user');if(!u)return false;let own=false,ed=false,w=null;try{own=!!(await u.isOwner())}catch(e){}try{ed=!!(await u.canEdit())}catch(e){}if(own||ed){S.canWrite=true;setReadOnly(false);return false}try{w=await u.can('data.write')}catch(e){}if(w===true){S.canWrite=true;setReadOnly(false);return false}if(w===false){setReadOnly(true);return true}return false}
 function setSync(s,n){const el=$('#sync');el.className='sync '+s;el.querySelector('span').textContent={local:'This device',loading:'Connecting…',slow:'Offline?',live:'Synced',offline:n?'Offline · '+n+' saved':'Offline',syncing:'Syncing '+n+'…'}[s]||s;Store.sync=s}
@@ -11418,7 +11418,7 @@ inPDF=async function(x,theme,filter,only){const J=await getJsPDF();const R=Objec
   const by={};all.forEach(i=>{const t=i.assignee||'Not assigned';by[t]=by[t]||[0,0];by[t][0]++;if(!/closed|fixed/i.test(i.status||''))by[t][1]++});const BT=Object.entries(by).sort((a,b)=>b[1][1]-a[1][1]).slice(0,8);
   if(BT.length>1){font('bold',9.5);d.text('By trade / contractor',M,k.y);k.y+=4.5;const mx=Math.max(...BT.map(x=>x[1][0]));BT.forEach(([t,[n,o]])=>{need(6);font('normal',8.5);d.text(d.splitTextToSize(pdfSafe(t),48)[0],M,k.y);const bw=(cw-80)*n/mx;d.setFillColor(226,232,240);d.rect(M+52,k.y-2.6,bw,3.4,'F');if(o){d.setFillColor(...A);d.rect(M+52,k.y-2.6,(cw-80)*o/mx,3.4,'F')}font('bold',8.5);d.text(`${o} open / ${n}`,W-M,k.y,{align:'right'});k.y+=5.2});k.y+=3}
   if(iss.length<=60){font('bold',8,MU);d.setFillColor(241,245,249);d.rect(M,k.y-4,cw,6,'F');d.text('#',M+1,k.y);d.text('Issue',M+10,k.y);d.text('Location',M+cw*.5,k.y);d.text('Severity',M+cw*.72,k.y);d.text('Status',W-M-1,k.y,{align:'right'});k.y+=5;
-   for(const i of iss){need(6);font('normal',8.5);d.text(String(i.n||''),M+1,k.y);d.text(d.splitTextToSize(pdfSafe(i.title),cw*.46)[0],M+10,k.y);d.text(d.splitTextToSize(pdfSafe(i.location||''),cw*.2)[0]||'',M+cw*.5,k.y);{const sv=typeof qaSevOf==='function'?qaSevOf(i):(i.priority||'');font('normal',8.5,prc(sv));d.text(pdfSafe(sv),M+cw*.72,k.y)}font('bold',8.5,stc(i));d.text(pdfSafe(i.status||'Open'),W-M-1,k.y,{align:'right'});d.setDrawColor(...LN);d.setLineWidth(.15);d.line(M,k.y+1.6,W-M,k.y+1.6);k.y+=5.4}}
+   for(const i of iss){need(6);font('normal',8.5);d.text(String(i.n||''),M+1,k.y);d.text(d.splitTextToSize(pdfSafe(i.title),cw*.46)[0],M+10,k.y);d.text(d.splitTextToSize(pdfSafe(i.location||''),cw*.2)[0]||'',M+cw*.5,k.y);{const sv=typeof qaSevOf==='function'?qaSevOf(i):(i.priority||'');font('normal',8.5,prc(sv));d.text(pdfSafe(sv),M+cw*.72,k.y)}font('bold',8.5,stc(i));d.text(pdfSafe(wfOf(i)),W-M-1,k.y,{align:'right'});d.setDrawColor(...LN);d.setLineWidth(.15);d.line(M,k.y+1.6,W-M,k.y+1.6);k.y+=5.4}}
   k.y+=6}
  /* ----- issues ----- */
  const STG=new Map();const phs=i=>{const P=[];[['photos','B'],['during','D'],['after','A'],['approved','OK']].forEach(([k,l])=>(i[k]||[]).forEach(p=>{P.push(p);STG.set(p,l)}));if(APX)return P.slice(0,1);return maxP?P.slice(0,maxP):P};
@@ -11530,7 +11530,7 @@ const qaWfOf=i=>i.wf||({Open:i.assignee?'Assigned':'Open','In progress':'In Prog
 const QA_ASSIGN=['Contractor','Subcontractor','Supplier','Manufacturer','Client team','Facilities team','Consultant'];
 const QA_RC=['Labour','Material','Design','Management','Equipment','Process','Environment'];
 const QA_LOC=[['site','Site'],['building','Building'],['block','Block'],['zone','Zone'],['floor','Floor / level'],['unit','Apartment / unit'],['room','Room'],['area','Area'],['grid','Grid line'],['elev','Elevation'],['asset','Asset number'],['tag','QR / NFC tag']];
-const qaLocTxt=i=>{const l=i.loc||{};const p=QA_LOC.filter(([k])=>!['asset','tag'].includes(k)&&l[k]).map(([k])=>l[k]).join(' › ');return p};
+const qaLocTxt=i=>{const l=i.loc||{};const LB={site:'Site',building:'Building',block:'Block',zone:'Zone',floor:'Floor',unit:'Unit',room:'Room',area:'Area',grid:'Grid',elev:'Elevation'};const p=QA_LOC.filter(([k])=>!['asset','tag'].includes(k)&&l[k]).map(([k])=>{const v=String(l[k]).trim();return v.length<=4&&LB[k]&&!new RegExp(LB[k],'i').test(v)?LB[k]+' '+v:v}).join(' · ');return p};
 const QA_ROLES=['Subcontractor representative','Principal Contractor representative','Client representative','Consultant representative','Building Control representative'];
 const QA_STAGES=[['photos','Before','B','#d97706'],['during','During repair','D','#2563eb'],['after','After','A','#16a34a'],['approved','Approved','✓','#7c3aed']];
 function qaSuggestCat(t){for(const [c,re] of QA_CAT_RX)if(re.test(t||''))return c;return 'Quality Defect'}
@@ -14301,7 +14301,7 @@ try{OC_SPEC.forEach(([g,L])=>{if(/More modules/.test(g)&&!L.some(x=>/self-regist
    • ☁ files are saved to their OneDrive / Google Drive (folder “Construction-OS”), and OneDrive files can be opened in Construction-OS
    The administrator registers Construction-OS with Microsoft and/or Google once (step-by-step guide in the app). */
 const EXN={ms:['Microsoft 365','Outlook','OneDrive','🟦'],google:['Google Workspace','Gmail','Google Drive','🟩']};
-let EX=null;async function exLoad(force){if(!ocEd())return null;if(EX&&!force)return EX;try{const r=await fetch('/api/oauth',{credentials:'same-origin'});EX=r.ok?await r.json():null}catch(e){EX=null}return EX}
+let EX=null;async function exLoad(force){if(!ocEd())return null;if(EX&&!force)return EX;try{const r=await fetch('/api/oauth/status',{credentials:'same-origin'});const j=r.ok?await r.json():null;if(j&&j.providers){const P=j.providers;EX={admin:!!j.admin,apps:Object.fromEntries(Object.entries(P).map(([k,v])=>[k,{configured:!!v.ready,name:v.name}])),mine:Object.fromEntries(Object.entries(P).filter(([k,v])=>v.connected).map(([k,v])=>[k,{email:v.who||'',since:v.since||0}]))}}else EX=null}catch(e){EX=null}return EX}
 async function exCall(p,act,o,method){const r=await fetch('/api/oauth/'+p+'/'+act,{method:method||'POST',credentials:'same-origin',headers:{'content-type':'application/json'},body:method==='GET'?undefined:JSON.stringify(o||{})});const j=await r.json().catch(()=>({}));if(!r.ok)throw new Error(j.error||'Error '+r.status);return j}
 const exOn=p=>!!(EX&&EX.mine&&EX.mine[p]);const exAny=()=>EX&&EX.mine&&Object.keys(EX.mine)[0];
 function exCardHTML(){if(!ocEd())return `<div class="card"><b>🔄 Live Outlook, Teams calendar & Google sync</b><div class="sub small mt">Two-way calendar sync, sending from your own Outlook or Gmail, and saving to OneDrive or Google Drive work on <b>Construction-OS Server</b>. In this version, use the app links below to open them beside Construction-OS.</div><div class="mt"><button class="btn sm" data-act="ocSrv">How to switch it on</button></div></div>`;
@@ -18521,6 +18521,42 @@ document.addEventListener('change',e=>{const t=e.target;if(t&&t.dataset&&t.datas
 try{SEC_ADD.push(['orgmap','🏗','Sectors & teams – projects by sector, people by department']);Object.assign(SEC_V,{orgmap:'Projects'});Object.assign(VIEW_MOD,{orgmap:'more'});Object.assign(PARENT,{orgmap:'home'});Object.assign(APPS,{orgmap:['🏗','Sectors & teams']});
  const _vhO=vHome;vHome=function(){if(S.view==='orgmap')return vOrgMap();return _vhO.apply(this,arguments)};
  const q=LS.get('pins',null);if(Array.isArray(q)&&!q.includes('orgmap')){q.splice(1,0,'orgmap');LS.set('pins',q)}}catch(e){console.warn('orgmap',e)}
+
+</script>
+<script>
+/* floating buttons (Install app, Cast, Links, account) step aside while a form, the photo editor or the Access control centre is open – they were covering Save/Clear on phones */
+(function(){const st=document.createElement('style');st.textContent='body.cos-busy #ciBtn,body.cos-busy #ocBtn,body.cos-busy #lkpill,body.cos-busy #cosAcc,body.cos-busy #helpFab,body.cos-busy .qastar{display:none!important}';document.head.appendChild(st);
+ const vis=e=>{if(!e)return false;const s=getComputedStyle(e);return s.display!=='none'&&s.visibility!=='hidden'&&e.offsetWidth>0&&!e.classList.contains('hidden')};
+ setInterval(()=>{const busy=vis(document.getElementById('mkov'))||vis(document.getElementById('sheetWrap'))||!!document.getElementById('cosAC')||!!document.getElementById('cosACm');document.body.classList.toggle('cos-busy',busy)},300)})();
+</script>
+<script>
+/* ===================== 🧹 CLEAN SCREEN (Dec 2026) =====================
+   The floating buttons (? help, system-health shield, Install app, Cast, Links) are gone from the screen – they now live in
+   ☰ (next to AI) → 🧰 Tools, with Full screen, Focus mode and Side by side. Focus mode also hides the bottom quick bar
+   and taskbar so the page fills the whole screen. Anyone who prefers the old floating buttons can switch them back on. */
+(function(){const st=document.createElement('style');st.textContent=`
+body:not(.cos-floaty) #helpFab,body:not(.cos-floaty) #ciBtn,body:not(.cos-floaty) #ocBtn,body:not(.cos-floaty) #lkpill,body:not(.cos-floaty) #monDot{display:none!important}
+body.cos-focus #nav,body.cos-focus nav.wk,body.cos-focus #tbar,body.cos-focus #tbE,body.cos-focus #tuckPill,body.cos-focus .qastar,body.cos-focus #swpInd{display:none!important}
+body.cos-focus #main{padding-bottom:16px!important}
+.cos-tools{display:grid;grid-template-columns:repeat(auto-fill,minmax(96px,1fr));gap:8px;margin:2px 0 14px;padding:10px;border-radius:16px;background:#fff7ed;border:1.5px solid #fed7aa}
+.cos-tools h4{grid-column:1/-1;margin:0 0 2px;font:800 13px Barlow,system-ui;color:#9a3412;text-transform:uppercase;letter-spacing:.05em}
+.cos-tools button{border:1.5px solid #fde68a;background:#fff;border-radius:14px;padding:10px 4px;font:700 13px Barlow,system-ui;cursor:pointer;display:flex;flex-direction:column;align-items:center;gap:4px;color:#0f172a;position:relative}
+.cos-tools button span{font-size:22px;line-height:1}.cos-tools button.on{background:#0f172a;color:#fff;border-color:#0f172a}.cos-tools i{position:absolute;top:6px;right:8px;width:9px;height:9px;border-radius:50%;background:#ef4444}`;document.head.appendChild(st);
+ try{if(LS.get('cosFocus',false))document.body.classList.add('cos-focus');if(LS.get('cosFloaty',false))document.body.classList.add('cos-floaty')}catch(e){}})();
+function cosToolsHTML(){const f=document.body.classList.contains('cos-focus'),fl=document.body.classList.contains('cos-floaty');const lk=document.getElementById('lkpill');const lkN=lk?((lk.innerText.match(/\d+/)||['0'])[0]):'0';const md=document.getElementById('monDot');const warn=md&&(md.textContent||'').trim();
+ const B=(a,ic,t,on,dot)=>`<button type="button" data-act="${a}"${on?' class="on"':''}><span>${ic}</span>${t}${dot?'<i></i>':''}</button>`;
+ return `<div class="cos-tools"><h4>🧰 Tools</h4>${B('ctFocus','🧘','Focus mode',f)}${B('ctFull','⛶','Full screen')}${B('snapPick','▦','Side by side')}${B('wtAll','⧉','Windows')}${B('ctLinks','🔗','Links'+(lkN!=='0'?' ('+lkN+')':''))}${B('ctHelp','❓','Help')}${typeof window.openInstall==='function'?B('ctInstall','⬇','Install app'):''}${document.getElementById('ocBtn')?B('ctCast','📺','Cast to TV'):''}${B('monOpen','🛡','System health',false,!!warn)}${B('ctFloaty','🎈','Floating buttons',fl)}</div>`}
+try{const _nm=nbMenuSheet;nbMenuSheet=function(){const r=_nm.apply(this,arguments);try{const s=document.querySelector('#sheet');if(s&&!s.querySelector('.cos-tools'))s.insertAdjacentHTML('afterbegin',cosToolsHTML())}catch(e){}return r}}catch(e){console.warn('tools',e)}
+Object.assign(H,{
+ ctFocus:()=>{const on=!document.body.classList.contains('cos-focus');document.body.classList.toggle('cos-focus',on);LS.set('cosFocus',on);closeSheet();
+  if(on){try{const el=document.documentElement;(el.requestFullscreen||el.webkitRequestFullscreen||function(){}).call(el)}catch(e){}toast('🧘 Focus mode – just your work. Turn it off in ☰ → Tools')}else{try{document.fullscreenElement&&document.exitFullscreen()}catch(e){}toast('Focus mode off')}},
+ ctFull:()=>{closeSheet();try{if(document.fullscreenElement||document.webkitFullscreenElement){(document.exitFullscreen||document.webkitExitFullscreen).call(document)}else{const el=document.documentElement;const f=el.requestFullscreen||el.webkitRequestFullscreen;if(f)f.call(el);else H.oneScreen&&H.oneScreen({dataset:{}})}}catch(e){H.oneScreen&&H.oneScreen({dataset:{}})}},
+ ctLinks:()=>{closeSheet();let cur=null;try{cur=typeof LK!=='undefined'&&LK.cur}catch(e){}if(!cur){toast('🔗 Links belong to the item you have open – open a snag, drawing, form or document, then ☰ → Tools → Links');return}try{lkPanel()}catch(e){const b=document.getElementById('lkpill');b&&b.click()}},
+ ctHelp:()=>{closeSheet();const b=document.getElementById('helpFab');if(b)b.click();else if(H.hcTab)H.hcTab({dataset:{}})},
+ ctInstall:()=>{closeSheet();try{window.openInstall()}catch(e){}},
+ ctCast:()=>{closeSheet();const b=document.getElementById('ocBtn');if(b&&b.onclick)b.onclick();else b&&b.click()},
+ ctFloaty:()=>{const on=!document.body.classList.contains('cos-floaty');document.body.classList.toggle('cos-floaty',on);LS.set('cosFloaty',on);closeSheet();toast(on?'Floating buttons back on screen':'Floating buttons tidied into ☰ → Tools')}
+});
 
 </script>
 </body>
