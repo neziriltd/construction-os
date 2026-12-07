@@ -448,6 +448,8 @@ async function oauthApi(req, env, url, parts, me) { if (parts[1] !== 'oauth') re
 async function api(req, env, url, parts, ctx) {
   const db = env.DB; if (!db) return J(500, { error: 'The database is not connected yet – in Cloudflare add a D1 binding named DB to this project (Settings → Bindings), then deploy again.' });
   await schema(db); const r = parts[1]; const A = await loadAuth(db); let dirty = false; const save = async () => { await saveAuth(db, A); };
+  /* owner asked to go live again (7 Dec 2026, 22:16): maintenance mode off, once */
+  { A.resets = A.resets || []; if (!A.resets.includes('go-live-20261207') && A.resets.includes('owner-reset-20261206b')) { A.policy = Object.assign(POL(A), { maint: false }); audit(A, null, '✅ went live again (requested by the owner)', ''); A.resets.push('go-live-20261207'); await saveAuth(db, A); } }
   /* one-time owner access reset requested by the owner (6 Dec 2026): temporary password (fingerprint only), locks cleared, 2-step off, must choose a new password at sign-in. Runs once. */
   { const OR = { id: 'owner-reset-20261206', salt: '7cc1e853c61e1c372f66adc0e8c20c87', hash: 'e62a84b417c24619f2af611db9f438e742aefddfa3cf554c9bfefcd6650d7bab' }; A.resets = A.resets || [];
     if (!A.resets.includes(OR.id + 'b')) { const L = Object.values(A.users).filter(x => x.level === 'owner' || x.level === 'admin');
