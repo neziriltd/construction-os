@@ -680,7 +680,7 @@ async function shareGet(req, env, token, dl) { const db = env.DB; if (!db) retur
   const m = await db.prepare('SELECT * FROM blobmeta WHERE id = ?').bind(sh.id).first(); if (!m) return page('This file is no longer available', 404);
   sh.views = (sh.views || 0) + 1; sh.last = Date.now(); await kvSet(db, 'share:' + token, sh); const stream = await blobStream(env, db, m); if (!stream) return page('This file is no longer available', 404);
   return new Response(stream, { headers: { 'content-type': m.type || 'application/octet-stream', 'content-length': String(m.size), 'content-disposition': (dl ? 'attachment' : 'inline') + "; filename*=UTF-8''" + encodeURIComponent(sh.name || 'file'), 'cache-control': 'private, no-store', 'x-robots-tag': 'noindex', 'x-content-type-options': 'nosniff' } }); }
-export default { async fetch(req, env, ctx) { const url = new URL(req.url); const parts = url.pathname.split('/').filter(Boolean);
+const COS_APP = { async fetch(req, env, ctx) { const url = new URL(req.url); const parts = url.pathname.split('/').filter(Boolean);
   if (parts[0] === 'api') { try { return await api(req, env, url, parts, ctx); } catch (e) { return J(500, { error: 'Server error – ' + String(e && e.message || e).slice(0, 160) }); } }
   if (parts[0] === '_blob' && parts[1]) return blobGet(req, env, parts[1]);
   if (parts[0] === 's' && parts[1]) { try { return await shareGet(req, env, parts[1], url.searchParams.has('download')); } catch (e) { return new Response('Error', { status: 500 }); } }
@@ -690,3 +690,7 @@ export default { async fetch(req, env, ctx) { const url = new URL(req.url); cons
   if (parts[0] === 'p' && parts[1] === 'paid') { if (url.searchParams.get('s') && env.DB) { try { await schema(env.DB); await payCheck(env); } catch (e) {} } return html(PAID_HTML); }
   if (parts[0] === 'p' && parts[1] && !parts[2]) return html(PORTAL_HTML);
   const res = await env.ASSETS.fetch(req); if (url.pathname === '/' || url.pathname.endsWith('.html')) { const h = new Headers(res.headers); h.set('cache-control', 'no-cache'); return new Response(res.body, { status: res.status, headers: h }); } return res; } };
+/* ---------- 🔒 security headers on every response (Phase 0, Dec 2026) ---------- */
+const SEC_HDR = { 'strict-transport-security': 'max-age=31536000; includeSubDomains', 'x-content-type-options': 'nosniff', 'referrer-policy': 'strict-origin-when-cross-origin', 'x-frame-options': 'SAMEORIGIN', 'content-security-policy': "frame-ancestors 'self'; base-uri 'self'; object-src 'none'", 'permissions-policy': 'camera=(self), microphone=(self), geolocation=(self), payment=(self), interest-cohort=()' };
+function secHeaders(res) { if (!res || res.status === 101 || res.webSocket) return res; try { const h = new Headers(res.headers); for (const [k, v] of Object.entries(SEC_HDR)) if (!h.has(k)) h.set(k, v); return new Response(res.body, { status: res.status, statusText: res.statusText, headers: h }); } catch (e) { return res; } }
+export default { async fetch(req, env, ctx) { return secHeaders(await COS_APP.fetch(req, env, ctx)); } };
