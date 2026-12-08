@@ -18545,7 +18545,7 @@ body.cos-focus #main{padding-bottom:16px!important}
  try{if(LS.get('cosFocus',false))document.body.classList.add('cos-focus');if(LS.get('cosFloaty',false))document.body.classList.add('cos-floaty')}catch(e){}})();
 function cosToolsHTML(){const f=document.body.classList.contains('cos-focus'),fl=document.body.classList.contains('cos-floaty');const lk=document.getElementById('lkpill');const lkN=lk?((lk.innerText.match(/\d+/)||['0'])[0]):'0';const md=document.getElementById('monDot');const warn=md&&(md.textContent||'').trim();
  const B=(a,ic,t,on,dot)=>`<button type="button" data-act="${a}"${on?' class="on"':''}><span>${ic}</span>${t}${dot?'<i></i>':''}</button>`;
- return `<div class="cos-tools"><h4>🧰 Tools</h4>${B('ctFocus','🧘','Focus mode',f)}${B('ctFull','⛶','Full screen')}${B('snapPick','▦','Side by side')}${B('wtAll','⧉','Windows')}${B('ctLinks','🔗','Links'+(lkN!=='0'?' ('+lkN+')':''))}${B('ctHelp','❓','Help')}${typeof window.openInstall==='function'?B('ctInstall','⬇','Install app'):''}${document.getElementById('ocBtn')?B('ctCast','📺','Cast to TV'):''}${B('monOpen','🛡','System health',false,!!warn)}${B('ctFloaty','🎈','Floating buttons',fl)}</div>`}
+ return `<div class="cos-tools"><h4>🧰 Tools</h4>${B('ctFocus','🧘','Focus mode',f)}${B('ctFull','⛶','Full screen')}${B('snapPick','▦','Side by side')}${B('wtAll','⧉','Windows')}${B('ctLinks','🔗','Links'+(lkN!=='0'?' ('+lkN+')':''))}${B('ctHelp','❓','Help')}${document.getElementById('cosAcc')?B('cosBarAcc','👤','Account'):''}${typeof window.openInstall==='function'?B('ctInstall','⬇','Install app'):''}${document.getElementById('ocBtn')?B('ctCast','📺','Cast to TV'):''}${B('monOpen','🛡','System health',false,!!warn)}${B('ctFloaty','🎈','Floating buttons',fl)}</div>`}
 try{const _nm=nbMenuSheet;nbMenuSheet=function(){const r=_nm.apply(this,arguments);try{const s=document.querySelector('#sheet');if(s&&!s.querySelector('.cos-tools'))s.insertAdjacentHTML('afterbegin',cosToolsHTML())}catch(e){}return r}}catch(e){console.warn('tools',e)}
 Object.assign(H,{
  ctFocus:()=>{const on=!document.body.classList.contains('cos-focus');document.body.classList.toggle('cos-focus',on);LS.set('cosFocus',on);closeSheet();
@@ -18557,6 +18557,25 @@ Object.assign(H,{
  ctCast:()=>{closeSheet();const b=document.getElementById('ocBtn');if(b&&b.onclick)b.onclick();else b&&b.click()},
  ctFloaty:()=>{const on=!document.body.classList.contains('cos-floaty');document.body.classList.toggle('cos-floaty',on);LS.set('cosFloaty',on);closeSheet();toast(on?'Floating buttons back on screen':'Floating buttons tidied into ☰ → Tools')}
 });
+
+</script>
+<script>
+/* ===================== ☆ Quick access & 👤 Account in the bottom bar (Dec 2026) =====================
+   The floating "☆ Quick access" pill and the round account button (top right) overlapped each other and the page.
+   Both now sit in the bottom bar next to Clock in · My jobs · Capture · Report · SOS. (☰ → Tools → Floating buttons
+   brings the old floating versions back for anyone who prefers them.) */
+(function(){const st=document.createElement('style');st.textContent='body:not(.cos-floaty) .qastar,body:not(.cos-floaty) #cosAcc{display:none!important}#nav .cos-qa.on b{color:#f59e0b}@media(min-width:900px){body.ah nav#nav.wk{transform:translate(-50%,calc(100% + 30px))!important}body.ah.ahBot nav#nav.wk,body.ah.zen nav#nav.wk{transform:translateX(-50%)!important}}';document.head.appendChild(st)})();
+function cosBarFill(){const nav=document.getElementById('nav');if(!nav)return;const pill=document.querySelector('.qastar');const on=!!(pill&&pill.classList.contains('on'));
+ let qa=nav.querySelector('[data-act=cosBarQA]');const lab=pill?(on?'In Quick access':'Quick access'):'Quick access';const ic=on?'★':'☆';
+ if(!qa){nav.insertAdjacentHTML('beforeend',`<button data-act="cosBarQA" class="cos-qa" aria-label="Quick access" title="Quick access"><b>${ic}</b><span>${lab}</span></button>`);qa=nav.querySelector('[data-act=cosBarQA]')}
+ else if(qa.querySelector('span').textContent!==lab||qa.querySelector('b').textContent!==ic){qa.querySelector('b').textContent=ic;qa.querySelector('span').textContent=lab}
+ qa.classList.toggle('on',on);
+ if(document.getElementById('cosAcc')&&!nav.querySelector('[data-act=cosBarAcc]'))nav.insertAdjacentHTML('beforeend','<button data-act="cosBarAcc" aria-label="Your account" title="Your account"><b>👤</b><span>Account</span></button>')}
+Object.assign(H,{
+ cosBarQA:()=>{const pill=document.querySelector('.qastar');if(pill){pill.click();setTimeout(cosBarFill,250)}else if(H.qaManage)H.qaManage({dataset:{}});else go('home')},
+ cosBarAcc:()=>{const a=document.getElementById('cosAcc');if(a)a.click()}
+});
+new MutationObserver(()=>{clearTimeout(window.__cbf);window.__cbf=setTimeout(cosBarFill,60)}).observe(document.body,{childList:true,subtree:true});setTimeout(cosBarFill,1500);
 
 </script>
 </body>
