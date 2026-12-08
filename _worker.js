@@ -88,8 +88,39 @@ async function schema(db) { if (SCHEMA) return; await db.batch([
   db.prepare('CREATE INDEX IF NOT EXISTS docs_up ON docs(updated)'),
   db.prepare('CREATE TABLE IF NOT EXISTS blobs (id TEXT, idx INTEGER, data BLOB, PRIMARY KEY(id, idx))'),
   db.prepare('CREATE TABLE IF NOT EXISTS blobmeta (id TEXT PRIMARY KEY, type TEXT, size INTEGER, parts INTEGER, by TEXT, at INTEGER)')]); SCHEMA = true; }
-async function loadAuth(db) { const r = await db.prepare("SELECT v FROM kv WHERE k='auth'").first(); const a = r ? JSON.parse(r.v) : {}; a.users = a.users || {}; a.sessions = a.sessions || {}; a.audit = a.audit || []; a.removed = a.removed || {}; a.fails = a.fails || {}; return a; }
-async function saveAuth(db, a) { const now = Date.now(); for (const [k, s] of Object.entries(a.sessions)) if (s.exp < now) delete a.sessions[k]; for (const [k, f] of Object.entries(a.fails)) if (now - f.at > 3600e3) delete a.fails[k]; a.audit = a.audit.slice(0, 1500); await db.prepare("INSERT INTO kv (k, v) VALUES ('auth', ?) ON CONFLICT(k) DO UPDATE SET v = excluded.v").bind(JSON.stringify(a)).run(); }
+/* ---------- 👥 users & sessions in their own tables (Phase 0 step 3, Dec 2026) ----------
+   Each person and each sign-in is its own row; only rows that changed are written, so two admins (or two sign-ins)
+   at the same moment no longer overwrite each other. Policy, audit, locks etc. stay in kv 'auth'.
+   Until AUTH_MIRROR_UNTIL the kv row also keeps a copy of the users, so rolling the code back can never lock anyone out. */
+const AUTH_MIRROR_UNTIL = Date.parse('2026-12-22T00:00:00Z');
+let AUTH_TABLES = false;
+async function authTables(db) { if (AUTH_TABLES) return; await db.batch([
+  db.prepare('CREATE TABLE IF NOT EXISTS auth_user (id TEXT PRIMARY KEY, data TEXT NOT NULL, updated INTEGER NOT NULL)'),
+  db.prepare('CREATE TABLE IF NOT EXISTS auth_session (h TEXT PRIMARY KEY, uid TEXT, exp INTEGER NOT NULL, data TEXT NOT NULL)'),
+  db.prepare('CREATE INDEX IF NOT EXISTS auth_session_uid ON auth_session (uid)'),
+  db.prepare('CREATE INDEX IF NOT EXISTS auth_session_exp ON auth_session (exp)')]); AUTH_TABLES = true; }
+const authSnap = (a, u, s) => Object.defineProperty(a, '__snap', { value: { u, s }, enumerable: false, writable: true, configurable: true });
+async function loadAuth(db) { await authTables(db); const r = await db.prepare("SELECT v FROM kv WHERE k='auth'").first(); const a = r ? JSON.parse(r.v) : {}; const now = Date.now();
+  if (a.store !== 'rows') { /* one-time move from the single row into tables */ const U = a.users || {}, S = a.sessions || {}; const st = [];
+    for (const [id, u] of Object.entries(U)) st.push(db.prepare('INSERT INTO auth_user (id, data, updated) VALUES (?,?,?) ON CONFLICT (id) DO UPDATE SET data = excluded.data, updated = excluded.updated').bind(id, JSON.stringify(u), now));
+    for (const [h, x] of Object.entries(S)) if (x && x.exp > now) st.push(db.prepare('INSERT INTO auth_session (h, uid, exp, data) VALUES (?,?,?,?) ON CONFLICT (h) DO UPDATE SET uid = excluded.uid, exp = excluded.exp, data = excluded.data').bind(h, x.uid || null, x.exp, JSON.stringify(x)));
+    const rest = Object.assign({}, a, { store: 'rows', storeAt: now }); delete rest.sessions; if (now >= AUTH_MIRROR_UNTIL) delete rest.users;
+    st.push(db.prepare("INSERT INTO kv (k, v) VALUES ('auth', ?) ON CONFLICT(k) DO UPDATE SET v = excluded.v").bind(JSON.stringify(rest)));
+    for (let k = 0; k < st.length; k += 90) await db.batch(st.slice(k, k + 90)); a.store = 'rows'; a.storeAt = now; }
+  const users = {}, snapU = {}, sessions = {}, snapS = {};
+  for (const x of (await db.prepare('SELECT id, data FROM auth_user').all()).results) { try { users[x.id] = JSON.parse(x.data); snapU[x.id] = x.data; } catch (e) {} }
+  for (const x of (await db.prepare('SELECT h, data FROM auth_session WHERE exp > ?').bind(now).all()).results) { try { sessions[x.h] = JSON.parse(x.data); snapS[x.h] = x.data; } catch (e) {} }
+  a.users = users; a.sessions = sessions; a.audit = a.audit || []; a.removed = a.removed || {}; a.fails = a.fails || {}; authSnap(a, snapU, snapS); return a; }
+async function saveAuth(db, a) { const now = Date.now(); for (const [k, s] of Object.entries(a.sessions)) if (!s || s.exp < now) delete a.sessions[k]; for (const [k, f] of Object.entries(a.fails)) if (now - f.at > 3600e3) delete a.fails[k]; a.audit = a.audit.slice(0, 1500);
+  const snap = a.__snap || { u: {}, s: {} }; const st = []; const nu = {}, ns = {};
+  for (const [id, u] of Object.entries(a.users)) { const j = JSON.stringify(u); nu[id] = j; if (snap.u[id] !== j) st.push(db.prepare('INSERT INTO auth_user (id, data, updated) VALUES (?,?,?) ON CONFLICT (id) DO UPDATE SET data = excluded.data, updated = excluded.updated').bind(id, j, now)); }
+  for (const id of Object.keys(snap.u)) if (!(id in a.users)) st.push(db.prepare('DELETE FROM auth_user WHERE id = ?').bind(id));
+  for (const [h, x] of Object.entries(a.sessions)) { const j = JSON.stringify(x); ns[h] = j; if (snap.s[h] !== j) st.push(db.prepare('INSERT INTO auth_session (h, uid, exp, data) VALUES (?,?,?,?) ON CONFLICT (h) DO UPDATE SET uid = excluded.uid, exp = excluded.exp, data = excluded.data').bind(h, x.uid || null, x.exp, j)); }
+  for (const h of Object.keys(snap.s)) if (!(h in a.sessions)) st.push(db.prepare('DELETE FROM auth_session WHERE h = ?').bind(h));
+  if (Math.random() < 0.02) st.push(db.prepare('DELETE FROM auth_session WHERE exp < ?').bind(now));
+  const rest = Object.assign({}, a, { store: 'rows' }); delete rest.sessions; if (now < AUTH_MIRROR_UNTIL) rest.users = a.users; else delete rest.users;
+  st.push(db.prepare("INSERT INTO kv (k, v) VALUES ('auth', ?) ON CONFLICT(k) DO UPDATE SET v = excluded.v").bind(JSON.stringify(rest)));
+  for (let k = 0; k < st.length; k += 90) await db.batch(st.slice(k, k + 90)); authSnap(a, nu, ns); }
 const POL = A => Object.assign({ minLen: 8, mfaAdmins: false, mfaAll: false, devApprove: false, ipAllow: [], sessionDays: 30, idleMins: 0, lockN: 8, lockMins: 15, pwDays: 0, pwHistory: 0, hours: { on: false, days: [1, 2, 3, 4, 5, 6], from: '06:00', to: '20:00' }, inactiveDays: 0, lockdown: false, maint: false }, A.policy || {});
 /* ---------- 🛡 access control (Dec 2026): working hours, start dates, lockdown, per-person projects & modules ---------- */
 const DAYN = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
