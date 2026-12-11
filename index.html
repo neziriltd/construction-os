@@ -19924,5 +19924,125 @@ window.DL_DEBUG={items:dlItems,cats:DL_CATS};
 }catch(e){console.warn('doclib',e)}})();
 </script>
 
+<script>
+/* ===================== 📋 C-OS HSEQ DOCUMENT CONTROL (Dec 2026)
+   Every document gets: approval workflow (shared engine), revisions, audit trail, digital signatures,
+   QR access, sharing/export, AI review, AI translation – on phone and offline. */
+(function(){try{
+if(typeof WFE_COLS!=='undefined'&&!WFE_COLS.includes('office'))WFE_COLS.push('office');
+{const _k=wfeKind;wfeKind=function(col,x){return col==='office'?'doc':_k.apply(this,arguments)}}
+{const _t=wfeTitle;wfeTitle=function(col,x){return col==='office'?ofTitle(x)+(x.rev?' – rev '+x.rev:''):_t.apply(this,arguments)}}
+
+const DC_EV={created:'📄 Created',edit:'✏️ Edited',sign:'✍ Signed',qr:'🔳 QR code made',share:'⬇ Shared / exported',review:'✦ AI review',translate:'🌐 Translated copy made',revision:'⧉ New revision',superseded:'⧉ Superseded',template:'⭐ Made a company template',restore:'↺ Earlier version restored'};
+async function dcLog(id,ev,info){const d=Store.office[id];if(!d)return;const o=clone(d);o.audit=(o.audit||[]).concat([{at:Date.now(),by:me()||'',role:(typeof myRole==='function'?myRole():''),ev,info:info||'',dev:(typeof wfeDev==='function'?wfeDev():'')}]).slice(-300);await Store.put('office',o)}
+const dcText=html=>{try{return (new DOMParser().parseFromString(html||'','text/html').body.innerText||'').trim()}catch(e){return String(html||'').replace(/<[^>]+>/g,' ')}};
+const dcRev=d=>d.rev||'A';
+const dcLocked=d=>typeof wfeLocked==='function'&&d&&d.wfe&&wfeLocked(d);
+
+/* ---------- the editor: control button, status, lock when approved ---------- */
+{const _v=vODoc;vODoc=function(){let h=_v.apply(this,arguments);const d=Store.office[S.ofId];if(!d||d.kind!=='doc')return h;
+ const L=d.wfe?wfeLight(d):['⚪','Draft','#94a3b8'];
+ h=h.replace('<button class="btn sm" data-act="odHist">',`<button class="btn sm" data-act="dcOpen" data-id="${esc(d.id)}" title="Approval, signatures, revisions, QR, audit trail" style="border-color:${L[2]}">📋 ${L[0]} Rev ${esc(dcRev(d))}</button><button class="btn sm" data-act="odHist">`);
+ if(dcLocked(d)){h=h.replace('contenteditable="true"','contenteditable="false"').replace('<div class="odtb" id="od_tb">','<div class="odtb" id="od_tb" style="display:none">').replace('<div id="od_fbar"></div>',`<div id="od_fbar"></div><div class="note" style="margin:8px;border-left:5px solid #1d4ed8">🔒 <b>Approved and locked.</b> This revision can’t be changed. To update it, open 📋 and start a new revision – this one is kept as the record.</div>`)}
+ else if(d.wfe&&!['draft','rej'].includes(wfeStage(d)))h=h.replace('<div id="od_fbar"></div>',`<div id="od_fbar"></div><div class="note" style="margin:8px;border-left:5px solid #eab308">⏳ <b>${esc(WFE_N[wfeStage(d)][1])}</b> – under review. Changes you make now are recorded in the audit trail.</div>`);
+ if(d.supersededBy)h=h.replace('<div id="od_fbar"></div>',`<div id="od_fbar"></div><div class="note" style="margin:8px;border-left:5px solid #dc2626">⚠ <b>Superseded.</b> A newer revision exists. <button class="btn sm" data-act="dcGoRev" data-id="${esc(d.supersededBy)}">Open the current revision</button></div>`);
+ return h}}
+
+/* ---------- the control panel ---------- */
+async function dcFlush(id){try{const ed=$('#od_ed');if(OD&&OD.id===id&&ed&&ed.isContentEditable){clearTimeout(OD.t);if(ed.innerHTML!==(Store.office[id]||{}).html)await ofSave(id,{html:ed.innerHTML},true)}}catch(e){}}
+async function dcSheet(id){await dcFlush(id);const d=Store.office[id];if(!d)return;const f=ofFile(d);const fp=await sha10(d.html||'');const L=d.wfe?wfeLight(d):['⚪','Draft – not submitted','#94a3b8'];const signs=d.signs||[];
+ const I=(act,ic,t,m,extra)=>`<div class="item" data-act="${act}" data-id="${esc(id)}"${extra||''}><span style="font-size:22px">${ic}</span><div class="grow"><div class="t">${t}</div><div class="meta">${m}</div></div></div>`;
+ sheet(`<h3>📋 Document control</h3><div class="sub" data-notr>${esc(ofTitle(d))}</div>
+ <div class="card mt" style="border-left:6px solid ${L[2]};padding:10px"><div class="row" style="gap:8px;flex-wrap:wrap"><b class="grow">${L[0]} ${esc(L[1])}</b><span style="font:700 12px Barlow,system-ui;padding:3px 9px;border-radius:999px;background:var(--soft,#f1f5f9)">Rev ${esc(dcRev(d))}</span>${f&&f.status==='Template'?'<span style="font:700 12px Barlow,system-ui;padding:3px 9px;border-radius:999px;background:var(--soft,#f1f5f9)">⭐ Template</span>':''}</div>
+ <div class="sub small">Fingerprint <b data-notr>${fp}</b> · ${signs.length} signature${signs.length===1?'':'s'} · ${(d.hist||[]).length} saved version${(d.hist||[]).length===1?'':'s'}${d.supersededBy?' · superseded':''}</div></div>
+ <div class="list mt">
+ ${I('dcWf','🔄','Approval workflow',d.wfe?'Stage: '+esc(WFE_N[wfeStage(d)][1])+' – with '+esc(wfeOwner(d)||'—'):'Submit for review → Project Manager → Contract Manager → close-out')}
+ ${I('dcSign','✍','Sign this document','Drawn signature with name, role, time, device, location and fingerprint')}
+ ${I('dcRevNew','⧉','Start a new revision','Copy as Rev '+esc(nextRev(dcRev(d)))+' – this revision is kept as the record')}
+ ${I('dcQR','🔳','QR code','Scan to open this document on site – print it on the board or the cover sheet')}
+ ${I('dcShare','⬇','Share / export','PDF, Word, link, email, WhatsApp, Teams, print')}
+ ${I('dcReview','✦','AI review',d.aiReview?'Last review '+fmtDT(d.aiReview.at)+' – re-run any time':'Checks gaps, legal references, hazards and clarity')}
+ ${I('dcTrans','🌐','Translated copy','A copy in another language for site teams – the original stays unchanged')}
+ ${I('dcAudit','🧾','Audit trail','Every create, edit, approval, signature, share and review – with who, when and where')}
+ ${f&&f.status!=='Template'?I('dcTpl','⭐','Make it a company template','It appears under “Our company templates” in C-OS HSEQ™'):''}
+ </div><div class="sub small mt">Works on phone, tablet and computer, and offline – changes sync when you have signal.</div>
+ <div class="sbtns"><button class="btn" data-act="closeSheet">Close</button></div>`)}
+
+/* ---------- signatures ---------- */
+function dcSignSheet(id){const d=Store.office[id];sheet(`<h3>✍ Sign “<span data-notr>${esc(ofTitle(d))}</span>”</h3><div class="sub">Rev ${esc(dcRev(d))}. Your signature, name, role, the date and time, your device, your location (if allowed) and the document’s fingerprint are recorded.</div>
+ <canvas id="dc_cv" class="sig mt" style="height:160px;width:100%;touch-action:none;background:#fff;border:1px solid var(--line);border-radius:10px"></canvas>
+ <div class="row mt" style="gap:8px;flex-wrap:wrap"><input class="in grow" id="dc_n" list="people" value="${esc(me()||'')}" placeholder="Full name"><input class="in grow" id="dc_r" value="${esc(typeof myRole==='function'?myRole():'')}" placeholder="Role"></div>
+ <select class="in mt" id="dc_m"><option>I have read and understood this document</option><option>Prepared by</option><option>Reviewed by</option><option>Approved by</option><option>Accepted on behalf of the client</option><option>Briefed to me</option></select>
+ <div class="sbtns"><button class="btn" data-act="dcSigClr">Clear</button><button class="btn" data-act="closeSheet">Cancel</button><button class="btn pri" data-act="dcSignGo" data-id="${esc(id)}">✍ Sign</button></div>`);
+ const cv=$('#dc_cv');const dpr=devicePixelRatio||1;cv.width=cv.clientWidth*dpr;cv.height=cv.clientHeight*dpr;const g=cv.getContext('2d');g.scale(dpr,dpr);g.lineWidth=2.6;g.lineCap='round';g.lineJoin='round';g.strokeStyle='#0b2a6b';let dn=false,lx,ly;cv.dataset.ink='';
+ const pos=e=>{const r=cv.getBoundingClientRect();return [e.clientX-r.left,e.clientY-r.top]};
+ cv.onpointerdown=e=>{dn=true;[lx,ly]=pos(e);try{cv.setPointerCapture(e.pointerId)}catch(_){}g.beginPath();g.arc(lx,ly,1.2,0,7);g.fillStyle='#0b2a6b';g.fill();cv.dataset.ink='1'};
+ cv.onpointermove=e=>{if(!dn)return;const [x,y]=pos(e);g.beginPath();g.moveTo(lx,ly);g.lineTo(x,y);g.stroke();lx=x;ly=y};
+ cv.onpointerup=cv.onpointercancel=()=>{dn=false}}
+async function dcSignGo(id){const cv=$('#dc_cv');const name=($('#dc_n').value||'').trim();if(!name)return toast('Add your full name');if(!cv||!cv.dataset.ink)return toast('Sign in the box first');
+ const role=($('#dc_r').value||'').trim();const meaning=$('#dc_m').value;const img=cv.toDataURL('image/png');await dcFlush(id);sheet(`<h3>✍ Signing…</h3><p class="sub"><span class="spin"></span> Recording your signature.</p>`);
+ const d=Store.office[id];const fp=await sha10(d.html||'');const gps=await wfeGPS();const at=Date.now();const company=wfeCompany();const dev=wfeDev();
+ const code=await sha10([id,dcRev(d),name,role,meaning,at,fp].join('|'));
+ const row=`<tr><td>${esc(name)}<br><small>${esc(role)}${company?' · '+esc(company):''}</small></td><td>${esc(meaning)}</td><td><img src="${img}" alt="Signature of ${esc(name)}" style="height:46px;max-width:180px"></td><td>${esc(new Date(at).toLocaleString('en-GB'))}</td><td><small>Rev ${esc(dcRev(d))} · ${code}${gps?'<br>'+esc(gps):''}</small></td></tr>`;
+ let html=d.html||'';if(html.includes('<table class="cos-signs">'))html=html.replace(/(<table class="cos-signs">[\s\S]*?)(<\/tbody>)?<\/table>/,(m,a,tb)=>a+row+(tb||'')+'</table>');
+ else html+=`<h2>Signatures</h2><table class="cos-signs"><tbody><tr><th>Name</th><th>Signed as</th><th>Signature</th><th>Date &amp; time</th><th>Verification</th></tr>${row}</tbody></table>`;
+ const o=clone(d);o.html=html;o.signs=(o.signs||[]).concat([{name,role,company,meaning,at,gps,dev,rev:dcRev(d),fp,code}]);o.updatedAt=at;o.updatedBy=me();
+ o.audit=(o.audit||[]).concat([{at,by:name,role,ev:'sign',info:meaning+' · code '+code+' · fingerprint before signing '+fp,dev}]).slice(-300);await Store.put('office',o);
+ closeSheet();OD=null;render(true);toast('✍ Signed – code '+code)}
+
+/* ---------- revisions ---------- */
+async function dcRevNew(id){const d=Store.office[id];const f=ofFile(d);const nr=nextRev(dcRev(d));const c=clone(d);['id','hist','wfe','signs','audit','aiReview','supersededBy','by','at','updatedAt','updatedBy'].forEach(k=>delete c[k]);c.rev=nr;c.supersedes=id;
+ c.html=String(c.html||'').replace(/<h2>Signatures<\/h2><table class="cos-signs">[\s\S]*?<\/table>/,'');
+ const nid=await ofCreate('doc',{title:ofTitle(d).replace(/\s*–\s*rev\s+\w+$/i,''),folderId:f&&f.folderId,data:c,noOpen:true});const newId=typeof nid==='string'?nid:Object.values(Store.office).filter(x=>x.supersedes===id).sort((a,b)=>b.at-a.at)[0]?.id;
+ const o=clone(Store.office[id]);o.supersededBy=newId;o.audit=(o.audit||[]).concat([{at:Date.now(),by:me(),ev:'superseded',info:'Replaced by rev '+nr}]);await Store.put('office',o);
+ if(newId){await dcLog(newId,'revision','Rev '+nr+' started from rev '+dcRev(d));closeSheet();ofOpen(newId);toast('⧉ Rev '+nr+' started – rev '+dcRev(d)+' is kept as the record')}}
+
+/* ---------- AI review & translation ---------- */
+async function dcReview(id){await dcFlush(id);const d=Store.office[id];const txt=dcText(d.html).slice(0,24000);if(txt.length<40)return toast('Write some content first');const b=d.aiBrief||{};
+ sheet(`<h3>✦ Reviewing…</h3><p class="sub"><span class="spin"></span> Checking the document. This takes about a minute.</p>`);
+ try{const out=await aiText(`You are a senior HSEQ reviewer. Review this document critically and practically.${b.country?' It is for '+b.country+(b.region?' ('+b.region+')':'')+'.':''}${b.industry?' Industry: '+b.industry+'.':''}
+Report, in this order: 1) Overall verdict (Ready to issue / Needs changes / Not fit for purpose) with one sentence why. 2) Missing or weak content. 3) Legislation, standards and references that should be cited or checked for the country it applies to. 4) Hazards, controls or quality checks that are missing (if relevant). 5) Unclear, ambiguous or unenforceable wording, quoting the phrase. 6) Up to 8 specific improvements. Be concise. Return ONLY simple HTML (h3,p,ul,li,b). No markdown fences.
+DOCUMENT TITLE: ${ofTitle(d)}
+DOCUMENT TEXT:
+${txt}`,'complex');
+  const html=ofSan(out.replace(/^```(html)?|```$/gim,''));const o=clone(Store.office[id]);o.aiReview={at:Date.now(),by:me(),html};o.audit=(o.audit||[]).concat([{at:Date.now(),by:me(),ev:'review',info:(dcText(html).match(/Ready to issue|Needs changes|Not fit for purpose/i)||[''])[0]}]).slice(-300);await Store.put('office',o);dcReviewShow(id)}catch(e){closeSheet();aiErr(e)}}
+function dcReviewShow(id){const d=Store.office[id];const r=d.aiReview;sheet(`<h3>✦ AI review</h3><div class="sub">${esc(fmtDT(r.at))} · requested by ${esc(r.by||'—')}. AI can be wrong – a competent person must check before the document is issued.</div><div class="card mt oded" style="max-height:55vh;overflow:auto">${r.html}</div><div class="sbtns"><button class="btn" data-act="closeSheet">Close</button><button class="btn" data-act="dcReview" data-id="${esc(id)}">↻ Re-run</button></div>`)}
+function dcTransSheet(id){sheet(`<h3>🌐 Translated copy</h3><div class="sub">Makes a new document in the language you choose. The original stays unchanged and is linked in the audit trail.</div><select class="in mt" id="dc_l">${LANGS.map(l=>`<option>${esc(l[1])}</option>`).join('')}</select><div class="sbtns"><button class="btn" data-act="closeSheet">Cancel</button><button class="btn pri" data-act="dcTransGo" data-id="${esc(id)}">🌐 Translate</button></div>`)}
+async function dcTransGo(id){const lang=$('#dc_l').value;const d=Store.office[id];const f=ofFile(d);sheet(`<h3>🌐 Translating…</h3><p class="sub"><span class="spin"></span> Into ${esc(lang)}.</p>`);
+ try{const src=String(d.html||'').replace(/<img[^>]*>/g,'[image]');const out=await aiText(`Translate this HTML document into ${lang}. Keep every HTML tag, table and structure exactly; translate only the visible text. Keep names, references, legislation titles and numbers accurate. Return ONLY the HTML.\n\n${src.slice(0,60000)}`,'complex');
+  const html=ofSan(out.replace(/^```(html)?|```$/gim,''));await ofCreate('doc',{title:ofTitle(d)+' ('+lang+')',folderId:f&&f.folderId,data:{html,letterhead:!!d.letterhead,translatedFrom:id,lang,rev:dcRev(d)}});await dcLog(id,'translate',lang)}catch(e){closeSheet();aiErr(e)}}
+
+/* ---------- audit trail ---------- */
+function dcEvents(d){const E=[];E.push({at:d.at,by:d.by,ev:'created',info:d.translatedFrom?'Translated copy':d.supersedes?'From an earlier revision':''});
+ (d.hist||[]).forEach(h=>E.push({at:h.at,by:h.by,ev:'edit',info:'Version saved'}));
+ ((d.wfe||{}).hist||[]).forEach(h=>E.push({at:h.at,by:h.by,role:h.role,ev:'wf',info:[h.act&&({submit:'⤴ Submitted',approve:'✅ Approved',return:'↩ Returned',reject:'✕ Rejected',escalate:'⬆ Escalated',override:'⚡ Overridden',archive:'🗄 Archived',review:'👁 Review started',reopen:'↺ Reopened',reassign:'👤 Reassigned'}[h.act]||h.act),h.to&&WFE_N[h.to]?'→ '+WFE_N[h.to][1]:'',h.comment?'“'+h.comment+'”':''].filter(Boolean).join(' '),gps:h.gps,dev:h.device}));
+ (d.audit||[]).forEach(a=>E.push(a));return E.filter(e=>e.at).sort((a,b)=>b.at-a.at)}
+function dcAudit(id){const d=Store.office[id];const E=dcEvents(d);sheet(`<h3>🧾 Audit trail</h3><div class="sub" data-notr>${esc(ofTitle(d))} · Rev ${esc(dcRev(d))} · ${E.length} event${E.length===1?'':'s'}</div>
+ <div class="list mt" style="max-height:58vh;overflow:auto">${E.map(e=>`<div class="item"><div class="grow"><div class="t">${e.ev==='wf'?'🔄 Workflow':esc(DC_EV[e.ev]||e.ev)} <span class="meta">${esc(fmtDT(e.at))}</span></div><div class="meta">${esc(e.by||'—')}${e.role?' · '+esc(e.role):''}${e.info?' · '+esc(e.info):''}${e.dev?' · '+esc(e.dev):''}${e.gps?' · 📍 '+esc(e.gps):''}</div></div></div>`).join('')}</div>
+ <div class="sbtns"><button class="btn" data-act="closeSheet">Close</button><button class="btn pri" data-act="dcAuditCsv" data-id="${esc(id)}">⬇ Download (CSV)</button></div>`)}
+function dcAuditCsv(id){const d=Store.office[id];const q=v=>'"'+String(v==null?'':v).replace(/"/g,'""')+'"';const rows=[['Date & time','Event','By','Role','Details','Device','Location']].concat(dcEvents(d).map(e=>[new Date(e.at).toLocaleString('en-GB'),e.ev==='wf'?'Workflow':(DC_EV[e.ev]||e.ev).replace(/^\S+\s/,''),e.by,e.role,e.info,e.dev,e.gps]));
+ const blob=new Blob(['﻿'+rows.map(r=>r.map(q).join(',')).join('\r\n')],{type:'text/csv'});outSheet(ofTitle(d).replace(/[\\/:*?"<>|]+/g,'-')+' – audit trail.csv',blob)}
+
+/* ---------- QR deep link ---------- */
+function dcDeep(){const m=(location.hash||'').match(/^#doc=([\w-]+)$/);if(!m)return;const id=m[1];try{history.replaceState(null,'',location.pathname+location.search)}catch(e){}
+ setTimeout(()=>{if(Store.office&&Store.office[id])ofOpen(id);else toast('That document isn’t on this account (or you don’t have access)')},1500)}
+dcDeep();addEventListener('hashchange',dcDeep);
+
+Object.assign(H,{
+ dcOpen:t=>dcSheet(t.dataset.id),
+ dcWf:t=>{const id=t.dataset.id;const d=Store.office[id];if(d.wfe)return wfeSheet('office',id);closeSheet();H.wfeAdd({dataset:{col:'office',id}})},
+ dcSign:t=>dcSignSheet(t.dataset.id),dcSignGo:t=>dcSignGo(t.dataset.id),
+ dcSigClr:()=>{const cv=$('#dc_cv');if(!cv)return;cv.getContext('2d').clearRect(0,0,cv.width,cv.height);cv.dataset.ink=''},
+ dcRevNew:t=>dcRevNew(t.dataset.id),dcGoRev:t=>ofOpen(t.dataset.id),
+ dcQR:async t=>{const d=Store.office[t.dataset.id];await dcLog(d.id,'qr');qrSheet(ofTitle(d)+' – rev '+dcRev(d),'doc='+d.id,'Scan with any phone camera to open this document in Construction-OS.')},
+ dcShare:async t=>{const id=t.dataset.id;await dcLog(id,'share','Opened share / export');closeSheet();ofExportSheet(id)},
+ dcReview:t=>{const d=Store.office[t.dataset.id];if(d.aiReview&&t.closest&&t.closest('.list'))return dcReviewShow(d.id);dcReview(t.dataset.id)},
+ dcTrans:t=>dcTransSheet(t.dataset.id),dcTransGo:t=>dcTransGo(t.dataset.id),
+ dcAudit:t=>dcAudit(t.dataset.id),dcAuditCsv:t=>dcAuditCsv(t.dataset.id),
+ dcTpl:async t=>{const d=Store.office[t.dataset.id];const f=ofFile(d);if(!f)return;const o=clone(f);o.status='Template';o.updatedAt=Date.now();await Store.put('files',o);await dcLog(d.id,'template');dcSheet(d.id);toast('⭐ Now a company template in C-OS HSEQ™')}
+});
+}catch(e){console.error('doc control',e)}})();
+</script>
+
 </body>
 </html>
