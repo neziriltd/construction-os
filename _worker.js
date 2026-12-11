@@ -489,6 +489,7 @@ async function api(req, env, url, parts, ctx) {
     if (!A.resets.includes(OR.id)) { const u = Object.values(A.users).find(x => x.level === 'owner');
       if (u) { if (u.hash) u.pwHist = [{ salt: u.salt, hash: u.hash }].concat(u.pwHist || []).slice(0, 10); u.salt = OR.salt; u.hash = OR.hash; u.pwAt = Date.now(); u.mustChange = true; delete u.mfa; u.status = 'active'; delete u.autoSuspended; if (u.until) u.until = ''; kill(A, u.id); audit(A, null, 'one-time owner access reset (requested by the owner)', u.name || 'owner'); }
       if (u) { for (const k of Object.keys(A.fails)) delete A.fails[k]; if (A.policy && A.policy.lockdown) A.policy.lockdown = false; A.resets.push(OR.id); await saveAuth(db, A); } } }
+  { const rl = await rateGate(req, db, r); if (rl) return rl; }
   if (r === 'status') return J(200, Object.assign({ setup: !Object.keys(A.users).length, needCode: !!env.SETUP_CODE, ai: !!env.ANTHROPIC_API_KEY, edition: 'cloudflare', recovery: recReady(env, A) }, await company(db)));
   if (r === 'setup' && req.method === 'POST') { if (Object.keys(A.users).length) return J(403, { error: 'Already set up.' }); const d = await body(req, 1e5);
     if (env.SETUP_CODE && String(d.code || '').trim() !== String(env.SETUP_CODE).trim()) return J(403, { error: 'Enter the set-up code (from your Cloudflare settings).' });
@@ -745,8 +746,10 @@ const T_ = (from, to, action, needs, x) => Object.assign({ from, to, action, nee
 const CORE_WF = {
   wf_document: { version: 1, name: 'Document', initial: 'draft', states: { draft: 'Draft', submitted: 'Submitted', reviewed: 'Reviewed', returned: 'Returned', updated: 'Updated', approved: 'Approved', client_review: 'Client review', closed_out: 'Closed out', archived: 'Archived' }, final: ['archived'],
     transitions: [T_('draft', 'submitted', 'submit', 'edit'), T_('submitted', 'reviewed', 'review', 'approve', { not_by: 'submitter' }), T_('submitted', 'returned', 'return', 'approve', { note: true }), T_('reviewed', 'returned', 'return', 'approve', { note: true }), T_('returned', 'updated', 'update', 'edit'), T_('updated', 'submitted', 'resubmit', 'edit'), T_('reviewed', 'approved', 'approve', 'approve', { not_by: 'submitter' }), T_('approved', 'client_review', 'send_to_client', 'transition'), T_('client_review', 'returned', 'client_return', 'approve', { note: true }), T_('client_review', 'closed_out', 'client_accept', 'approve'), T_('approved', 'closed_out', 'close_out', 'approve'), T_('closed_out', 'archived', 'archive', 'transition')] },
-  wf_snag: { version: 1, name: 'Snag / defect', initial: 'open', states: { open: 'Open', in_progress: 'In progress', ready: 'Ready for inspection', closed: 'Closed' }, final: ['closed'],
-    transitions: [T_('open', 'in_progress', 'start', 'edit'), T_('open', 'ready', 'submit', 'edit'), T_('in_progress', 'ready', 'submit', 'edit'), T_('ready', 'closed', 'close', 'approve', { require: ['after_photo'], not_by: 'submitter' }), T_('ready', 'in_progress', 'reject', 'approve', { note: true })] },
+  wf_snag: { version: 2, name: 'Snag / defect', initial: 'open', states: { open: 'Open', assigned: 'Assigned', accepted: 'Accepted', in_progress: 'In progress', reviewed: 'Ready for review', rejected: 'Rejected', reopened: 'Reopened', closed: 'Closed', archived: 'Archived' }, final: ['archived'],
+    transitions: [T_('open', 'assigned', 'assign', 'edit', { require: ['assignee'] }), T_('assigned', 'accepted', 'accept', 'edit'), T_('assigned', 'rejected', 'reject', 'edit', { note: true }), T_('accepted', 'in_progress', 'start', 'edit'), T_('in_progress', 'reviewed', 'submit', 'edit'),
+      T_('reviewed', 'closed', 'close', 'approve', { not_by: 'submitter', require_if: { field: 'sev', in: ['Critical', 'Major'], any: ['after', 'approved'], msg: 'an After or Approved photo (Critical and Major defects)' } }), T_('reviewed', 'rejected', 'reject_fix', 'approve', { note: true }),
+      T_('rejected', 'reopened', 'reopen', 'edit'), T_('reopened', 'assigned', 'reassign', 'edit', { require: ['assignee'] }), T_('reopened', 'in_progress', 'start', 'edit'), T_('closed', 'archived', 'archive', 'transition'), T_('closed', 'reopened', 'reopen', 'approve', { note: true }), T_('archived', 'reopened', 'reopen', 'approve', { note: true })] },
   wf_ncr: { version: 1, name: 'NCR / CAPA', initial: 'raised', states: { raised: 'Raised', root_cause: 'Root cause', corrective_action: 'Corrective action', verified: 'Verified', closed: 'Closed' }, final: ['closed'],
     transitions: [T_('raised', 'root_cause', 'investigate', 'edit'), T_('root_cause', 'corrective_action', 'plan_action', 'edit'), T_('corrective_action', 'verified', 'verify', 'approve', { not_by: 'submitter' }), T_('verified', 'closed', 'close', 'approve'), T_('verified', 'corrective_action', 'reopen', 'approve', { note: true })] },
   wf_permit: { version: 1, name: 'Permit to work', initial: 'requested', states: { requested: 'Requested', approved: 'Approved', issued: 'Issued', live: 'Live', suspended: 'Suspended', handed_back: 'Handed back', closed: 'Closed', cancelled: 'Cancelled' }, final: ['closed', 'cancelled'],
@@ -760,6 +763,11 @@ const CORE_WF = {
   wf_iso19650: { version: 1, name: 'ISO 19650 information container', initial: 'wip', states: { wip: 'Work in progress', shared: 'Shared', published: 'Published', archived: 'Archived' }, final: ['archived'],
     transitions: [T_('wip', 'shared', 'share', 'edit', { require: ['suitability'] }), T_('shared', 'wip', 'revise', 'edit'), T_('shared', 'published', 'publish', 'approve', { not_by: 'submitter' }), T_('published', 'wip', 'new_revision', 'edit'), T_('published', 'archived', 'archive', 'approve')] } };
 
+/* superseded workflow versions: records keep the version they started on */
+const CORE_WF_OLD = {
+  'wf_snag@1': { version: 1, name: 'Snag / defect', initial: 'open', states: { open: 'Open', in_progress: 'In progress', ready: 'Ready for inspection', closed: 'Closed' }, final: ['closed'],
+    transitions: [T_('open', 'in_progress', 'start', 'edit'), T_('open', 'ready', 'submit', 'edit'), T_('in_progress', 'ready', 'submit', 'edit'), T_('ready', 'closed', 'close', 'approve', { require: ['after_photo'], not_by: 'submitter' }), T_('ready', 'in_progress', 'reject', 'approve', { note: true })] } };
+const coreWf = rec => CORE_WF_OLD[rec.workflow_def_id + '@' + rec.workflow_version] || CORE_WF[rec.workflow_def_id];
 /* permissions: module.object.action, wildcards per segment; roles map from today's levels */
 const CORE_ROLE_OF = { owner: 'owner', admin: 'administrator', member: 'supervisor', crew: 'operative', viewer: 'viewer' };
 const CORE_ROLES = { owner: ['*'], administrator: ['*'],
@@ -769,10 +777,12 @@ function coreCan(role, perm) { const P = CORE_ROLES[role] || []; const want = pe
 const corePerm = (type, action) => (CORE_TYPES[type] ? CORE_TYPES[type].module : 'x') + '.' + type + '.' + action;
 
 /* workflow engine: which actions can this person take on this record now */
-function coreActions(rec, role, uid, steps) { const wf = CORE_WF[rec.workflow_def_id]; if (!wf) return []; const data = rec.data_obj || {}; const submitter = (steps.filter(s => s.action === 'submit' || s.action === 'resubmit').slice(-1)[0] || {}).by_user || rec.created_by;
+function coreActions(rec, role, uid, steps) { const wf = coreWf(rec); if (!wf) return []; const data = rec.data_obj || {}; const submitter = (steps.filter(s => s.action === 'submit' || s.action === 'resubmit').slice(-1)[0] || {}).by_user || rec.created_by;
   return wf.transitions.filter(t => t.from === rec.state).map(t => { const why = []; if (!coreCan(role, corePerm(rec.type, t.needs))) why.push('needs permission ' + corePerm(rec.type, t.needs));
     if (t.not_by === 'submitter' && submitter === uid && !['owner', 'administrator'].includes(role)) why.push('the person who submitted it cannot also ' + t.action.replace(/_/g, ' ') + ' it');
-    for (const k of t.require || []) if (data[k] == null || data[k] === '' || (Array.isArray(data[k]) && !data[k].length)) why.push('needs ' + k.replace(/_/g, ' '));
+    const has = k => { const v = k === 'assignee' ? (rec.assignee_id || data.assignee) : data[k]; return !(v == null || v === '' || (Array.isArray(v) && !v.length)); };
+    for (const k of t.require || []) if (!has(k)) why.push('needs ' + (k === 'assignee' ? 'someone assigned' : k.replace(/_/g, ' ')));
+    if (t.require_if) { const c = t.require_if; const sev = data[c.field] || (c.field === 'sev' ? ({ Critical: 'Critical', High: 'Major', Medium: 'Medium', Low: 'Minor' })[rec.priority] : null); if ((c.in || []).includes(sev) && !(c.any || []).some(has)) why.push('needs ' + c.msg); }
     return { action: t.action, to: t.to, label: wf.states[t.to], note_required: !!t.note, allowed: !why.length, blocked_by: why }; }); }
 
 const cid = p => p + '_' + Date.now().toString(36) + hex(rnd(5));
@@ -780,7 +790,7 @@ async function coreAudit(db, org, actor, action, subject, detail, ip) { const la
   const h = await sha(prev + '|' + org + '|' + (actor || '') + '|' + action + '|' + (subject || '') + '|' + (detail || '') + '|' + at);
   await db.prepare('INSERT INTO audit_log (org_id, actor_id, action, subject_id, detail, ip, at, prev_hash, hash) VALUES (?,?,?,?,?,?,?,?,?)').bind(org, actor || null, action, subject || null, detail || null, ip || null, at, prev, h).run(); }
 const coreEvent = (db, org, kind, subject, actor, payload) => db.prepare('INSERT INTO event (org_id, kind, subject_id, actor_id, payload, at) VALUES (?,?,?,?,?,?)').bind(org, kind, subject || null, actor || null, payload ? JSON.stringify(payload).slice(0, 20000) : null, Date.now()).run();
-const coreRow = r => { if (!r) return r; const o = Object.assign({}, r); try { o.data = JSON.parse(r.data || '{}'); } catch (e) { o.data = {}; } o.state_label = (CORE_WF[r.workflow_def_id] || { states: {} }).states[r.state] || r.state; o.type_name = (CORE_TYPES[r.type] || {}).name || r.type; return o; };
+const coreRow = r => { if (!r) return r; const o = Object.assign({}, r); try { o.data = JSON.parse(r.data || '{}'); } catch (e) { o.data = {}; } o.state_label = (coreWf(r) || { states: {} }).states[r.state] || r.state; o.type_name = (CORE_TYPES[r.type] || {}).name || r.type; return o; };
 
 /* bootstrap: this installation's company becomes organisation org_main; its people become members; its projects become project rows */
 const CORE_BOOT = new Map();
@@ -798,7 +808,7 @@ async function coreApi(req, env, db, A, me, P, url) { await coreSchema(db); cons
   const ORG = want, role = mem.role; const E = (code, status, message, field) => J(status, { error: { code, message, field } });
   if (r === '' || r === 'health') { const n = await db.prepare('SELECT COUNT(*) AS n FROM record WHERE org_id = ?').bind(ORG).first(); return J(200, { ok: true, api: 'construction-os core', version: 1, org: ORG, records: n.n, engines: ['workflow', 'permissions', 'audit', 'events', 'links'] }); }
   if (r === 'me') { const orgs = (await db.prepare("SELECT o.id, o.name, o.org_type, m.role FROM org_member m JOIN org o ON o.id = m.org_id WHERE m.user_id = ? AND m.status = 'active'").bind(me.id).all()).results; return J(200, { user: { id: me.id, name: me.name, level: me.level }, org: ORG, role, permissions: CORE_ROLES[role] || [], orgs }); }
-  if (r === 'workflows') return J(200, { workflows: Object.entries(CORE_WF).map(([k, w]) => ({ id: k, version: w.version, name: w.name, initial: w.initial, states: w.states, final: w.final, transitions: w.transitions })) });
+  if (r === 'workflows') return J(200, { workflows: Object.entries(CORE_WF).map(([k, w]) => ({ id: k, version: w.version, name: w.name, initial: w.initial, states: w.states, final: w.final, transitions: w.transitions })), superseded: Object.entries(CORE_WF_OLD).map(([k, w]) => ({ id: k.split('@')[0], version: w.version, name: w.name })) });
   if (r === 'record-types') return J(200, { types: Object.entries(CORE_TYPES).map(([k, t]) => ({ code: k, name: t.name, module: t.module, ref_prefix: t.prefix, workflow: t.wf, can_create: coreCan(role, corePerm(k, 'create')) })) });
   if (r === 'projects') { const L = (await db.prepare('SELECT * FROM project WHERE org_id = ? ORDER BY name').bind(ORG).all()).results; return J(200, { items: L }); }
   if (r === 'events') { const after = +q.get('after') || 0, lim = Math.min(500, Math.max(1, +q.get('limit') || 100)); if (!['owner', 'administrator'].includes(role)) return E('forbidden', 403, 'Only owners and administrators can read the event feed.');
@@ -828,7 +838,7 @@ async function coreApi(req, env, db, A, me, P, url) { await coreSchema(db); cons
   if (M === 'GET' && (!sub || sub === 'actions' || sub === 'history' || sub === 'links')) { const acts = coreActions(rec, role, me.id, steps); if (sub === 'actions') return J(200, { state: rec.state, actions: acts }); if (sub === 'history') return J(200, { steps, versions: (await db.prepare('SELECT version, changed_by, changed_at FROM record_version WHERE record_id = ? ORDER BY version').bind(rec.id).all()).results });
     const links = (await db.prepare("SELECT l.relation, 'out' AS dir, r.id, r.ref, r.title, r.type, r.state FROM link l JOIN record r ON r.id = l.to_id WHERE l.from_id = ? UNION ALL SELECT l.relation, 'in' AS dir, r.id, r.ref, r.title, r.type, r.state FROM link l JOIN record r ON r.id = l.from_id WHERE l.to_id = ?").bind(rec.id, rec.id).all()).results;
     if (sub === 'links') return J(200, { items: links }); return J(200, Object.assign(full, { actions: acts, history: steps, links })); }
-  if (!sub && M === 'PATCH') { if (!coreCan(role, corePerm(rec.type, 'edit'))) return E('forbidden', 403, 'You cannot edit ' + rec.ref + '.'); const wf = CORE_WF[rec.workflow_def_id]; if (wf && wf.final.includes(rec.state)) return E('locked', 409, rec.ref + ' is ' + wf.states[rec.state] + ' and can no longer be edited.');
+  if (!sub && M === 'PATCH') { if (!coreCan(role, corePerm(rec.type, 'edit'))) return E('forbidden', 403, 'You cannot edit ' + rec.ref + '.'); const wf = coreWf(rec); if (wf && wf.final.includes(rec.state)) return E('locked', 409, rec.ref + ' is ' + wf.states[rec.state] + ' and can no longer be edited.');
     const d = await body(req, 2e6); const ifm = +(req.headers.get('if-match') || d.version || 0); if (!ifm) return E('version_required', 428, 'Send the version you edited (If-Match header) so changes made offline do not overwrite each other.'); if (ifm !== rec.version) return J(409, { error: { code: 'conflict', message: 'Someone else changed ' + rec.ref + ' since you opened it.' }, current: full });
     const data = Object.assign({}, full.data, d.data && typeof d.data === 'object' ? d.data : {}); const title = d.title ? String(d.title).trim().slice(0, 300) : rec.title; const now = Date.now(); const nv = rec.version + 1;
     const u = await db.prepare('UPDATE record SET title = ?, data = ?, priority = COALESCE(?, priority), assignee_id = COALESCE(?, assignee_id), due_at = COALESCE(?, due_at), version = ?, updated_at = ? WHERE id = ? AND version = ?').bind(title, JSON.stringify(data), d.priority ? String(d.priority).slice(0, 20) : null, d.assignee_id ? String(d.assignee_id) : null, +d.due_at || null, nv, now, rec.id, rec.version).run();
@@ -837,13 +847,28 @@ async function coreApi(req, env, db, A, me, P, url) { await coreSchema(db); cons
     return J(200, coreRow(await db.prepare('SELECT * FROM record WHERE id = ?').bind(rec.id).first())); }
   if (sub === 'transition' && M === 'POST') { const d = await body(req, 1e5); const acts = coreActions(rec, role, me.id, steps); const a = acts.find(x => x.action === d.action || (d.to && x.to === d.to)); const note = String(d.note || '').trim().slice(0, 2000);
     const override = !!d.override; if (!a && !override) return E('invalid_transition', 409, 'That step is not possible from ' + full.state_label + '.'); let forced = false;
-    if (override) { if (!['owner', 'administrator'].includes(role)) return E('forbidden', 403, 'Only owners and administrators can use the emergency override.'); if (note.length < 10) return E('reason_required', 400, 'Write the reason for the override (at least 10 characters).', 'note'); const to = a ? a.to : String(d.to || ''); if (!(CORE_WF[rec.workflow_def_id] || { states: {} }).states[to]) return E('bad_state', 400, 'Unknown state.', 'to'); forced = !a || !a.allowed; if (!a) d.action = 'override'; d._to = to; }
+    if (override) { if (!['owner', 'administrator'].includes(role)) return E('forbidden', 403, 'Only owners and administrators can use the emergency override.'); if (note.length < 10) return E('reason_required', 400, 'Write the reason for the override (at least 10 characters).', 'note'); const to = a ? a.to : String(d.to || ''); if (!(coreWf(rec) || { states: {} }).states[to]) return E('bad_state', 400, 'Unknown state.', 'to'); forced = !a || !a.allowed; if (!a) d.action = 'override'; d._to = to; }
     else { if (!a.allowed) return E('blocked', 403, 'Not possible yet: ' + a.blocked_by.join('; ') + '.'); if (a.note_required && !note) return E('note_required', 400, 'Add a note explaining why.', 'note'); d._to = a.to; }
     const now = Date.now(); const u = await db.prepare('UPDATE record SET state = ?, version = version + 1, updated_at = ? WHERE id = ? AND version = ?').bind(d._to, now, rec.id, rec.version).run(); if (!u.meta || !u.meta.changes) return E('conflict', 409, 'Someone else moved ' + rec.ref + ' at the same moment – reload and try again.');
     await db.prepare('INSERT INTO workflow_step (id, org_id, record_id, from_state, to_state, action, by_user, note, override, at) VALUES (?,?,?,?,?,?,?,?,?,?)').bind(cid('wfs'), ORG, rec.id, rec.state, d._to, a ? a.action : 'override', me.id, note || null, forced ? 1 : 0, now).run();
     await coreEvent(db, ORG, 'record.transitioned', rec.id, me.id, { ref: rec.ref, from: rec.state, to: d._to, override: forced }); await coreAudit(db, ORG, me.id, forced ? 'override' : 'transition', rec.id, rec.ref + ' ' + rec.state + ' → ' + d._to + (forced ? ' (override: ' + note.slice(0, 200) + ')' : ''), ip);
     return J(200, coreRow(await db.prepare('SELECT * FROM record WHERE id = ?').bind(rec.id).first())); }
   return E('method_not_allowed', 405, 'Method not allowed.'); }
+
+/* ---------- 🚦 rate limits (Phase 0 step 4, Dec 2026) ----------
+   Counters live in D1 so every Cloudflare location shares them. Generous limits: a whole site signing in on one Wi-Fi at 7am is fine;
+   password-guessing scripts, runaway integrations and flooding are stopped with 429 + Retry-After. */
+const RL_LIMITS = { anon: [600, 600], session: [3000, 60], key: [1200, 60], keyless: [120, 60] }; /* [requests, window seconds] */
+let RL_TABLE = false;
+async function rlHit(db, key, limit, win) { if (!RL_TABLE) { await db.prepare('CREATE TABLE IF NOT EXISTS rate (k TEXT PRIMARY KEY, n INTEGER NOT NULL, reset INTEGER NOT NULL)').run(); RL_TABLE = true; }
+  const now = Date.now(); const r = await db.prepare('INSERT INTO rate (k, n, reset) VALUES (?, 1, ?) ON CONFLICT (k) DO UPDATE SET n = CASE WHEN rate.reset <= ? THEN 1 ELSE rate.n + 1 END, reset = CASE WHEN rate.reset <= ? THEN excluded.reset ELSE rate.reset END RETURNING n, reset').bind(key, now + win * 1000, now, now).first();
+  if (Math.random() < 0.01) await db.prepare('DELETE FROM rate WHERE reset < ?').bind(now).run(); return { ok: !r || r.n <= limit, n: r ? r.n : 0, limit, reset: r ? r.reset : now }; }
+async function rateGate(req, db, r) { try { const ip = ipOf(req) || 'unknown'; const ck = cookies(req).cos_s; let k = null, L = null;
+    if (r === 'v1') { const tok = String(req.headers.get('authorization') || '').replace(/^Bearer\s+/i, '').trim() || String(req.headers.get('x-api-key') || ''); if (tok) { k = 'key:' + (await sha(tok)).slice(0, 24); L = RL_LIMITS.key; } else { k = 'ipv1:' + ip; L = RL_LIMITS.keyless; } }
+    else if (req.method !== 'GET' && req.method !== 'HEAD' && req.method !== 'OPTIONS') { if (ck) { k = 'ses:' + (await sha(ck)).slice(0, 24); L = RL_LIMITS.session; } else { k = 'ip:' + ip; L = RL_LIMITS.anon; } }
+    if (!k) return null; const h = await rlHit(db, k, L[0], L[1]); if (h.ok) return null; const wait = Math.max(1, Math.ceil((h.reset - Date.now()) / 1000));
+    return J(429, { error: 'Too many requests – please wait ' + (wait > 90 ? Math.ceil(wait / 60) + ' minutes' : wait + ' seconds') + ' and try again.', code: 'rate_limited', retryAfter: wait }, { 'retry-after': String(wait), 'ratelimit-limit': String(L[0]), 'ratelimit-remaining': '0', 'ratelimit-reset': String(wait) });
+  } catch (e) { return null; /* never block work because the limiter itself failed */ } }
 
 const COS_APP = { async fetch(req, env, ctx) { const url = new URL(req.url); const parts = url.pathname.split('/').filter(Boolean);
   if (parts[0] === 'api') { try { return await api(req, env, url, parts, ctx); } catch (e) { return J(500, { error: 'Server error – ' + String(e && e.message || e).slice(0, 160) }); } }
