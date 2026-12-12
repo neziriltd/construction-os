@@ -10,6 +10,7 @@ What protects customers’ data today and what is planned.
 - ✅ Hash-chained audit log; per-document audit trail
 - ✅ Encryption in transit (HTTPS); Cloudflare encrypts data at rest in D1 and R2
 - ✅ Isolated database and storage per customer
-- 🔜 Single sign-on (Microsoft Entra ID, Google Workspace) and SCIM
+- ✅ Single sign-on with Microsoft Entra ID and Google Workspace (domain rules, optional self-join)
+- 🔜 SCIM user provisioning
 - 🔜 Field-level permissions; device management
 - 🔜 Data residency choice per customer; ISO 27001 and SOC 2 readiness; UK GDPR records of processing

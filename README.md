@@ -25,11 +25,14 @@ Buildings · infrastructure · roads · rail · airports · ports · utilities �
 | C-OS Planning™ | Programme, RACI | 🟡 Partial |
 | C-OS Procurement & Marketplace™ | Customer & supplier portal, supplier sign-up, shop | 🟡 Partial |
 | C-OS Facilities & Assets™ | Planned maintenance, NFC tags, locations | 🟡 Partial |
-| C-OS BIM™ / Digital Twin™ | Model viewing, CDE, blueprint, VR | 🟡 Partial |
+| C-OS BIM™ / Digital Twin™ | IFC model viewer, CDE, VR walkthroughs | 🟡 Partial |
+| C-OS CAD™ | 2D drafting in real millimetres – layers, snaps, typed lengths, dimensions, templates, AI sketch; DXF import/export for AutoCAD; scaled PDF with title block | ✅ Live |
+| Drawing reader | Reads title block, rooms, tags, levels and scale from PDF drawings; with AI also issues, quantities and RFIs | ✅ Live |
+| Sign in with Microsoft / Google | Single sign-on for the platform, set up by administrators in the app | ✅ Live (needs your app codes) |
 | C-OS CRM™ | Customers, website, adverts | 🟡 Partial |
 | C-OS AI™ | AI assistant, AI writer, AI review, AI translation, AI workflows | ✅ Live (needs `ANTHROPIC_API_KEY`) |
-| C-OS Knowledge™ | Legislation, standards, SDS, lessons learned – the source AI writes from | 🔜 Planned (parts live inside HSEQ) |
-| C-OS Document Intelligence™ | Auto-read, categorise, extract, link and route every upload | 🔜 Planned |
+| C-OS Knowledge™ | 203+ laws, schemes, safe methods, substances, company standards and lessons learned – AI writes from them with references | ✅ Live |
+| C-OS Document Intelligence™ | Every upload read, sorted into 20 types, references / dates / expiry / amounts / drawing numbers pulled out, one-tap reminders and actions | ✅ Live |
 
 Status is kept honest: ✅ live and tested, 🟡 working but not complete, 🔜 designed, not built. See [docs/15-roadmap.md](docs/15-roadmap.md).
 

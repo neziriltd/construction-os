@@ -1,14 +1,29 @@
 # C-OS Commercial™ – product specification
 
-Status and current features: see the matching file in `docs/`.
-
 ## Purpose
-## Users and permissions
+Money in and money out.
+
 ## Features
+- Cost and budget, invoices with card payment links
+- Earned value, take-offs, estimates, e-auctions
+- Invoices read by Document Intelligence
+
 ## Workflows
+- Invoice received → checked → approved → paid
+
+## Permissions
+Commercial manager approves; directors see all
+
 ## AI features
-## Data (tables and links)
+Invoice facts extraction; cost forecasting (planned)
+
+## Data
+cost, reg (invoices, variations)
+
 ## API
+/api/doc, Stripe
+
 ## Reports
-## Plans that include it
-## Acceptance tests
+Budget vs actual, cash position, overdue invoices
+
+Status and detail: see `docs/` and `README.md`.

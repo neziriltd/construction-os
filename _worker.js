@@ -541,6 +541,11 @@ async function oaMail(db, env, uid, p, d) { const to = (d.to || []).map(String).
     await oaJson(db, env, uid, p, 'https://gmail.googleapis.com/gmail/v1/users/me/messages/send', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ raw: b64(mime).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '') }) }); return { ok: true }; }
   throw Object.assign(new Error('E-mail sending works with Microsoft 365 and Google.'), { code: 400 }); }
 /* OAuth callback – the provider sends the person back here (identified by the one-time state, not the cookie) */
+/* ---------- 🔑 Sign in with Microsoft / Google (single sign-on) ---------- */
+const SSO_P = ['ms', 'google'];
+const ssoPol = A => Object.assign({ on: {}, domains: [], autoJoin: false, level: 'crew' }, (A.policy || {}).sso || {});
+async function ssoReady(db, env, A) { const a = await oaApps(db, env); const P = ssoPol(A); const o = {}; for (const p of SSO_P) o[p] = !!(P.on[p] && a[p].id && a[p].secret); return o; }
+const jwtClaims = t => { try { const b = String(t || '').split('.')[1].replace(/-/g, '+').replace(/_/g, '/'); return JSON.parse(decodeURIComponent(escape(atob(b + '==='.slice((b.length + 3) % 4))))); } catch (e) { return {}; } };
 async function oauthCallback(req, env, url, parts) { const db = env.DB; const p = parts[2]; const back = (q) => new Response(null, { status: 302, headers: { location: '/#connect=' + p + '&' + q, 'cache-control': 'no-store' } });
   if (!OAP[p]) return back('error=' + encodeURIComponent('Unknown provider'));
   if (url.searchParams.get('error')) return back('error=' + encodeURIComponent(url.searchParams.get('error_description') || url.searchParams.get('error')));
@@ -589,7 +594,7 @@ async function api(req, env, url, parts, ctx) {
       if (u) { for (const k of Object.keys(A.fails)) delete A.fails[k]; if (A.policy && A.policy.lockdown) A.policy.lockdown = false; A.resets.push(OR.id); await saveAuth(db, A); } } }
   { const rl = await rateGate(req, db, r); if (rl) return rl; }
   if (r === 'license') return await licensePublic(req, env, db, parts);
-  if (r === 'status') return J(200, Object.assign({ setup: !Object.keys(A.users).length, needCode: !!env.SETUP_CODE, ai: !!env.ANTHROPIC_API_KEY, edition: 'cloudflare', recovery: recReady(env, A) }, await company(db)));
+  if (r === 'status') return J(200, Object.assign({ sso: await ssoReady(db, env, A), setup: !Object.keys(A.users).length, needCode: !!env.SETUP_CODE, ai: !!env.ANTHROPIC_API_KEY, edition: 'cloudflare', recovery: recReady(env, A) }, await company(db)));
   if (r === 'setup' && req.method === 'POST') { if (Object.keys(A.users).length) return J(403, { error: 'Already set up.' }); const d = await body(req, 1e5);
     if (env.SETUP_CODE && String(d.code || '').trim() !== String(env.SETUP_CODE).trim()) return J(403, { error: 'Enter the set-up code (from your Cloudflare settings).' });
     const login = loginKey(d.login); if (!/^[^\s@/]+@[^\s@/]+\.[a-z]{2,}$/i.test(login)) return J(400, { error: 'Enter your email address.' }); if (!pwOK(A, d.password)) return J(400, { error: 'Password: at least 8 characters with letters and a number.' });
@@ -661,7 +666,32 @@ async function api(req, env, url, parts, ctx) {
     u.devices[did] = Object.assign(dv || { first: Date.now() }, { ok: true, pending: false, ua, name: devName(ua), ip, at: Date.now() }); secLog(A, 'login', u, req, devName(ua));
     for (const k of Object.keys(A.fails)) if (k === 'u:' + u.id || k.startsWith('u:' + u.id + '@')) delete A.fails[k]; u.lastLogin = Date.now(); if (!u.pwAt) u.pwAt = Date.now(); if (POL(A).pwDays && Date.now() - u.pwAt > POL(A).pwDays * 864e5) u.mustChange = true; const SD = POL(A).sessionDays || 30; const t = hex(rnd(32)); A.sessions[await tokHash(t)] = { uid: u.id, did, exp: Date.now() + SD * 864e5, at: Date.now(), seen: Date.now() }; await save(); return J(200, { me: pub(A, u) }, { 'set-cookie': [setCookie(t, SD * 86400)['set-cookie'], devCookie(did)] }); }
   if (r === 'logout') { const t = cookies(req).cos_s; if (t) { delete A.sessions[await tokHash(t)]; await save(); } return J(200, { ok: true }, setCookie('', 0)); }
-  if (parts[1] === 'oauth' && parts[3] === 'callback') return oauthCallback(req, env, url, parts);
+  if (r === 'sso' && SSO_P.includes(parts[2]) && parts[3] === 'start') { const p = parts[2]; const bk = m => new Response(null, { status: 302, headers: { location: '/#sso_error=' + encodeURIComponent(m), 'cache-control': 'no-store' } });
+    const ready = (await ssoReady(db, env, A))[p]; if (!ready) return bk('Sign in with ' + OAP[p].n + ' isn’t switched on for this company – ask your administrator.');
+    const a = (await oaApps(db, env))[p]; const st = hex(rnd(16)); await kvSet(db, 'oast:' + st, { p, sso: true, door: String(url.searchParams.get('door') || '').slice(0, 20), exp: Date.now() + 10 * 60000 });
+    const q = new URLSearchParams(Object.assign({ client_id: a.id, response_type: 'code', redirect_uri: oaRedirect(url, p), state: st, scope: 'openid email profile', prompt: 'select_account' }, p === 'ms' ? { response_mode: 'query' } : {}));
+    return new Response(null, { status: 302, headers: { location: oaU(env, OAP[p].authz(a)) + '?' + q.toString(), 'cache-control': 'no-store' } }); }
+  if (parts[1] === 'oauth' && parts[3] === 'callback') { const st0 = url.searchParams.get('state') || ''; const S0 = st0 ? await kvGet(db, 'oast:' + st0, null) : null;
+    if (S0 && S0.sso) { const p = parts[2]; const bk = m => new Response(null, { status: 302, headers: { location: '/#sso_error=' + encodeURIComponent(m), 'cache-control': 'no-store' } });
+      await db.prepare('DELETE FROM kv WHERE k = ?').bind('oast:' + st0).run(); if (S0.p !== p || S0.exp < Date.now()) return bk('That sign-in took too long – please try again.');
+      if (url.searchParams.get('error')) return bk(url.searchParams.get('error_description') || 'Sign-in was cancelled.');
+      try { const a = (await oaApps(db, env))[p]; const j = await oaExchange(env, p, a, { grant_type: 'authorization_code', code: url.searchParams.get('code') || '', redirect_uri: oaRedirect(url, p) });
+        const c = jwtClaims(j.id_token); let email = String(c.email || c.preferred_username || c.upn || '').trim().toLowerCase();
+        if (!email && j.access_token) { try { const ui = await fetch(oaU(env, p === 'ms' ? 'https://graph.microsoft.com/oidc/userinfo' : 'https://openidconnect.googleapis.com/v1/userinfo'), { headers: { authorization: 'Bearer ' + j.access_token } }); const uj = await ui.json(); email = String(uj.email || '').toLowerCase(); if (!c.name) c.name = uj.name; } catch (e) {} }
+        if (!/^[^\s@]+@[^\s@]+\.[a-z]{2,}$/i.test(email)) return bk(OAP[p].n + ' didn’t share an email address – sign in with your password instead.');
+        if (p === 'google' && c.email_verified === false) return bk('Your Google email address isn’t verified yet.');
+        const P = ssoPol(A); const dom = email.split('@')[1]; if (P.domains.length && !P.domains.includes(dom)) { secLog(A, 'fail', null, req, OAP[p].n + ' sign-in refused for ' + email + ' (domain not allowed)'); await save(); return bk('Sign-in with ' + dom + ' accounts isn’t allowed for this company.'); }
+        let u = Object.values(A.users).find(x => (x.ssoIds || {})[p] && c.sub && x.ssoIds[p] === String(c.sub)) || Object.values(A.users).find(x => loginKey(x.login) === email || String(x.email || '').toLowerCase() === email);
+        if (!u) { if (!(P.autoJoin && P.domains.includes(dom))) { secLog(A, 'fail', null, req, OAP[p].n + ' sign-in: no login for ' + email); await save(); return bk('There’s no login for ' + email + ' yet – ask your administrator to add you.'); }
+          { const se = await planSeatErr(env, db, A, 1); if (se) { const ej = await se.json().catch(() => ({})); return bk(ej.error || 'No logins left on your plan.'); } }
+          u = Object.assign({ id: 'u' + hex(rnd(6)), login: email, email, level: LEVELS[P.level] !== undefined && P.level !== 'owner' ? P.level : 'crew', status: 'active', mustChange: false, createdAt: Date.now(), viaSso: p }, cleanProfile({ name: c.name || email })); if (!u.name) u.name = email; await setPw(u, hex(rnd(24))); A.users[u.id] = u; audit(A, null, 'joined with ' + OAP[p].n + ' (' + dom + ')', u.name); }
+        if (u.status && u.status !== 'active') return bk('Your login is ' + u.status + ' – ask your administrator.');
+        { const db2 = doorBlock(S0.door, u); if (db2) { await save(); return bk(db2); } }
+        u.ssoIds = Object.assign({}, u.ssoIds || {}, c.sub ? { [p]: String(c.sub) } : {}); u.mustChange = false;
+        const res = await openSession(u, OAP[p].n); if (res.status !== 200) { const ej = await res.json().catch(() => ({})); return bk(ej.error || 'Sign-in blocked.'); }
+        const h = new Headers(res.headers); h.delete('content-type'); h.delete('content-length'); h.set('location', '/'); h.set('cache-control', 'no-store'); return new Response(null, { status: 302, headers: h });
+      } catch (e) { return bk('Sign-in didn’t work: ' + String(e.message || e).slice(0, 160)); } }
+    return oauthCallback(req, env, url, parts); }
   { const pr = await publicApi(req, env, ctx, url, parts, A); if (pr) return pr; }
   /* everything below needs a signed-in person */
   const tk = cookies(req).cos_s; const sh = tk && await tokHash(tk); const s = sh && A.sessions[sh]; const me = s && s.exp > Date.now() && A.users[s.uid];
@@ -759,6 +789,13 @@ async function api(req, env, url, parts, ctx) {
     if (req.method === 'DELETE') { await kvSet(db, 'catalog', null); return J(200, { catalog: await catalogGet(db) }); }
     return J(405, { error: 'Not allowed' }); }
   if (r === 'licenses') return await licenseApi(req, env, db, parts, me, url);
+  if (r === 'ssoset') { if (rank(me) < 4) return J(403, { error: 'Only owners and administrators can change sign-in settings.' });
+    if (req.method === 'GET') { const a = await oaApps(db, env); return J(200, { policy: ssoPol(A), ready: await ssoReady(db, env, A), apps: Object.fromEntries(SSO_P.map(p => [p, { name: OAP[p].n, set: !!(a[p].id && a[p].secret), redirect: oaRedirect(url, p) }])), users: Object.values(A.users).filter(u => u.ssoIds && Object.keys(u.ssoIds).length).length }); }
+    if (req.method === 'POST') { const d = await body(req, 1e4); const P = ssoPol(A); if (d.on && typeof d.on === 'object') for (const p of SSO_P) if (d.on[p] !== undefined) P.on[p] = !!d.on[p];
+      if (d.domains !== undefined) P.domains = (Array.isArray(d.domains) ? d.domains : String(d.domains).split(/[,\s]+/)).map(x => String(x).trim().toLowerCase().replace(/^@/, '')).filter(x => /^[a-z0-9.-]+\.[a-z]{2,}$/.test(x)).slice(0, 50);
+      if (d.autoJoin !== undefined) P.autoJoin = !!d.autoJoin; if (d.level !== undefined && LEVELS[d.level] !== undefined && d.level !== 'owner') P.level = d.level;
+      A.policy = Object.assign(POL(A), { sso: P }); audit(A, me, 'changed Microsoft / Google sign-in settings', ''); await save(); return J(200, { policy: P, ready: await ssoReady(db, env, A) }); }
+    return J(405, { error: 'Not allowed' }); }
   if (r === 'drive' && parts[2] === 'usage') { const s = await db.prepare('SELECT COUNT(*) AS n, COALESCE(SUM(size),0) AS bytes, COALESCE(SUM(CASE WHEN parts = -1 THEN size ELSE 0 END),0) AS r2 FROM blobmeta').first(); return J(200, { files: s.n || 0, bytes: s.bytes || 0, r2bytes: s.r2 || 0, backend: R2OK(env) ? 'r2' : 'database', unlimited: R2OK(env), limitBytes: R2OK(env) ? null : 5e8 }); }
   if (r === 'ai' && req.method === 'POST') { if (!env.ANTHROPIC_API_KEY) return J(404, { error: 'AI not configured' }); const b = await body(req, 25e6);
     const msgs = (b.messages || []).slice(-20).map(m => ({ role: m.role === 'assistant' ? 'assistant' : 'user', content: typeof m.content === 'string' ? m.content.slice(0, 120000) : m.content }));

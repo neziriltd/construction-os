@@ -19811,7 +19811,7 @@ const SHEQ_ACCR=[
  ['iso14001','ISO 14001 – Environmental','Certified environmental management system.','Environmental policy, aspects and impacts, legal register, objectives, waste management, emergency (spill) plans, monitoring, internal audit, management review.',/environment|waste|carbon|spill|ecolog|pollution|audit/i],
  ['iso9001','ISO 9001 – Quality','Certified quality management system.','Quality policy, processes, ITPs, inspection records, NCRs and corrective action, document control, supplier approval, internal audit, management review.',/quality|itp|inspection and test|non-conform|ncr|document register|supplier|audit/i],
  ['pas91','PAS 91 pre-qualification','The standard construction pre-qualification questionnaire used by many public and private clients.','Company information, financial standing, H&S, equality, environmental, quality, BIM, modern slavery and anti-bribery answers.',/policy|modern slavery|bribery|equality|environment|quality|data protection/i]
-];
+];window.SHEQ_REGS=SHEQ_REGS;window.SHEQ_ACCR=SHEQ_ACCR;
 /* industries: [name, regex over title + kind + sector] */
 const SHEQ_IND=[
  ['Building & construction',/./],['Groundworks & civils',/ground ?work|excavat|drain|civil|earthwork|kerb|pil(e|ing)|tarmac|road|utilit|street works/i],['Electrical',/electric|pat test|fire alarm|cctv|data|cabl|solar|pv|ev charg|lighting/i],
@@ -20392,6 +20392,487 @@ try{if(typeof SEC_ADD!=='undefined'){SEC_ADD.push(['mxstudio','🎨','Customise 
 window.mxSheet=mxSheet;window.mxEff=eff;
 setTimeout(()=>{mxApply();try{renderSide()}catch(e){}},300);
 }catch(e){console.error('menu studio',e)}})();
+</script>
+
+<script>
+/* ===================== 🔑 SIGN IN WITH MICROSOFT / GOOGLE – administrator set-up (Dec 2026)
+   Owners and administrators register Construction-OS with Microsoft and/or Google once, paste the two codes here,
+   choose which email domains may sign in and whether new people from those domains can join by themselves. */
+(function(){try{
+const isAdm=()=>myRole()==='Admin'||(typeof ADMIN!=='undefined'&&ADMIN);
+const call=async(p,o)=>{const r=await fetch('/api/'+p,Object.assign({credentials:'same-origin',headers:{'content-type':'application/json'}},o||{}));const j=await r.json().catch(()=>({}));if(!r.ok)throw new Error(j.error||'Something went wrong');return j};
+const GUIDE={ms:['Microsoft 365 / Entra ID','https://entra.microsoft.com/#view/Microsoft_AAD_RegisteredApps/ApplicationsListBlade',['Open <b>Microsoft Entra admin centre → App registrations → New registration</b>.','Name: <b>Construction-OS</b>. Supported accounts: <b>this organisation only</b> (or any organisation if your people use several).','Redirect URI: platform <b>Web</b>, paste the address below.','Copy the <b>Application (client) ID</b> and <b>Directory (tenant) ID</b>.','<b>Certificates & secrets → New client secret</b> – copy the <b>Value</b> straight away.']],
+ google:['Google Workspace / Gmail','https://console.cloud.google.com/apis/credentials',['Open <b>Google Cloud Console → APIs & Services → Credentials</b>.','<b>Create credentials → OAuth client ID</b>, type <b>Web application</b>, name <b>Construction-OS</b>.','Authorised redirect URI: paste the address below.','Copy the <b>Client ID</b> and <b>Client secret</b>.','On the <b>OAuth consent screen</b>, choose <b>Internal</b> for Workspace or publish it for everyone.']]};
+async function ssoSheet(){if(typeof ocEd==='function'&&!ocEd()){sheet(`<h3>🔑 Sign in with Microsoft / Google</h3><div class="sub">This works on your live Construction-OS site, where people sign in. Open it there under Administrator Centre.</div><div class="sbtns"><button class="btn pri" data-act="closeSheet">OK</button></div>`);return}
+ sheet(`<h3>🔑 Sign in with Microsoft / Google</h3><p class="sub"><span class="spin"></span> Loading…</p>`);let d;try{d=await call('ssoset')}catch(e){sheet(`<h3>🔑 Sign in with Microsoft / Google</h3><div class="note">${esc(e.message)}</div><div class="sbtns"><button class="btn" data-act="closeSheet">Close</button></div>`);return}
+ const P=d.policy;S.sso=d;
+ sheet(`<h3>🔑 Sign in with Microsoft / Google</h3><div class="sub">People tap one button and sign in with their work account – no extra password. Their Microsoft or Google security (including two-step sign-in) protects the login.</div>
+ ${['ms','google'].map(p=>{const a=d.apps[p];const g=GUIDE[p];return `<div class="card mt"><div class="row" style="align-items:center;gap:8px;flex-wrap:wrap"><b class="grow">${p==='ms'?'🟦':'🟥'} ${esc(g[0])}</b>${a.set?'<span class="chip ok">✓ Codes added</span>':'<span class="chip no">Codes needed</span>'}<label class="row small" style="gap:6px"><input type="checkbox" id="sso_on_${p}" ${P.on[p]?'checked':''} ${a.set?'':'disabled'} style="width:20px;height:20px"> Switched on</label></div>
+  <details class="mt" ${a.set?'':'open'}><summary style="cursor:pointer;font-weight:700">${a.set?'Change the codes':'Set it up (about 5 minutes)'}</summary><ol class="small" style="margin:8px 0 8px 18px">${g[2].map(x=>`<li>${x}</li>`).join('')}</ol><a class="btn sm" href="${g[1]}" target="_blank" rel="noopener">Open ${p==='ms'?'Microsoft Entra':'Google Cloud'} ↗</a>
+  <label class="lb">Redirect address to paste</label><div class="row" style="gap:6px"><input class="in grow" readonly value="${esc(a.redirect)}" data-notr><button class="btn sm" data-act="ssoCopy" data-v="${esc(a.redirect)}">📋 Copy</button></div>
+  <label class="lb">${p==='ms'?'Application (client) ID':'Client ID'}</label><input class="in" id="sso_id_${p}" autocomplete="off" data-notr>
+  <label class="lb">Client secret ${a.set?'(leave empty to keep the current one)':''}</label><input class="in" id="sso_sec_${p}" type="password" autocomplete="new-password" data-notr>
+  ${p==='ms'?'<label class="lb">Directory (tenant) ID – optional, keeps sign-in to your own organisation</label><input class="in" id="sso_ten_ms" autocomplete="off" data-notr>':''}
+  <button class="btn pri mt" data-act="ssoApp" data-p="${p}">💾 Save codes</button></details></div>`}).join('')}
+ <div class="card mt"><b>Who can sign in this way</b><label class="lb">Allowed email domains (comma separated – empty = any domain, but only people who already have a login)</label><input class="in" id="sso_dom" value="${esc((P.domains||[]).join(', '))}" placeholder="e.g. yourcompany.co.uk, yourcompany.com">
+  <label class="mxrow mt" style="cursor:pointer;display:flex;gap:8px;align-items:center"><input type="checkbox" id="sso_auto" ${P.autoJoin?'checked':''} style="width:20px;height:20px"> <span class="grow"><b>Let new people from these domains join by themselves</b><br><small>They get a login the first time they sign in. Uses one of your plan’s logins each.</small></span></label>
+  <label class="lb">New people start as</label><select class="in" id="sso_lvl">${[['crew','Operative (crew)'],['viewer','View only'],['editor','Editor'],['manager','Manager']].map(([k,n])=>`<option value="${k}" ${P.level===k?'selected':''}>${n}</option>`).join('')}</select>
+  <div class="small mt">${d.users} ${d.users===1?'person has':'people have'} signed in with Microsoft or Google so far. Existing logins are matched by email address.</div></div>
+ <div class="sbtns"><button class="btn" data-act="closeSheet">Close</button><button class="btn pri" data-act="ssoSave">💾 Save</button></div>`)}
+Object.assign(H,{
+ ssoOpen:()=>{try{closeSide()}catch(e){}ssoSheet()},
+ ssoCopy:t=>{try{navigator.clipboard.writeText(t.dataset.v);toast('Copied')}catch(e){toast('Select it and copy')}},
+ ssoApp:async t=>{const p=t.dataset.p;const id=($('#sso_id_'+p)||{}).value||'';const sec=($('#sso_sec_'+p)||{}).value||'';const ten=($('#sso_ten_'+p)||{}).value||'';if(!id.trim())return toast('Paste the client ID');if(!sec.trim()&&!S.sso.apps[p].set)return toast('Paste the client secret');
+  try{await call('oauth/'+p+'/app',{method:'POST',body:JSON.stringify({id,secret:sec,tenant:ten})});toast('✓ Codes saved – now tick “Switched on”');ssoSheet()}catch(e){toast(e.message)}},
+ ssoSave:async()=>{const on={};['ms','google'].forEach(p=>{const c=$('#sso_on_'+p);if(c)on[p]=c.checked});
+  try{const j=await call('ssoset',{method:'POST',body:JSON.stringify({on,domains:$('#sso_dom').value,autoJoin:$('#sso_auto').checked,level:$('#sso_lvl').value})});closeSheet();toast(Object.values(j.ready).some(Boolean)?'✓ Saved – the sign-in page now shows '+['ms','google'].filter(p=>j.ready[p]).map(p=>p==='ms'?'Microsoft':'Google').join(' and '):'✓ Saved')}catch(e){toast(e.message)}}
+});
+SEC_ADD.push(['ssoset','🔑','Sign in with Microsoft / Google']);Object.assign(SEC_V,{ssoset:'User Management'});Object.assign(VIEW_MOD,{ssoset:'__admin'});Object.assign(APPS,{ssoset:['🔑','Sign in with Microsoft / Google']});
+{const _sg=sideGo;sideGo=function(v){if(v==='ssoset'){closeSide();return ssoSheet()}return _sg.apply(this,arguments)}}
+{const _m=sideMod;sideMod=function(v){if(v==='ssoset')return '__admin';return _m.apply(this,arguments)}}
+{const _a=vAdminc;vAdminc=function(){return _a.apply(this,arguments).replace('<button class="btn" data-act="ocGo" data-t="v:users">','<button class="btn" data-act="ssoOpen">🔑 Microsoft / Google sign-in</button><button class="btn" data-act="ocGo" data-t="v:users">')}}
+window.ssoSheet=ssoSheet;
+}catch(e){console.error('sso',e)}})();
+</script>
+
+<script>
+/* ===================== 🔎 DRAWING READER (Dec 2026)
+   Reads the drawing that's open: title block (number, title, revision, scale, status, date, discipline), levels,
+   rooms, door / window tags and grid lines from the PDF's own text – no AI needed, works offline.
+   With AI it also looks at the page picture: what the drawing shows, quantities, issues and RFIs to raise.
+   Results are saved on the drawing and can become actions, RFIs or the drawing's revision in one tap. */
+(function(){try{
+const DISC={A:'Architectural',S:'Structural',C:'Civil',M:'Mechanical',E:'Electrical',P:'Public health / plumbing',L:'Landscape',G:'Geotechnical',H:'Highways',W:'Water / drainage',F:'Fire',Q:'Quantity surveying',T:'Temporary works',X:'Other',D:'Drainage',B:'Building services',Y:'Specialist',K:'Client'};
+const ROOMS=['KITCHEN','BEDROOM','BATHROOM','EN-?SUITE','WC','TOILET','LIVING','LOUNGE','DINING','HALL','HALLWAY','LANDING','STORE','STORAGE','CUPBOARD','UTILITY','OFFICE','MEETING','RECEPTION','CORRIDOR','LOBBY','STAIR(?:S|CASE)?','LIFT','PLANT ROOM','RISER','CLASSROOM','WARD','CAFE','CANTEEN','CHANGING','SHOWER','GARAGE','CAR PARK','BIN STORE','CYCLE STORE','SWITCH ROOM','COMMS','LAB(?:ORATORY)?','STUDIO','GYM','HALL','RETAIL','UNIT','FLAT','APARTMENT'];
+const LEVELS=/\b(BASEMENT(?: LEVEL)?|LOWER GROUND(?: FLOOR)?|GROUND FLOOR|FIRST FLOOR|SECOND FLOOR|THIRD FLOOR|FOURTH FLOOR|FIFTH FLOOR|ROOF(?: PLAN| LEVEL)?|MEZZANINE|LEVEL\s?-?\d{1,2}|L\d{2}|B\d)\b/gi;
+async function dvText(){try{if(DV.pdf){const pg=await DV.pdf.getPage(DV.page);const tc=await pg.getTextContent();const items=tc.items.map(i=>({s:String(i.str||''),x:i.transform?i.transform[4]:0,y:i.transform?i.transform[5]:0})).filter(i=>i.s.trim());return items}}catch(e){}return []}
+function parseDrawing(items){const lines=items.map(i=>i.s.trim());const all=lines.join('\n');const up=all.toUpperCase();const out={source:'text'};
+ const near=(re)=>{for(let i=0;i<lines.length;i++){if(re.test(lines[i])){const rest=lines[i].replace(re,'').replace(/^[\s:.\-–]+/,'').trim();if(rest)return rest;for(let j=i+1;j<Math.min(i+4,lines.length);j++)if(lines[j].trim()&&!/^(drawing|dwg|drg|rev|scale|date|status|title|project|client|drawn|checked|approved)/i.test(lines[j]))return lines[j].trim()}}return ''};
+ const iso=all.match(/\b[A-Z0-9]{2,8}-[A-Z0-9]{2,6}-[A-Z0-9]{2,4}-[A-Z0-9]{2,4}-[A-Z]{2}-[A-Z]{1,2}-\d{3,6}\b/);
+ out.number=iso?iso[0]:(near(/^(drawing|dwg|drg)\.?\s*(no|number|nr|ref)\.?/i)||(all.match(/\b[A-Z]{1,4}[-_ ]?\d{2,4}[-_ ]\d{2,5}\b/)||[''])[0]);
+ if(iso){const p=iso[0].split('-');out.discipline=DISC[p[5][0]]||'';out.type=({DR:'Drawing',M3:'3D model',SP:'Specification',SC:'Schedule',CA:'Calculation',RP:'Report',SK:'Sketch'})[p[4]]||p[4];out.level=p[3];}
+ out.revision=near(/^rev(ision)?\.?$/i)||((up.match(/\bREV(?:ISION)?\.?\s*[:\-]?\s*([A-Z]?\d{1,3}|[A-Z])\b/)||[])[1]||'')||((all.match(/\b([PCTA]\d{2})\b/)||[])[1]||'');
+ out.scale=((all.match(/\b1\s*:\s*\d{1,5}(?:\s*@\s*A[0-4])?/i)||[''])[0]).replace(/\s+/g,'');
+ out.status=[((up.match(/\b(S[0-7]|A[1-7]|B[1-7]|CR)\b(?=[^\n]{0,40}(SUITABLE|STATUS|FOR|INFORMATION|COORDINATION|REVIEW|STAGE))/)||[])[1]||''),(up.match(/\b(PRELIMINARY|FOR CONSTRUCTION|CONSTRUCTION ISSUE|FOR TENDER|TENDER|FOR APPROVAL|FOR INFORMATION|AS BUILT|AS-BUILT|PLANNING|DRAFT|FOR COMMENT)\b/)||[''])[0]].filter(Boolean).join(' – ');
+ out.date=(all.match(/\b\d{1,2}[\/.]\d{1,2}[\/.]\d{2,4}\b|\b\d{1,2}\s(?:Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)[a-z]*\s\d{4}\b/i)||[''])[0];
+ out.title=near(/^(drawing\s+)?title\.?:?$/i)||near(/^drawing title/i);out.project=near(/^project( name| title)?\.?:?$/i);out.client=near(/^client\.?:?$/i);
+ out.drawnBy=near(/^drawn( by)?\.?:?$/i);out.checkedBy=near(/^checked( by)?\.?:?$/i);
+ const lv=new Set();(up.match(LEVELS)||[]).forEach(x=>lv.add(x.replace(/\s+/g,' ')));out.levels=[...lv].slice(0,20);
+ const rc={};const RR=new RegExp('^(?:'+ROOMS.join('|')+')(?:\\s?\\d{0,3})?$','i');lines.forEach(l=>{const t=l.toUpperCase().replace(/\s+/g,' ');if(RR.test(t)){const k=t.replace(/\s?\d+$/,'');rc[k]=(rc[k]||0)+1}});out.rooms=Object.entries(rc).map(([n,c])=>({name:n.length<=3?n:n.charAt(0)+n.slice(1).toLowerCase(),count:c}));
+ const tag=re=>new Set(lines.filter(l=>re.test(l.trim())).map(l=>l.trim().toUpperCase())).size;out.counts={doors:tag(/^D\d{1,4}[A-Z]?$/i),windows:tag(/^W\d{1,4}[A-Z]?$/i),gridLines:tag(/^([A-Z]|\d{1,2})$/)};
+ out.areas=(all.match(/\b\d{1,5}(?:\.\d{1,2})?\s?(?:m²|m2|sq\.? ?m)\b/gi)||[]).slice(0,40);
+ out.notes=lines.filter(l=>/^(\d+\.\s|NOTE|ALL DIMENSIONS|DO NOT SCALE|CONTRACTOR TO)/i.test(l)).slice(0,15);
+ out.chars=all.length;return out}
+async function dvImage(max){const cv=$('#dv_cv');if(!cv||!cv.width)return null;const k=Math.min(1,(max||1600)/Math.max(cv.width,cv.height));const c=document.createElement('canvas');c.width=Math.round(cv.width*k);c.height=Math.round(cv.height*k);const g=c.getContext('2d');g.fillStyle='#fff';g.fillRect(0,0,c.width,c.height);g.drawImage(cv,0,0,c.width,c.height);return c.toDataURL('image/jpeg',.82)}
+async function dvRead(useAI){const d=DV.doc;if(!d)return;sheet(`<h3>🔎 Reading the drawing…</h3><p class="sub"><span class="spin"></span> ${useAI?'Reading the title block and looking at the drawing with AI – about a minute.':'Reading the title block and labels.'}</p>`);
+ const items=await dvText();const r=parseDrawing(items);r.page=DV.page;r.at=Date.now();r.by=me()||'';
+ if(useAI){try{const img=await dvImage(1600);const known=JSON.stringify({number:r.number,revision:r.revision,scale:r.scale,title:r.title,levels:r.levels,rooms:r.rooms});
+  const j=await aiJSON(`You are an experienced construction site manager and design coordinator. Look at this construction drawing (page ${DV.page} of “${d.name}”).${items.length?' Text found on the drawing: '+items.map(i=>i.s).join(' | ').slice(0,6000):''}\nAlready read from the text: ${known}\nReturn JSON: {"summary":"what this drawing shows in 2 sentences","drawing_type":"plan|section|elevation|detail|site plan|schematic|schedule|other","number":"","title":"","revision":"","scale":"","status":"","discipline":"","levels":[""],"rooms":[{"name":"","area_m2":null,"count":1}],"quantities":[{"item":"","qty":0,"unit":""}],"issues":[{"type":"missing information|clash|buildability|health & safety|inconsistency|other","description":"","severity":"High|Medium|Low"}],"rfis":[{"question":"","why":""}],"safety":[""],"next_steps":[""]}. Only state what you can see; use null or empty lists where unsure. Quantities are estimates for checking, not for ordering.`,'complex',img?[img]:undefined);
+  if(j&&typeof j==='object'){r.ai=j;r.source='text + AI';['number','title','revision','scale','status','discipline'].forEach(k=>{if(!r[k]&&j[k])r[k]=String(j[k])});if((!r.rooms||!r.rooms.length)&&Array.isArray(j.rooms))r.rooms=j.rooms.filter(x=>x&&x.name).map(x=>({name:String(x.name),count:+x.count||1,area:x.area_m2}));if((!r.levels||!r.levels.length)&&Array.isArray(j.levels))r.levels=j.levels.filter(Boolean).map(String)}}
+ catch(e){r.aiError=e&&e.code==='unavailable_ai'?'AI isn’t switched on here – showing what was read from the drawing text.':e&&e.code==='no_images'?'AI here can’t look at pictures – showing what was read from the text.':'AI couldn’t read this one – showing what was read from the text.'}}
+ const n=clone(Store.drawings[d.id]||d);n.read=Object.assign({},n.read||{},{[DV.page]:r});await Store.put('drawings',n);DV.doc=Object.assign(DV.doc,{read:n.read});dvReadShow(r)}
+function dvReadShow(r){const d=DV.doc;const ai=r.ai||{};const row=(k,v)=>v?`<tr><th style="width:38%">${k}</th><td data-notr>${esc(String(v))}</td></tr>`:'';
+ const noText=!r.chars;const iss=Array.isArray(ai.issues)?ai.issues.filter(x=>x&&x.description):[];const rf=Array.isArray(ai.rfis)?ai.rfis.filter(x=>x&&x.question):[];const q=Array.isArray(ai.quantities)?ai.quantities.filter(x=>x&&x.item):[];
+ S.dvr={r,iss,rf};
+ sheet(`<h3>🔎 ${esc(d.name)} – page ${r.page}</h3><div class="sub">Read ${fmtDT(r.at)} · ${esc(r.source)}${r.aiError?' · <b>'+esc(r.aiError)+'</b>':''}${noText&&!r.ai?' · This page has no text layer (a scan or picture) – use “Read with AI” to read it.':''}</div>
+ ${ai.summary?`<div class="note mt">${esc(ai.summary)}</div>`:''}
+ <h4 style="margin:14px 0 4px">Title block</h4><table class="tbl">${row('Drawing number',r.number)}${row('Title',r.title)}${row('Revision',r.revision)}${row('Scale',r.scale)}${row('Status / suitability',r.status)}${row('Date',r.date)}${row('Discipline',r.discipline)}${row('Type',ai.drawing_type||r.type)}${row('Project',r.project)}${row('Client',r.client)}${row('Drawn / checked',[r.drawnBy,r.checkedBy].filter(Boolean).join(' / '))}</table>
+ ${(r.number||r.revision)?`<button class="btn sm mt" data-act="dvrApply">✓ Use this number & revision for the drawing</button>`:''}${dvrScaleOf(r)?`<button class="btn sm mt" data-act="dvrScale">📐 Set measuring scale to ${esc(dvrScaleOf(r).label)}</button>`:''}
+ ${r.levels&&r.levels.length?`<h4 style="margin:14px 0 4px">Levels</h4><div class="small">${r.levels.map(esc).join(' · ')}</div>`:''}
+ ${r.rooms&&r.rooms.length?`<h4 style="margin:14px 0 4px">Rooms & spaces</h4><table class="tbl"><tr><th>Room</th><th>Count</th><th>Area</th></tr>${r.rooms.map(x=>`<tr><td>${esc(x.name)}</td><td>${x.count||1}</td><td>${x.area?esc(String(x.area))+' m²':''}</td></tr>`).join('')}</table>`:''}
+ ${(r.counts&&(r.counts.doors||r.counts.windows))?`<h4 style="margin:14px 0 4px">Tags found</h4><div class="small">🚪 ${r.counts.doors} door tags · 🪟 ${r.counts.windows} window tags${r.counts.gridLines?' · ⌗ '+r.counts.gridLines+' grid labels':''}</div>`:''}
+ ${q.length?`<h4 style="margin:14px 0 4px">Quantities (AI estimate – check before ordering)</h4><table class="tbl"><tr><th>Item</th><th>Qty</th><th>Unit</th></tr>${q.map(x=>`<tr><td>${esc(x.item)}</td><td>${esc(String(x.qty??''))}</td><td>${esc(x.unit||'')}</td></tr>`).join('')}</table>`:''}
+ ${iss.length?`<h4 style="margin:14px 0 4px">Issues spotted</h4>${iss.map((x,i)=>`<div class="mxrow" style="align-items:flex-start"><span>${x.severity==='High'?'🔴':x.severity==='Medium'?'🟠':'🟡'}</span><div class="grow"><b>${esc(x.type||'Issue')}</b><div class="small">${esc(x.description)}</div></div><button class="btn sm" data-act="dvrAct" data-i="${i}">＋ Action</button></div>`).join('')}`:''}
+ ${rf.length?`<h4 style="margin:14px 0 4px">Questions for the designer (RFIs)</h4>${rf.map((x,i)=>`<div class="mxrow" style="align-items:flex-start"><span>❓</span><div class="grow"><b>${esc(x.question)}</b>${x.why?`<div class="small">${esc(x.why)}</div>`:''}</div><button class="btn sm" data-act="dvrRfi" data-i="${i}">＋ RFI</button></div>`).join('')}`:''}
+ ${Array.isArray(ai.safety)&&ai.safety.length?`<h4 style="margin:14px 0 4px">Health & safety to think about</h4><ul class="small">${ai.safety.map(x=>`<li>${esc(x)}</li>`).join('')}</ul>`:''}
+ ${r.notes&&r.notes.length?`<details class="mt"><summary style="cursor:pointer;font-weight:700">Drawing notes (${r.notes.length})</summary><ul class="small">${r.notes.map(x=>`<li data-notr>${esc(x)}</li>`).join('')}</ul></details>`:''}
+ <div class="small mt" style="color:var(--mute)">Reading is a helper, not a check by a competent person – always confirm against the issued drawing.</div>
+ <div class="sbtns"><button class="btn" data-act="closeSheet">Close</button>${r.ai?'':'<button class="btn pri" data-act="dvrAI">✦ Read with AI</button>'}${r.ai?'<button class="btn" data-act="dvrAI">↻ Read again</button>':''}</div>`)}
+const PAPER={A0:1189,A1:841,A2:594,A3:420,A4:297};
+function dvrScaleOf(r){if(!DV.pdf||!DV.W||!r||!r.scale)return null;const m=/1:(\d{1,5})(?:@(A[0-4]))?/i.exec(String(r.scale).replace(/\s+/g,''));if(!m)return null;const N=+m[1];if(!N)return null;
+ const pageLongMm=Math.max(DV.W,DV.H)*25.4/72;const paper=m[2]?PAPER[m[2].toUpperCase()]:null;const f=paper?paper/pageLongMm:1;
+ return {m:N*0.0254/72*f,label:'1:'+N+(m[2]?' @ '+m[2].toUpperCase():'')+(paper&&Math.abs(f-1)>.03?' (page printed at '+Math.round(1/f*100)+'%)':'')}}
+async function dvrNewRfi(q,why){const d=DV.doc;const n=Object.values(Store.reg).filter(x=>x.type==='rfi').length+1;const id=uid();
+ await Store.put('reg',{id,type:'rfi',ref:'RFI-'+String(n).padStart(3,'0'),status:'Open',projectId:d.projectId||activeP(),createdAt:Date.now(),updatedAt:Date.now(),by:me(),v:{title:q.slice(0,140),desc:(why?why+'\n\n':'')+'Raised from drawing '+d.name+(d.rev?' rev '+d.rev:'')+' (page '+DV.page+').',raised:new Date().toISOString().slice(0,10)},drawingId:d.id});return id}
+Object.assign(H,{
+ dvrOpen:()=>{const d=DV.doc;if(!d)return;const r=(d.read||{})[DV.page];if(r)dvReadShow(r);else dvRead(false)},
+ dvrAI:()=>dvRead(true),
+ dvrScale:()=>{const s=dvrScaleOf(S.dvr&&S.dvr.r);if(!s)return;setScale(s.m,s.label,true);closeSheet()},
+ dvrApply:async()=>{const r=S.dvr&&S.dvr.r;const d=DV.doc;if(!r||!d)return;const n=clone(Store.drawings[d.id]);if(r.revision)n.rev=r.revision;if(r.number&&!String(n.name).includes(r.number))n.name=r.number+(r.title?' – '+r.title:'');n.meta=Object.assign({},n.meta||{},{number:r.number,title:r.title,scale:r.scale,status:r.status,discipline:r.discipline,date:r.date});await Store.put('drawings',n);DV.doc=Object.assign(DV.doc,n);try{dvTop()}catch(e){}toast('✓ Drawing updated');dvReadShow(r)},
+ dvrAct:async t=>{const x=S.dvr.iss[+t.dataset.i];const d=DV.doc;await Store.put('actions',{id:uid(),title:(x.type?x.type.charAt(0).toUpperCase()+x.type.slice(1)+' – ':'')+String(x.description).slice(0,120),description:x.description+'\n\nSpotted on drawing '+d.name+(d.rev?' rev '+d.rev:'')+' (page '+DV.page+').',priority:x.severity==='High'?'High':x.severity==='Low'?'Low':'Medium',status:'open',assignee:'',due:'',projectId:d.projectId||activeP(),drawingId:d.id,createdAt:Date.now()});t.textContent='✓ Added';t.disabled=true;toast('✅ Action raised')},
+ dvrRfi:async t=>{const x=S.dvr.rf[+t.dataset.i];await dvrNewRfi(x.question,x.why);t.textContent='✓ RFI raised';t.disabled=true;toast('❓ RFI raised in the RFI register')}
+});
+{const _v=vDrawing;vDrawing=function(){return _v.apply(this,arguments).replace('<button class="btn sm pri" data-act="dvSave">','<button class="btn sm" data-act="dvrOpen" title="Read the title block, rooms, issues and RFIs">🔎 Read</button><button class="btn sm pri" data-act="dvSave">')}}
+window.parseDrawing=parseDrawing;window.dvRead=dvRead;window.dvReadShow=dvReadShow;
+}catch(e){console.error('drawing reader',e)}})();
+</script>
+
+<script>
+/* ===================== 📐 C-OS CAD – 2D DRAFTING (Dec 2026)
+   Draw site plans, setting-out, logistics, temporary works and simple layouts in real millimetres:
+   line, polyline, rectangle, circle, arc, text, dimension, measure, move, copy, erase; layers; grid & object snap,
+   ortho; type exact lengths (5000) or offsets (@3000,1500); undo/redo; import DXF; export DXF (opens in AutoCAD),
+   SVG, PNG and PDF at a chosen scale with a title block; AI can sketch a layout from a description.
+   Drawings are C-OS Drive files – shared, versioned and searchable like everything else. */
+(function(){try{
+OF_KIND.cad={n:'CAD drawing',ext:'dxf',ic:'📐',col:'#0ea5e9',mime:'image/vnd.dxf'};
+const LAYERS=()=>[{n:'0',c:'#e2e8f0',on:true},{n:'Walls',c:'#f8fafc',on:true},{n:'Setting out',c:'#22d3ee',on:true},{n:'Services',c:'#f97316',on:true},{n:'Drainage',c:'#4ade80',on:true},{n:'Temporary works',c:'#facc15',on:true},{n:'Logistics',c:'#fb7185',on:true},{n:'Dimensions',c:'#a78bfa',on:true},{n:'Text',c:'#f472b6',on:true}];
+const C={id:null,tool:'line',pts:[],cur:null,raw:null,snapP:null,sel:new Set(),grid:true,osnap:true,ortho:false,undo:[],redo:[],v:{cx:0,cy:0,z:0.05},ptrs:new Map(),pinch:null,pan:null,mv:null,box:null,layer:'0',msg:'',t:null,raf:0};
+const TOOLS=[['select','↖','Select'],['line','╱','Line'],['pline','〰','Polyline'],['rect','▭','Rectangle'],['circle','◯','Circle'],['arc','◠','Arc'],['text','T','Text'],['dim','↔','Dimension'],['measure','📏','Measure'],['move','✥','Move'],['copy','⧉','Copy'],['erase','⌫','Erase'],['pan','✋','Pan']];
+const HINT={select:'Tap a line to select it · drag a box to select several · drag a selected item to move it',line:'Tap the start, then each end point · type a length (e.g. 5000) and Enter · Esc to stop',pline:'Tap points · tap the first point to close · double-tap or Enter to finish',rect:'Tap one corner, then the opposite corner · or type width,height (e.g. 6000,3000)',circle:'Tap the centre, then a point on the edge · or type the radius',arc:'Tap the start, a point on the arc, then the end',text:'Tap where the text goes',dim:'Tap the two points to dimension, then where the line goes',measure:'Tap two points to measure the distance',move:'Select first · then tap a base point and where it goes',copy:'Select first · then tap a base point and where the copy goes',erase:'Tap anything to delete it',pan:'Drag to move around · pinch or scroll to zoom'};
+const doc=()=>Store.office[C.id];const cad=()=>((doc()||{}).cad)||{ents:[],layers:LAYERS(),grid:1000};
+const D=x=>Math.round(x*100)/100;const fmt=mm=>Math.abs(mm)>=10000?(mm/1000).toFixed(2)+' m':Math.round(mm)+' mm';
+let W={ents:[],layers:LAYERS(),grid:1000};
+function load(){const c=clone(cad());c.ents=c.ents||[];c.layers=c.layers&&c.layers.length?c.layers:LAYERS();c.grid=c.grid||1000;W=c;if(!W.layers.some(l=>l.n===C.layer))C.layer=W.layers[0].n}
+function save(){clearTimeout(C.t);C.t=setTimeout(()=>{if(C.id&&Store.office[C.id])ofSave(C.id,{cad:clone(W)},true).then(()=>{const s=$('#cad_st');if(s)s.textContent='✓ Saved'})},1200);const s=$('#cad_st');if(s)s.textContent='Saving…'}
+function push(){C.undo.push(JSON.stringify(W.ents));if(C.undo.length>80)C.undo.shift();C.redo=[]}
+function commit(){save();draw()}
+/* ---------- geometry ---------- */
+const lay=n=>W.layers.find(l=>l.n===n)||W.layers[0];
+function segs(e){if(e.t==='l'||e.t==='d')return [[e.a[0],e.a[1],e.a[2],e.a[3]]];if(e.t==='p'){const s=[];for(let i=2;i<e.p.length;i+=2)s.push([e.p[i-2],e.p[i-1],e.p[i],e.p[i+1]]);if(e.cl&&e.p.length>4)s.push([e.p[e.p.length-2],e.p[e.p.length-1],e.p[0],e.p[1]]);return s}return []}
+function dSeg(x,y,s){const [a,b,c,d]=s;const dx=c-a,dy=d-b;const L=dx*dx+dy*dy;let t=L?((x-a)*dx+(y-b)*dy)/L:0;t=Math.max(0,Math.min(1,t));return Math.hypot(x-(a+t*dx),y-(b+t*dy))}
+function arcIn(e,ang){let a1=e.a1,a2=e.a2;if(a2<a1)a2+=360;let a=ang;while(a<a1)a+=360;return a<=a2}
+function hitD(e,x,y){if(e.t==='c')return Math.abs(Math.hypot(x-e.c[0],y-e.c[1])-e.r);if(e.t==='a'){const ang=Math.atan2(y-e.c[1],x-e.c[0])*180/Math.PI;return arcIn(e,(ang+360)%360)?Math.abs(Math.hypot(x-e.c[0],y-e.c[1])-e.r):1e12}
+ if(e.t==='t'){const w=(e.s||'').length*e.h*.6;return (x>=e.p[0]&&x<=e.p[0]+w&&y>=e.p[1]&&y<=e.p[1]+e.h)?0:1e12}return Math.min(...segs(e).map(s=>dSeg(x,y,s)),1e12)}
+function hit(x,y){const tol=8/C.v.z;let best=null,bd=tol;W.ents.forEach((e,i)=>{if(!lay(e.ly).on)return;const d=hitD(e,x,y);if(d<bd){bd=d;best=i}});return best}
+function snapPts(e){const o=[];if(e.t==='l'||e.t==='d'){o.push([e.a[0],e.a[1],'end'],[e.a[2],e.a[3],'end'],[(e.a[0]+e.a[2])/2,(e.a[1]+e.a[3])/2,'mid'])}
+ else if(e.t==='p'){for(let i=0;i<e.p.length;i+=2)o.push([e.p[i],e.p[i+1],'end']);segs(e).forEach(s=>o.push([(s[0]+s[2])/2,(s[1]+s[3])/2,'mid']))}
+ else if(e.t==='c'){o.push([e.c[0],e.c[1],'cen']);[0,90,180,270].forEach(a=>o.push([e.c[0]+e.r*Math.cos(a*Math.PI/180),e.c[1]+e.r*Math.sin(a*Math.PI/180),'qua']))}
+ else if(e.t==='a'){o.push([e.c[0],e.c[1],'cen'],[e.c[0]+e.r*Math.cos(e.a1*Math.PI/180),e.c[1]+e.r*Math.sin(e.a1*Math.PI/180),'end'],[e.c[0]+e.r*Math.cos(e.a2*Math.PI/180),e.c[1]+e.r*Math.sin(e.a2*Math.PI/180),'end'])}
+ else if(e.t==='t')o.push([e.p[0],e.p[1],'ins']);return o}
+function snap(x,y){C.snapP=null;let px=x,py=y;
+ if(C.osnap){const tol=12/C.v.z;let bd=tol;W.ents.forEach(e=>{if(!lay(e.ly).on)return;snapPts(e).forEach(([sx,sy,k])=>{const d=Math.hypot(sx-x,sy-y);if(d<bd){bd=d;C.snapP=[sx,sy,k];px=sx;py=sy}})});C.pts.length&&(()=>{const [lx,ly]=C.pts[C.pts.length-1];if(C.pts.length>=3&&C.tool==='pline'){const [fx,fy]=C.pts[0];if(Math.hypot(fx-x,fy-y)<tol){C.snapP=[fx,fy,'end'];px=fx;py=fy}}})()}
+ if(!C.snapP&&C.grid){const g=gridStep();px=Math.round(x/g)*g;py=Math.round(y/g)*g}
+ if(C.ortho&&C.pts.length&&!C.snapP){const [lx,ly]=C.pts[C.pts.length-1];if(Math.abs(px-lx)>Math.abs(py-ly))py=ly;else px=lx}
+ return [px,py]}
+function gridStep(){let g=W.grid||1000;while(g*C.v.z<14)g*=5;while(g*C.v.z>140&&g>10)g/=5;return g}
+function circ3(a,b,c){const [x1,y1]=a,[x2,y2]=b,[x3,y3]=c;const d=2*(x1*(y2-y3)+x2*(y3-y1)+x3*(y1-y2));if(Math.abs(d)<1e-9)return null;const ux=((x1*x1+y1*y1)*(y2-y3)+(x2*x2+y2*y2)*(y3-y1)+(x3*x3+y3*y3)*(y1-y2))/d;const uy=((x1*x1+y1*y1)*(x3-x2)+(x2*x2+y2*y2)*(x1-x3)+(x3*x3+y3*y3)*(x2-x1))/d;return [ux,uy,Math.hypot(x1-ux,y1-uy)]}
+function bounds(E){let x1=1e18,y1=1e18,x2=-1e18,y2=-1e18;const add=(x,y)=>{x1=Math.min(x1,x);y1=Math.min(y1,y);x2=Math.max(x2,x);y2=Math.max(y2,y)};
+ (E||W.ents).forEach(e=>{if(e.t==='c'||e.t==='a'){add(e.c[0]-e.r,e.c[1]-e.r);add(e.c[0]+e.r,e.c[1]+e.r)}else if(e.t==='t'){add(e.p[0],e.p[1]);add(e.p[0]+(e.s||'').length*e.h*.6,e.p[1]+e.h)}else segs(e).forEach(s=>{add(s[0],s[1]);add(s[2],s[3])});if(e.t==='d'){const o=dimGeo(e);add(o.p1[0],o.p1[1]);add(o.p2[0],o.p2[1])}});return x1>x2?null:[x1,y1,x2,y2]}
+function dimGeo(e){const [x1,y1,x2,y2]=e.a;const L=Math.hypot(x2-x1,y2-y1)||1;const nx=-(y2-y1)/L,ny=(x2-x1)/L;const o=e.o||0;return {p1:[x1+nx*o,y1+ny*o],p2:[x2+nx*o,y2+ny*o],L,nx,ny}}
+function xf(e,dx,dy){const n=clone(e);if(n.a)n.a=[n.a[0]+dx,n.a[1]+dy,n.a[2]+dx,n.a[3]+dy];if(n.p)n.p=n.t==='t'?[n.p[0]+dx,n.p[1]+dy]:n.p.map((v,i)=>v+(i%2?dy:dx));if(n.c)n.c=[n.c[0]+dx,n.c[1]+dy];return n}
+/* ---------- screen ---------- */
+const cv=()=>$('#cad_cv');
+function S2W(sx,sy){const c=cv();return [C.v.cx+(sx-c.clientWidth/2)/C.v.z,C.v.cy-(sy-c.clientHeight/2)/C.v.z]}
+function W2S(x,y){const c=cv();return [c.clientWidth/2+(x-C.v.cx)*C.v.z,c.clientHeight/2-(y-C.v.cy)*C.v.z]}
+function fit(){const c=cv();if(!c)return;const b=bounds();if(!b){C.v={cx:10000,cy:7000,z:Math.min(c.clientWidth/30000,c.clientHeight/20000)};return}const w=Math.max(b[2]-b[0],1000),h=Math.max(b[3]-b[1],1000);C.v={cx:(b[0]+b[2])/2,cy:(b[1]+b[3])/2,z:Math.min(c.clientWidth/(w*1.15),c.clientHeight/(h*1.15))}}
+function draw(){if(C.raf)return;C.raf=requestAnimationFrame(()=>{C.raf=0;paint()})}
+function paint(){const c=cv();if(!c)return;const dpr=devicePixelRatio||1;const w=c.clientWidth,h=c.clientHeight;if(c.width!==Math.round(w*dpr)||c.height!==Math.round(h*dpr)){c.width=Math.round(w*dpr);c.height=Math.round(h*dpr)}
+ const g=c.getContext('2d');g.setTransform(dpr,0,0,dpr,0,0);g.fillStyle='#0b1220';g.fillRect(0,0,w,h);
+ if(C.grid){const st=gridStep();const [x0,y1]=S2W(0,0),[x1,y0]=S2W(w,h);g.lineWidth=1;for(let x=Math.floor(x0/st)*st;x<=x1;x+=st){const [sx]=W2S(x,0);g.strokeStyle=Math.round(x/st)%5===0?'#1e293b':'#131c2e';g.beginPath();g.moveTo(Math.round(sx)+.5,0);g.lineTo(Math.round(sx)+.5,h);g.stroke()}for(let y=Math.floor(y0/st)*st;y<=y1;y+=st){const [,sy]=W2S(0,y);g.strokeStyle=Math.round(y/st)%5===0?'#1e293b':'#131c2e';g.beginPath();g.moveTo(0,Math.round(sy)+.5);g.lineTo(w,Math.round(sy)+.5);g.stroke()}
+  const [ox,oy]=W2S(0,0);g.strokeStyle='#ef4444';g.beginPath();g.moveTo(ox,oy);g.lineTo(ox+30,oy);g.stroke();g.strokeStyle='#22c55e';g.beginPath();g.moveTo(ox,oy);g.lineTo(ox,oy-30);g.stroke()}
+ W.ents.forEach((e,i)=>{const L=lay(e.ly);if(!L.on)return;ent(g,e,C.sel.has(i)?'#f59e0b':L.c,C.sel.has(i))});
+ /* preview */
+ const cur=C.cur;if(cur){g.setLineDash([6,4]);const pc='#fbbf24';const P=C.pts;
+  if(P.length&&['line','pline','measure','move','copy'].includes(C.tool)){const [a,b]=P[P.length-1];ent(g,{t:'l',a:[a,b,cur[0],cur[1]]},pc);const L=Math.hypot(cur[0]-a,cur[1]-b);const ang=(Math.atan2(cur[1]-b,cur[0]-a)*180/Math.PI+360)%360;C.msg=fmt(L)+' · '+ang.toFixed(1)+'°';
+   if((C.tool==='move'||C.tool==='copy')&&P.length===1){const dx=cur[0]-a,dy=cur[1]-b;[...C.sel].forEach(i=>ent(g,xf(W.ents[i],dx,dy),pc))}}
+  if(C.tool==='pline'&&P.length>1)ent(g,{t:'p',p:P.flat()},pc);
+  if(C.tool==='rect'&&P.length===1){const [a,b]=P[0];ent(g,{t:'p',p:[a,b,cur[0],b,cur[0],cur[1],a,cur[1]],cl:1},pc);C.msg=fmt(Math.abs(cur[0]-a))+' × '+fmt(Math.abs(cur[1]-b))}
+  if(C.tool==='circle'&&P.length===1){const r=Math.hypot(cur[0]-P[0][0],cur[1]-P[0][1]);ent(g,{t:'c',c:P[0],r},pc);C.msg='Radius '+fmt(r)}
+  if(C.tool==='arc'&&P.length===2){const k=circ3(P[0],P[1],cur);if(k)ent(g,arcOf(P[0],P[1],cur),pc)}
+  if(C.tool==='dim'&&P.length===1)ent(g,{t:'l',a:[P[0][0],P[0][1],cur[0],cur[1]]},pc);
+  if(C.tool==='dim'&&P.length===2){ent(g,dimFrom(P[0],P[1],cur),pc)}
+  g.setLineDash([]);const [sx,sy]=W2S(cur[0],cur[1]);g.strokeStyle='#e2e8f0';g.lineWidth=1;g.beginPath();g.moveTo(sx-9,sy);g.lineTo(sx+9,sy);g.moveTo(sx,sy-9);g.lineTo(sx,sy+9);g.stroke();
+  if(C.snapP){const [qx,qy]=W2S(C.snapP[0],C.snapP[1]);g.strokeStyle='#22d3ee';g.lineWidth=2;g.beginPath();if(C.snapP[2]==='mid'){g.moveTo(qx,qy-7);g.lineTo(qx+7,qy+6);g.lineTo(qx-7,qy+6);g.closePath()}else if(C.snapP[2]==='cen'){g.arc(qx,qy,7,0,7)}else g.rect(qx-6,qy-6,12,12);g.stroke()}}
+ if(C.box){const [a,b]=W2S(C.box[0],C.box[1]),[c2,d2]=W2S(C.box[2],C.box[3]);g.setLineDash([5,4]);g.strokeStyle='#38bdf8';g.fillStyle='rgba(56,189,248,.08)';g.fillRect(a,b,c2-a,d2-b);g.strokeRect(a,b,c2-a,d2-b);g.setLineDash([])}
+ const inf=$('#cad_info');if(inf)inf.textContent=(cur?'X '+Math.round(cur[0])+'  Y '+Math.round(cur[1])+(C.msg?'  ·  '+C.msg:''):'')+(C.sel.size?'  ·  '+C.sel.size+' selected':'')}
+function arcOf(a,b,c){const k=circ3(a,b,c);if(!k)return {t:'l',a:[a[0],a[1],c[0],c[1]]};const ang=p=>(Math.atan2(p[1]-k[1],p[0]-k[0])*180/Math.PI+360)%360;let s=ang(a),m=ang(b),e=ang(c);const ccw=(x,y,z)=>{let d1=(y-x+360)%360,d2=(z-x+360)%360;return d1<d2};return ccw(s,m,e)?{t:'a',c:[k[0],k[1]],r:k[2],a1:s,a2:e}:{t:'a',c:[k[0],k[1]],r:k[2],a1:e,a2:s}}
+function dimFrom(a,b,c){const L=Math.hypot(b[0]-a[0],b[1]-a[1])||1;const nx=-(b[1]-a[1])/L,ny=(b[0]-a[0])/L;const o=(c[0]-a[0])*nx+(c[1]-a[1])*ny;return {t:'d',a:[a[0],a[1],b[0],b[1]],o}}
+function ent(g,e,col,sel){g.strokeStyle=col;g.fillStyle=col;g.lineWidth=sel?2.4:(e.ly==='Walls'?2:1.4);
+ if(e.t==='l'||e.t==='p'){const s=segs(e);g.beginPath();s.forEach(([a,b,c,d],i)=>{const [x1,y1]=W2S(a,b),[x2,y2]=W2S(c,d);if(i===0||e.t==='l')g.moveTo(x1,y1);g.lineTo(x2,y2)});g.stroke()}
+ else if(e.t==='c'){const [x,y]=W2S(e.c[0],e.c[1]);g.beginPath();g.arc(x,y,e.r*C.v.z,0,Math.PI*2);g.stroke()}
+ else if(e.t==='a'){const [x,y]=W2S(e.c[0],e.c[1]);g.beginPath();g.arc(x,y,e.r*C.v.z,-e.a1*Math.PI/180,-e.a2*Math.PI/180,true);g.stroke()}
+ else if(e.t==='t'){const [x,y]=W2S(e.p[0],e.p[1]);const px=Math.max(3,e.h*C.v.z);g.font=`600 ${px}px Barlow,system-ui,sans-serif`;g.textBaseline='alphabetic';g.fillText(e.s||'',x,y)}
+ else if(e.t==='d'){const o=dimGeo(e);const [a1,b1]=W2S(e.a[0],e.a[1]),[a2,b2]=W2S(e.a[2],e.a[3]),[p1x,p1y]=W2S(o.p1[0],o.p1[1]),[p2x,p2y]=W2S(o.p2[0],o.p2[1]);g.lineWidth=1;g.beginPath();g.moveTo(a1,b1);g.lineTo(p1x,p1y);g.moveTo(a2,b2);g.lineTo(p2x,p2y);g.moveTo(p1x,p1y);g.lineTo(p2x,p2y);g.stroke();
+  [[p1x,p1y],[p2x,p2y]].forEach(([x,y])=>{g.beginPath();g.moveTo(x-4,y+4);g.lineTo(x+4,y-4);g.stroke()});const ang=Math.atan2(p2y-p1y,p2x-p1x);g.save();g.translate((p1x+p2x)/2,(p1y+p2y)/2);g.rotate(ang>Math.PI/2||ang<-Math.PI/2?ang+Math.PI:ang);g.font='600 12px Barlow,system-ui';g.textAlign='center';g.fillText(String(Math.round(o.L)),0,-4);g.restore()}}
+/* ---------- input ---------- */
+function setTool(t){C.tool=t;C.pts=[];C.msg='';if(!['select','move','copy','erase'].includes(t)&&t!=='pan')C.sel.clear();const h=$('#cad_hint');if(h)h.textContent=HINT[t]||'';$$('#cad_tools [data-t]').forEach(b=>b.classList.toggle('on',b.dataset.t===t));draw()}
+function addEnt(e){push();e.ly=e.ly||C.layer;W.ents.push(e);commit()}
+function click(p){const t=C.tool;const P=C.pts;
+ if(t==='line'){if(P.length){const [a,b]=P[P.length-1];if(Math.hypot(p[0]-a,p[1]-b)>0.5)addEnt({t:'l',a:[a,b,p[0],p[1]].map(D)})}P.length=0;P.push(p);return}
+ if(t==='pline'){if(P.length>=3&&Math.hypot(p[0]-P[0][0],p[1]-P[0][1])<1){addEnt({t:'p',p:P.flat().map(D),cl:1});C.pts=[];return}P.push(p);return}
+ if(t==='rect'){if(!P.length){P.push(p);return}const [a,b]=P[0];if(a!==p[0]&&b!==p[1])addEnt({t:'p',p:[a,b,p[0],b,p[0],p[1],a,p[1]].map(D),cl:1});C.pts=[];return}
+ if(t==='circle'){if(!P.length){P.push(p);return}const r=Math.hypot(p[0]-P[0][0],p[1]-P[0][1]);if(r>0)addEnt({t:'c',c:P[0].map(D),r:D(r)});C.pts=[];return}
+ if(t==='arc'){P.push(p);if(P.length===3){addEnt(arcOf(P[0],P[1],P[2]));C.pts=[]}return}
+ if(t==='text'){const s=prompt('Text');if(s){const h=+(prompt('Text height in mm',String(Math.round(gridStep()/2)))||300);addEnt({t:'t',p:p.map(D),s:String(s).slice(0,200),h:h>0?h:300,ly:W.layers.some(l=>l.n==='Text')?'Text':C.layer})}return}
+ if(t==='dim'){P.push(p);if(P.length===3){const e=dimFrom(P[0],P[1],P[2]);e.ly=W.layers.some(l=>l.n==='Dimensions')?'Dimensions':C.layer;addEnt(e);C.pts=[]}return}
+ if(t==='measure'){if(P.length){const [a,b]=P[0];toast('📏 '+fmt(Math.hypot(p[0]-a,p[1]-b))+' · ΔX '+Math.round(p[0]-a)+' · ΔY '+Math.round(p[1]-b));C.pts=[];return}P.push(p);return}
+ if(t==='erase'){const i=hit(p[0],p[1]);if(i!=null){push();W.ents.splice(i,1);C.sel.clear();commit()}return}
+ if(t==='move'||t==='copy'){if(!C.sel.size){toast('Select something first (↖ Select)');setTool('select');return}if(!P.length){P.push(p);return}const dx=p[0]-P[0][0],dy=p[1]-P[0][1];push();const add=[];[...C.sel].forEach(i=>{const n=xf(W.ents[i],dx,dy);if(t==='move')W.ents[i]=n;else add.push(n)});if(add.length){const s=W.ents.length;W.ents.push(...add);C.sel=new Set(add.map((_,k)=>s+k))}C.pts=[];commit();return}}
+function finish(){if(C.tool==='pline'&&C.pts.length>1)addEnt({t:'p',p:C.pts.flat().map(D)});C.pts=[];draw()}
+function typed(v){v=String(v||'').trim();if(!v)return;const t=C.tool;const P=C.pts;const nums=v.replace(/^@/,'').split(/[,;\s]+/).map(Number);
+ const tl={l:'line',line:'line',pl:'pline',pline:'pline',rec:'rect',rect:'rect',c:'circle',circle:'circle',a:'arc',arc:'arc',t:'text',text:'text',dim:'dim',di:'dim',me:'measure',m:'move',move:'move',co:'copy',copy:'copy',e:'erase',erase:'erase',p:'pan',pan:'pan',s:'select'}[v.toLowerCase()];if(tl){setTool(tl);return}
+ if(nums.some(isNaN))return toast('Type a length like 5000, a point like 2000,3000 or an offset like @1500,0');
+ const last=P.length?P[P.length-1]:null;
+ if(t==='circle'&&P.length===1&&nums.length===1){click([P[0][0]+nums[0],P[0][1]]);return}
+ if(t==='rect'&&P.length===1&&nums.length===2){click([P[0][0]+nums[0],P[0][1]+nums[1]]);return}
+ if(nums.length===1&&last){const cur=C.cur||[last[0]+1,last[1]];let ang=Math.atan2(cur[1]-last[1],cur[0]-last[0]);if(C.ortho){ang=Math.round(ang/(Math.PI/2))*(Math.PI/2)}click([D(last[0]+nums[0]*Math.cos(ang)),D(last[1]+nums[0]*Math.sin(ang))]);draw();return}
+ if(nums.length===2){const p=v.startsWith('@')&&last?[last[0]+nums[0],last[1]+nums[1]]:nums;click(p);draw();return}
+ toast('Tap the first point, then type a length')}
+function bind(){const c=cv();if(!c||c.dataset.b)return;c.dataset.b=1;
+ const pos=e=>{const r=c.getBoundingClientRect();return [e.clientX-r.left,e.clientY-r.top]};
+ c.addEventListener('pointerdown',e=>{c.setPointerCapture(e.pointerId);C.ptrs.set(e.pointerId,pos(e));if(C.ptrs.size===2){const [a,b]=[...C.ptrs.values()];C.pinch={d:Math.hypot(a[0]-b[0],a[1]-b[1]),z:C.v.z,m:S2W((a[0]+b[0])/2,(a[1]+b[1])/2)};C.pan=null;C.mv=null;return}
+  const [sx,sy]=pos(e);const w=S2W(sx,sy);if(e.button===1||e.button===2||C.tool==='pan'||e.altKey){C.pan={sx,sy,cx:C.v.cx,cy:C.v.cy};e.preventDefault();return}
+  if(C.tool==='select'){const i=hit(w[0],w[1]);if(i!=null){if(e.shiftKey||e.ctrlKey){C.sel.has(i)?C.sel.delete(i):C.sel.add(i)}else if(!C.sel.has(i)){C.sel=new Set([i])}C.mv={w0:snap(w[0],w[1]),moved:false,orig:null}}else{if(!e.shiftKey)C.sel.clear();C.box=[w[0],w[1],w[0],w[1]]}draw();return}
+  C.down={sx,sy}});
+ c.addEventListener('pointermove',e=>{if(C.ptrs.has(e.pointerId))C.ptrs.set(e.pointerId,pos(e));
+  if(C.pinch&&C.ptrs.size===2){const [a,b]=[...C.ptrs.values()];const d=Math.hypot(a[0]-b[0],a[1]-b[1]);C.v.z=Math.max(1e-4,Math.min(50,C.pinch.z*d/C.pinch.d));const m=S2W((a[0]+b[0])/2,(a[1]+b[1])/2);C.v.cx+=C.pinch.m[0]-m[0];C.v.cy+=C.pinch.m[1]-m[1];draw();return}
+  const [sx,sy]=pos(e);if(C.pan){C.v.cx=C.pan.cx-(sx-C.pan.sx)/C.v.z;C.v.cy=C.pan.cy+(sy-C.pan.sy)/C.v.z;draw();return}
+  const w=S2W(sx,sy);C.raw=w;C.cur=snap(w[0],w[1]);
+  if(C.mv){const dx=C.cur[0]-C.mv.w0[0],dy=C.cur[1]-C.mv.w0[1];if(!C.mv.orig&&(Math.abs(dx)>0||Math.abs(dy)>0)){C.mv.orig=JSON.stringify(W.ents)}if(C.mv.orig){const O=JSON.parse(C.mv.orig);[...C.sel].forEach(i=>W.ents[i]=xf(O[i],dx,dy));C.mv.moved=true;C.msg='Move '+fmt(Math.hypot(dx,dy))}}
+  if(C.box){C.box[2]=w[0];C.box[3]=w[1]}draw()});
+ const up=e=>{C.ptrs.delete(e.pointerId);if(C.pinch){if(C.ptrs.size<2)C.pinch=null;return}if(C.pan){C.pan=null;return}
+  if(C.mv){if(C.mv.moved){C.undo.push(C.mv.orig);C.redo=[];commit()}C.mv=null;return}
+  if(C.box){const [a,b,c2,d]=C.box;const x1=Math.min(a,c2),x2=Math.max(a,c2),y1=Math.min(b,d),y2=Math.max(b,d);if(Math.abs(c2-a)*C.v.z>4){W.ents.forEach((en,i)=>{if(!lay(en.ly).on)return;const bb=bounds([en]);if(bb&&bb[0]>=x1&&bb[2]<=x2&&bb[1]>=y1&&bb[3]<=y2)C.sel.add(i)})}C.box=null;draw();return}
+  if(C.down&&e.type==='pointerup'){const [sx,sy]=pos(e);if(Math.hypot(sx-C.down.sx,sy-C.down.sy)<12){const w=S2W(sx,sy);C.cur=snap(w[0],w[1]);click(C.cur);draw()}}C.down=null};
+ c.addEventListener('pointerup',up);c.addEventListener('pointercancel',up);
+ c.addEventListener('dblclick',e=>{e.preventDefault();finish()});c.addEventListener('contextmenu',e=>{e.preventDefault();if(C.pts.length)finish()});
+ c.addEventListener('wheel',e=>{e.preventDefault();const [sx,sy]=pos(e);const before=S2W(sx,sy);C.v.z=Math.max(1e-4,Math.min(50,C.v.z*Math.pow(1.0015,-e.deltaY)));const after=S2W(sx,sy);C.v.cx+=before[0]-after[0];C.v.cy+=before[1]-after[1];draw()},{passive:false});
+ const inp=$('#cad_in');if(inp)inp.addEventListener('keydown',e=>{if(e.key==='Enter'){typed(inp.value);inp.value='';e.preventDefault()}else if(e.key==='Escape'){inp.value='';C.pts=[];draw()}});
+ new ResizeObserver(()=>draw()).observe(c)}
+document.addEventListener('keydown',e=>{if(S.view!=='cad')return;const a=document.activeElement;const inInput=a&&(a.tagName==='INPUT'||a.tagName==='TEXTAREA'||a.tagName==='SELECT');
+ if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='z'&&!inInput){e.preventDefault();H.cadUndo();return}if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='y'&&!inInput){e.preventDefault();H.cadRedo();return}
+ if(inInput)return;if(e.key==='Escape'){if(C.pts.length)finish();else{C.sel.clear();draw()}return}if(e.key==='Delete'||e.key==='Backspace'){if(C.sel.size){e.preventDefault();H.cadDel()}return}if(e.key==='Enter'){finish();return}if(e.key==='F8'){e.preventDefault();H.cadTog({dataset:{k:'ortho'}});return}if(e.key==='F9'){e.preventDefault();H.cadTog({dataset:{k:'grid'}});return}
+ if(/^[0-9@.,-]$/.test(e.key)&&!e.ctrlKey&&!e.metaKey){const i=$('#cad_in');if(i){e.preventDefault();i.focus();i.value+=e.key}return}
+ const k={l:'line',p:'pline',r:'rect',c:'circle',a:'arc',t:'text',d:'dim',m:'move',e:'erase',s:'select',h:'pan'}[e.key.toLowerCase()];if(k&&!e.ctrlKey&&!e.metaKey)setTool(k)});
+/* ---------- the screen ---------- */
+(function(){const st=document.createElement('style');st.textContent=`
+.cad{display:flex;flex-direction:column;height:calc(100vh - var(--hdrH,64px) - 20px);min-height:480px;background:#0b1220;border-radius:14px;overflow:hidden;color:#e2e8f0}
+.cad-top{display:flex;align-items:center;gap:6px;padding:8px;background:#111827;flex-wrap:wrap}.cad-top b{font:800 16px Barlow,system-ui;flex:1;min-width:120px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.cad .cb{border:1px solid #334155;background:#1e293b;color:#e2e8f0;border-radius:10px;padding:7px 10px;font:700 13px Barlow,system-ui;cursor:pointer;white-space:nowrap}.cad .cb:hover{background:#273449}.cad .cb.on{background:#f59e0b;color:#1a1200;border-color:#f59e0b}
+#cad_tools{display:flex;gap:4px;padding:6px 8px;overflow-x:auto;background:#0f172a;border-top:1px solid #1e293b;border-bottom:1px solid #1e293b}#cad_tools .cb{display:flex;flex-direction:column;align-items:center;gap:1px;min-width:58px;padding:5px 6px}#cad_tools .cb span{font-size:17px;line-height:1}#cad_tools .cb small{font:700 10.5px Barlow,system-ui}
+#cad_tools .sep{width:1px;background:#334155;margin:2px 4px;flex:none}
+.cad-stage{position:relative;flex:1;min-height:0}#cad_cv{width:100%;height:100%;display:block;touch-action:none;cursor:crosshair}
+#cad_info{position:absolute;left:8px;bottom:8px;background:rgba(15,23,42,.85);padding:4px 9px;border-radius:8px;font:600 12.5px ui-monospace,monospace;pointer-events:none}
+.cad-cmd{display:flex;gap:6px;align-items:center;padding:7px 8px;background:#111827;flex-wrap:wrap}.cad-cmd input,.cad-cmd select{background:#0b1220;color:#e2e8f0;border:1px solid #334155;border-radius:10px;padding:8px 10px;font:600 14px Barlow,system-ui}.cad-cmd input{flex:1;min-width:180px}
+#cad_hint{font-size:12.5px;color:#94a3b8;width:100%}`;document.head.appendChild(st)})();
+function vCad(){if(!doc()){setTimeout(()=>go('cadlist'),0);return ''}if(C.loaded!==C.id){C.loaded=C.id;load();C.undo=[];C.redo=[];C.sel.clear();C.pts=[];C.v.z=0}
+ setTimeout(()=>{bind();if(!C.v.z||C.v.z===0)fit();draw();setTool(C.tool)},0);
+ return `<div class="cad"><div class="cad-top"><button class="cb" data-act="cadBack">‹</button><b data-notr>📐 ${esc(ofTitle(doc()).replace(/\.dxf$/i,''))}</b><span class="small" id="cad_st" style="color:#94a3b8">✓ Saved</span>
+ <button class="cb" data-act="cadUndo" title="Undo (Ctrl+Z)">↶</button><button class="cb" data-act="cadRedo" title="Redo (Ctrl+Y)">↷</button><button class="cb" data-act="cadFit">⤢ Fit</button><button class="cb" data-act="cadLayers">🗂 Layers</button><button class="cb" data-act="cadAI">✦ AI sketch</button><button class="cb" data-act="cadImp">⬆ Import DXF</button><button class="cb" data-act="cadExp" style="background:#f59e0b;color:#1a1200;border-color:#f59e0b">⬇ Export</button></div>
+ <div id="cad_tools">${TOOLS.map(([k,ic,n])=>`<button class="cb ${k===C.tool?'on':''}" data-act="cadTool" data-t="${k}" title="${esc(n)}"><span>${ic}</span><small>${esc(n)}</small></button>`).join('')}<div class="sep"></div>
+ ${[['grid','⌗','Grid snap'],['osnap','◎','Point snap'],['ortho','⊥','Straight']].map(([k,ic,n])=>`<button class="cb ${C[k]?'on':''}" data-act="cadTog" data-k="${k}" title="${n}"><span>${ic}</span><small>${n}</small></button>`).join('')}<button class="cb" data-act="cadDel" title="Delete selected"><span>🗑</span><small>Delete</small></button></div>
+ <div class="cad-stage"><canvas id="cad_cv" aria-label="Drawing area"></canvas><div id="cad_info"></div></div>
+ <div class="cad-cmd"><select id="cad_ly" title="Layer for new lines">${W.layers.map(l=>`<option ${l.n===C.layer?'selected':''}>${esc(l.n)}</option>`).join('')}</select><input id="cad_in" placeholder="Type a length (5000), a point (2000,3000) or an offset (@1500,0) and press Enter" autocomplete="off" inputmode="text"><button class="cb" data-act="cadSetLy">Move selected to layer</button><div id="cad_hint">${esc(HINT[C.tool]||'')}</div></div></div>`}
+function vCadList(){const L=Object.values(Store.office||{}).filter(d=>d.kind==='cad'&&(activeP()==='all'||!d.projectId||d.projectId===activeP())).sort((a,b)=>(b.updatedAt||0)-(a.updatedAt||0));
+ return `<div class="row" style="align-items:center;gap:8px;flex-wrap:wrap"><h1 class="grow">📐 C-OS CAD – 2D drafting</h1><button class="btn" data-act="cadImpNew">⬆ Open a DXF</button><button class="btn pri" data-act="cadNew">＋ New drawing</button></div>
+ <div class="sub">Draw site plans, setting-out, logistics and traffic plans, compounds, temporary works and simple layouts to real size in millimetres. Export to DXF to open in AutoCAD, or to a scaled PDF with a title block.</div>
+ <div class="list mt">${L.map(d=>`<div class="item" data-act="cadOpen" data-id="${esc(d.id)}"><span style="font-size:24px">📐</span><div class="grow" style="min-width:0"><div class="t" data-notr>${esc(ofTitle(d))}</div><div class="meta">${((d.cad||{}).ents||[]).length} items · ${fmtDT(d.updatedAt||d.at)}${d.projectId?' · '+esc(projName(d.projectId)):''}</div></div></div>`).join('')||'<div class="empty">No drawings yet – tap ＋ New drawing, or open a DXF from AutoCAD.</div>'}</div>
+ <h2 class="mt">Start from a template</h2><div class="row" style="gap:8px;flex-wrap:wrap">${CAD_TPL.map((t,i)=>`<button class="btn" data-act="cadTpl" data-i="${i}">${t[0]}</button>`).join('')}</div>`}
+const R=(x,y,w,h,ly)=>({t:'p',p:[x,y,x+w,y,x+w,y+h,x,y+h],cl:1,ly});const TX=(x,y,s,h,ly)=>({t:'t',p:[x,y],s,h:h||400,ly:ly||'Text'});
+const CAD_TPL=[['🏗 Site compound 40 × 25 m',()=>[R(0,0,40000,25000,'Logistics'),{t:'l',a:[15000,0,21000,0],ly:'Logistics'},TX(15500,800,'6 m GATES'),R(2000,19000,9600,3000,'Temporary works'),TX(2300,22300,'OFFICE CABIN'),R(13000,19000,9600,3000,'Temporary works'),TX(13300,22300,'WELFARE / CANTEEN'),R(24000,19000,6000,2400,'Temporary works'),TX(24200,21700,'DRYING ROOM'),R(32000,19000,6000,2400,'Temporary works'),TX(32200,21700,'TOILETS'),R(2000,2000,10000,6000,'Logistics'),TX(2300,8300,'MATERIALS LAYDOWN'),R(28000,2000,10000,6000,'Logistics'),TX(28300,8300,'PARKING'),{t:'c',c:[20000,12000],r:1500,ly:'Services'},TX(21800,12000,'FIRST AID / ASSEMBLY'),{t:'d',a:[0,0,40000,0],o:-2000,ly:'Dimensions'},{t:'d',a:[40000,0,40000,25000],o:-2000,ly:'Dimensions'}]],
+ ['🚧 Traffic management – lane closure',()=>[{t:'l',a:[0,0,100000,0],ly:'Walls'},{t:'l',a:[0,7300,100000,7300],ly:'Walls'},{t:'l',a:[0,3650,100000,3650],ly:'Setting out'},{t:'p',p:[20000,0,40000,3000,80000,3000,90000,0],ly:'Logistics'},TX(42000,3300,'WORKING AREA – CONES AT 9 m CENTRES'),TX(5000,-1500,'SIGNS: ROAD WORKS AHEAD 600 m / 400 m / 200 m'),{t:'d',a:[40000,3000,80000,3000],o:2500,ly:'Dimensions'}]],
+ ['📍 Setting-out grid 6 m',()=>{const o=[];for(let i=0;i<=5;i++){o.push({t:'l',a:[i*6000,-1000,i*6000,25000],ly:'Setting out'},TX(i*6000-150,26000,String.fromCharCode(65+i),600,'Setting out'))}for(let j=0;j<=4;j++){o.push({t:'l',a:[-1000,j*6000,31000,j*6000],ly:'Setting out'},TX(-2200,j*6000-250,String(j+1),600,'Setting out'))}o.push({t:'d',a:[0,0,30000,0],o:-2500,ly:'Dimensions'});return o}],
+ ['🕳 Excavation & shoring',()=>[R(0,0,8000,4000,'Walls'),R(-600,-600,9200,5200,'Temporary works'),TX(0,4800,'TRENCH BOX / SHORING TO TWC DESIGN'),{t:'l',a:[-3000,-3000,11000,-3000],ly:'Logistics'},TX(-3000,-3700,'EDGE PROTECTION 1.0 m HIGH – 1.5 m CLEAR OF EDGE'),{t:'d',a:[0,0,8000,0],o:-1500,ly:'Dimensions'},{t:'d',a:[8000,0,8000,4000],o:-1500,ly:'Dimensions'}]]];
+/* ---------- export ---------- */
+const ACI=h=>{const m=/^#?([0-9a-f]{6})$/i.exec(h||'');if(!m)return 7;const n=parseInt(m[1],16),r=n>>16&255,g=n>>8&255,b=n&255;const P=[[1,255,0,0],[2,255,255,0],[3,0,255,0],[4,0,255,255],[5,0,0,255],[6,255,0,255],[7,255,255,255],[30,255,127,0],[8,128,128,128]];let best=7,bd=1e9;P.forEach(([i,R2,G,B])=>{const d=(r-R2)**2+(g-G)**2+(b-B)**2;if(d<bd){bd=d;best=i}});return best};
+function toDXF(){const o=[];const p=(c,v)=>{o.push(String(c),String(v))};const nm=s=>String(s||'0').replace(/[<>\/\\":;?*|=,]/g,'_').slice(0,60)||'0';
+ p(0,'SECTION');p(2,'HEADER');p(9,'$ACADVER');p(1,'AC1009');p(9,'$INSUNITS');p(70,4);p(0,'ENDSEC');
+ p(0,'SECTION');p(2,'TABLES');p(0,'TABLE');p(2,'LAYER');p(70,W.layers.length);W.layers.forEach(l=>{p(0,'LAYER');p(2,nm(l.n));p(70,0);p(62,l.on?ACI(l.c):-ACI(l.c));p(6,'CONTINUOUS')});p(0,'ENDTAB');p(0,'ENDSEC');
+ p(0,'SECTION');p(2,'ENTITIES');const line=(a,b,c,d,ly)=>{p(0,'LINE');p(8,ly);p(10,a);p(20,b);p(30,0);p(11,c);p(21,d);p(31,0)};const text=(x,y,h,s,ly,rot)=>{p(0,'TEXT');p(8,ly);p(10,x);p(20,y);p(30,0);p(40,h);p(1,String(s).replace(/[\r\n]+/g,' '));if(rot)p(50,rot)};
+ W.ents.forEach(e=>{const ly=nm(e.ly);if(e.t==='l')line(...e.a,ly);else if(e.t==='p'){p(0,'POLYLINE');p(8,ly);p(66,1);p(10,0);p(20,0);p(30,0);p(70,e.cl?1:0);for(let i=0;i<e.p.length;i+=2){p(0,'VERTEX');p(8,ly);p(10,e.p[i]);p(20,e.p[i+1]);p(30,0)}p(0,'SEQEND');p(8,ly)}
+  else if(e.t==='c'){p(0,'CIRCLE');p(8,ly);p(10,e.c[0]);p(20,e.c[1]);p(30,0);p(40,e.r)}else if(e.t==='a'){p(0,'ARC');p(8,ly);p(10,e.c[0]);p(20,e.c[1]);p(30,0);p(40,e.r);p(50,e.a1);p(51,e.a2)}
+  else if(e.t==='t')text(e.p[0],e.p[1],e.h,e.s,ly);else if(e.t==='d'){const g=dimGeo(e);line(e.a[0],e.a[1],g.p1[0],g.p1[1],ly);line(e.a[2],e.a[3],g.p2[0],g.p2[1],ly);line(g.p1[0],g.p1[1],g.p2[0],g.p2[1],ly);const ang=Math.atan2(g.p2[1]-g.p1[1],g.p2[0]-g.p1[0])*180/Math.PI;const h=Math.max(100,Math.round(g.L/40));text((g.p1[0]+g.p2[0])/2,(g.p1[1]+g.p2[1])/2+h*.4,h,String(Math.round(g.L)),ly,ang>90||ang<-90?ang+180:ang)}});
+ p(0,'ENDSEC');p(0,'EOF');return o.join('\r\n')+'\r\n'}
+function renderTo(g,b,w,h,pad,paper){const sc=Math.min((w-2*pad)/(b[2]-b[0]||1),(h-2*pad)/(b[3]-b[1]||1));const save={...C.v};C.v={cx:(b[0]+b[2])/2,cy:(b[1]+b[3])/2,z:sc};const fakeCv={clientWidth:w,clientHeight:h};const real=cv;
+ const w2s=(x,y)=>[w/2+(x-C.v.cx)*C.v.z,h/2-(y-C.v.cy)*C.v.z];const orig=window.__cadW2S;
+ g.fillStyle=paper?'#fff':'#0b1220';g.fillRect(0,0,w,h);W.ents.forEach(e=>{const L=lay(e.ly);if(!L.on)return;entAt(g,e,paper?'#111':L.c,w2s)});C.v=save;return sc}
+function entAt(g,e,col,w2s){g.strokeStyle=col;g.fillStyle=col;g.lineWidth=e.ly==='Walls'?2:1.2;const z=C.v.z;
+ if(e.t==='l'||e.t==='p'){g.beginPath();segs(e).forEach(([a,b,c,d],i)=>{const [x1,y1]=w2s(a,b),[x2,y2]=w2s(c,d);if(i===0||e.t==='l')g.moveTo(x1,y1);g.lineTo(x2,y2)});g.stroke()}
+ else if(e.t==='c'||e.t==='a'){const [x,y]=w2s(e.c[0],e.c[1]);g.beginPath();e.t==='c'?g.arc(x,y,e.r*z,0,Math.PI*2):g.arc(x,y,e.r*z,-e.a1*Math.PI/180,-e.a2*Math.PI/180,true);g.stroke()}
+ else if(e.t==='t'){const [x,y]=w2s(e.p[0],e.p[1]);g.font=`600 ${Math.max(4,e.h*z)}px Barlow,system-ui,sans-serif`;g.fillText(e.s||'',x,y)}
+ else if(e.t==='d'){const o=dimGeo(e);const P=[w2s(e.a[0],e.a[1]),w2s(o.p1[0],o.p1[1]),w2s(o.p2[0],o.p2[1]),w2s(e.a[2],e.a[3])];g.beginPath();g.moveTo(...P[0]);g.lineTo(...P[1]);g.lineTo(...P[2]);g.lineTo(...P[3]);g.stroke();const ang=Math.atan2(P[2][1]-P[1][1],P[2][0]-P[1][0]);g.save();g.translate((P[1][0]+P[2][0])/2,(P[1][1]+P[2][1])/2);g.rotate(ang>Math.PI/2||ang<-Math.PI/2?ang+Math.PI:ang);g.font='600 11px Barlow,system-ui';g.textAlign='center';g.fillText(String(Math.round(o.L)),0,-3);g.restore()}}
+function toSVG(){const b=bounds();if(!b)return null;const pad=Math.max(b[2]-b[0],b[3]-b[1])*.05;const X=x=>D(x-b[0]+pad),Y=y=>D(b[3]-y+pad);const W2=D(b[2]-b[0]+2*pad),H2=D(b[3]-b[1]+2*pad);const sw=Math.max(W2,H2)/1200;
+ const el=W.ents.filter(e=>lay(e.ly).on).map(e=>{const c=lay(e.ly).c==='#f8fafc'||lay(e.ly).c==='#e2e8f0'?'#111':lay(e.ly).c;
+  if(e.t==='l')return `<line x1="${X(e.a[0])}" y1="${Y(e.a[1])}" x2="${X(e.a[2])}" y2="${Y(e.a[3])}" stroke="${c}"/>`;if(e.t==='p'){const pts=[];for(let i=0;i<e.p.length;i+=2)pts.push(X(e.p[i])+','+Y(e.p[i+1]));return `<${e.cl?'polygon':'polyline'} points="${pts.join(' ')}" fill="none" stroke="${c}"/>`}
+  if(e.t==='c')return `<circle cx="${X(e.c[0])}" cy="${Y(e.c[1])}" r="${D(e.r)}" fill="none" stroke="${c}"/>`;if(e.t==='a'){const s=[e.c[0]+e.r*Math.cos(e.a1*Math.PI/180),e.c[1]+e.r*Math.sin(e.a1*Math.PI/180)],f=[e.c[0]+e.r*Math.cos(e.a2*Math.PI/180),e.c[1]+e.r*Math.sin(e.a2*Math.PI/180)];let sweep=(e.a2-e.a1+360)%360;return `<path d="M${X(s[0])} ${Y(s[1])} A${D(e.r)} ${D(e.r)} 0 ${sweep>180?1:0} 0 ${X(f[0])} ${Y(f[1])}" fill="none" stroke="${c}"/>`}
+  if(e.t==='t')return `<text x="${X(e.p[0])}" y="${Y(e.p[1])}" font-size="${D(e.h)}" font-family="Arial" fill="${c}">${esc(e.s||'')}</text>`;
+  if(e.t==='d'){const g=dimGeo(e);return `<polyline points="${X(e.a[0])},${Y(e.a[1])} ${X(g.p1[0])},${Y(g.p1[1])} ${X(g.p2[0])},${Y(g.p2[1])} ${X(e.a[2])},${Y(e.a[3])}" fill="none" stroke="${c}"/><text x="${X((g.p1[0]+g.p2[0])/2)}" y="${Y((g.p1[1]+g.p2[1])/2)}" font-size="${D(Math.max(80,g.L/40))}" font-family="Arial" text-anchor="middle" fill="${c}">${Math.round(g.L)}</text>`}return ''}).join('');
+ return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${W2} ${H2}" width="${D(W2/10)}mm" height="${D(H2/10)}mm"><g stroke-width="${D(sw)}" stroke-linecap="round">${el}</g></svg>`}
+async function toPDF(paper,N){const J=await getJsPDF();const P={A4:[297,210],A3:[420,297],A2:[594,420],A1:[841,594]}[paper]||[420,297];const pdf=new J({orientation:'landscape',unit:'mm',format:[P[0],P[1]]});
+ const b=bounds();const mg=10,tb=40;const aw=P[0]-2*mg,ah=P[1]-2*mg-tb*0;let sc=N?1/N:Math.min((aw-tb-5)/((b[2]-b[0])||1),ah/((b[3]-b[1])||1));if(!N){const nice=[1,2,5,10,20,25,50,100,125,200,250,500,1000,1250,2000,2500,5000,10000];N=nice.find(n=>1/n<=sc)||10000;sc=1/N}
+ const ox=mg+(aw-tb-(b[2]-b[0])*sc)/2,oy=mg+(ah+(b[3]-b[1])*sc)/2;const X=x=>ox+(x-b[0])*sc,Y=y=>oy-(y-b[1])*sc;const fits=(b[2]-b[0])*sc<=aw-tb&&(b[3]-b[1])*sc<=ah;
+ pdf.setLineWidth(.5);pdf.rect(mg/2,mg/2,P[0]-mg,P[1]-mg);
+ W.ents.filter(e=>lay(e.ly).on).forEach(e=>{pdf.setLineWidth(e.ly==='Walls'?.5:.25);pdf.setDrawColor(0);pdf.setTextColor(0);
+  if(e.t==='l'||e.t==='p')segs(e).forEach(([a,bb,c,d])=>pdf.line(X(a),Y(bb),X(c),Y(d)));else if(e.t==='c')pdf.circle(X(e.c[0]),Y(e.c[1]),e.r*sc);
+  else if(e.t==='a'){let a1=e.a1,a2=e.a2;if(a2<a1)a2+=360;const n=Math.max(8,Math.ceil((a2-a1)/6));for(let k=0;k<n;k++){const t1=(a1+(a2-a1)*k/n)*Math.PI/180,t2=(a1+(a2-a1)*(k+1)/n)*Math.PI/180;pdf.line(X(e.c[0]+e.r*Math.cos(t1)),Y(e.c[1]+e.r*Math.sin(t1)),X(e.c[0]+e.r*Math.cos(t2)),Y(e.c[1]+e.r*Math.sin(t2)))}}
+  else if(e.t==='t'){pdf.setFontSize(Math.max(4,e.h*sc*2.835));pdf.text(String(e.s||''),X(e.p[0]),Y(e.p[1]))}
+  else if(e.t==='d'){const g=dimGeo(e);pdf.setLineWidth(.18);pdf.line(X(e.a[0]),Y(e.a[1]),X(g.p1[0]),Y(g.p1[1]));pdf.line(X(e.a[2]),Y(e.a[3]),X(g.p2[0]),Y(g.p2[1]));pdf.line(X(g.p1[0]),Y(g.p1[1]),X(g.p2[0]),Y(g.p2[1]));pdf.setFontSize(7);pdf.text(String(Math.round(g.L)),X((g.p1[0]+g.p2[0])/2),Y((g.p1[1]+g.p2[1])/2)-1,{align:'center'})}});
+ const tx=P[0]-mg-tb,ty=P[1]-mg-60;pdf.setLineWidth(.35);pdf.rect(tx,ty,tb,60);pdf.setFontSize(7);const co=(Store.c()||{}).company||'';
+ [['Company',co],['Drawing',ofTitle(doc())],['Scale','1:'+N+' @ '+paper],['Units','millimetres'],['Date',new Date().toLocaleDateString('en-GB')],['Drawn',me()||''],['Status','DRAFT – not for construction until approved']].forEach(([k,v],i)=>{pdf.setFont(undefined,'normal');pdf.text(k,tx+2,ty+6+i*8);pdf.setFont(undefined,'bold');pdf.text(pdf.splitTextToSize(String(v),tb-4)[0]||'',tx+2,ty+9.5+i*8)});
+ pdf.setFont(undefined,'normal');pdf.setFontSize(6);pdf.text('Construction-OS · C-OS CAD',tx+2,ty+59);return {blob:pdf.output('blob'),N,fits}}
+async function exportAs(kind){const name=ofTitle(doc()).replace(/\.dxf$/i,'').replace(/[\\/:*?"<>|]+/g,'-');if(!W.ents.length)return toast('Draw something first');
+ if(kind==='dxf')return outSheet(name+'.dxf',new Blob([toDXF()],{type:'image/vnd.dxf'}));
+ if(kind==='svg'){const s=toSVG();return outSheet(name+'.svg',new Blob([s],{type:'image/svg+xml'}))}
+ if(kind==='png'){const c=document.createElement('canvas');c.width=3000;c.height=2100;const g=c.getContext('2d');renderTo(g,bounds(),3000,2100,80,true);return outSheet(name+'.png',await new Promise(r=>c.toBlob(r,'image/png')))}
+ if(kind==='pdf'){const paper=$('#cx_pp').value,N=+($('#cx_sc').value||0);try{const r=await toPDF(paper,N);if(!r.fits)toast('⚠ At 1:'+r.N+' the drawing is bigger than '+paper+' – choose a smaller scale or bigger paper');outSheet(name+' 1-'+r.N+' '+paper+'.pdf',r.blob)}catch(e){toast('Couldn’t make the PDF')}}}
+/* ---------- import DXF ---------- */
+function fromDXF(txt){const L=txt.split(/\r?\n/);const pr=[];for(let i=0;i+1<L.length;i+=2)pr.push([parseInt(L[i].trim(),10),L[i+1].trim()]);let ins=4;const out=[],lays=new Set();let sec='',cur=null,poly=null,inBlock=false;
+ const flush=()=>{if(!cur)return;const t=cur.type;if(t==='VERTEX'&&poly){poly.p.push(cur.x||0,cur.y||0)}else if(t==='SEQEND'){if(poly&&poly.p.length>=4)out.push(poly);poly=null}else if(t==='POLYLINE'){poly={t:'p',p:[],cl:(cur.f&1)?1:0,ly:cur.ly||'0'}}
+  else if(t==='LINE')out.push({t:'l',a:[cur.x||0,cur.y||0,cur.x2||0,cur.y2||0],ly:cur.ly||'0'});else if(t==='LWPOLYLINE'&&cur.v.length>=4)out.push({t:'p',p:cur.v,cl:(cur.f&1)?1:0,ly:cur.ly||'0'});
+  else if(t==='CIRCLE')out.push({t:'c',c:[cur.x||0,cur.y||0],r:cur.r||0,ly:cur.ly||'0'});else if(t==='ARC')out.push({t:'a',c:[cur.x||0,cur.y||0],r:cur.r||0,a1:cur.a1||0,a2:cur.a2||0,ly:cur.ly||'0'});
+  else if((t==='TEXT'||t==='MTEXT')&&cur.s)out.push({t:'t',p:[cur.x||0,cur.y||0],s:cur.s.replace(/\\P/g,' ').replace(/\\[A-Za-z][^;]*;|[{}]/g,'').slice(0,200),h:cur.h||250,ly:cur.ly||'0'});cur=null};
+ for(let i=0;i<pr.length;i++){const [c,v]=pr[i];if(c===0){flush();if(v==='SECTION'){sec='';continue}if(v==='ENDSEC'||v==='EOF'){sec='';continue}if(v==='BLOCK'){inBlock=true;continue}if(v==='ENDBLK'){inBlock=false;continue}if(sec==='ENTITIES'&&!inBlock)cur={type:v,v:[]};continue}
+  if(c===2&&!sec){sec=v;continue}if(sec==='HEADER'&&v==='$INSUNITS'){const n=pr[i+1];if(n&&n[0]===70)ins=+n[1];continue}if(!cur)continue;
+  if(cur.type==='LWPOLYLINE'){if(c===10)cur.v.push(+v,0);else if(c===20)cur.v[cur.v.length-1]=+v;else if(c===70)cur.f=+v;else if(c===8)cur.ly=v;continue}
+  if(c===10)cur.x=+v;else if(c===20)cur.y=+v;else if(c===11)cur.x2=+v;else if(c===21)cur.y2=+v;else if(c===40){if(cur.type==='TEXT'||cur.type==='MTEXT')cur.h=+v;else cur.r=+v}else if(c===50)cur.a1=+v;else if(c===51)cur.a2=+v;else if(c===1||c===3)cur.s=(cur.s||'')+v;else if(c===70)cur.f=+v;else if(c===8)cur.ly=v}flush();
+ const k={1:25.4,2:304.8,4:1,5:10,6:1000}[ins]||1;if(k!==1)out.forEach(e=>{if(e.a)e.a=e.a.map(x=>x*k);if(e.p)e.p=e.p.map(x=>x*k);if(e.c)e.c=e.c.map(x=>x*k);if(e.r)e.r*=k;if(e.h)e.h*=k});out.forEach(e=>lays.add(e.ly));return {ents:out,layers:[...lays]}}
+async function importInto(file,id){const txt=await file.text();const r=fromDXF(txt);if(!r.ents.length){toast('No lines found – save the DXF as AutoCAD R12/2000 or newer and try again');return}
+ if(!id){id=await ofCreate('cad',{title:file.name.replace(/\.dxf$/i,''),data:{cad:{ents:[],layers:LAYERS(),grid:1000}},noOpen:true})}C.id=id;C.loaded=null;go('cad');setTimeout(()=>{push();const pal=['#e2e8f0','#22d3ee','#f97316','#4ade80','#facc15','#fb7185','#a78bfa','#f472b6','#38bdf8'];r.layers.forEach((n,i)=>{if(!W.layers.some(l=>l.n===n))W.layers.push({n,c:pal[i%pal.length],on:true})});W.ents.push(...r.ents);fit();commit();toast('⬆ '+r.ents.length+' items imported')},60)}
+/* ---------- AI sketch ---------- */
+async function aiSketch(q){sheet(`<h3>✦ Sketching…</h3><p class="sub"><span class="spin"></span> Drawing “${esc(q)}”.</p>`);
+ try{const j=await aiJSON(`You draft simple 2D construction site layouts in millimetres for a CAD tool. Draw: "${q}". Use realistic UK construction sizes (cabins 3000x9600, parking bays 2400x4800, roads 6000 wide, pedestrian routes 1200). Layers available: ${W.layers.map(l=>l.n).join(', ')}. Return JSON {"items":[{"type":"rect","x":0,"y":0,"w":0,"h":0,"layer":""},{"type":"line","x1":0,"y1":0,"x2":0,"y2":0,"layer":""},{"type":"circle","x":0,"y":0,"r":0,"layer":""},{"type":"text","x":0,"y":0,"text":"","height":400,"layer":"Text"}]}. Origin bottom-left, y up. At most 80 items. Label every area with text.`,'complex');
+  const L=(j&&j.items)||[];const ok=n=>W.layers.some(l=>l.n===n)?n:C.layer;const add=[];L.slice(0,200).forEach(it=>{const n=v=>+v||0;if(it.type==='rect')add.push(R(n(it.x),n(it.y),n(it.w),n(it.h),ok(it.layer)));else if(it.type==='line')add.push({t:'l',a:[n(it.x1),n(it.y1),n(it.x2),n(it.y2)],ly:ok(it.layer)});else if(it.type==='circle'&&n(it.r)>0)add.push({t:'c',c:[n(it.x),n(it.y)],r:n(it.r),ly:ok(it.layer)});else if(it.type==='text'&&it.text)add.push(TX(n(it.x),n(it.y),String(it.text).slice(0,120),n(it.height)||400,ok(it.layer||'Text')))});
+  closeSheet();if(!add.length)return toast('AI didn’t return a drawing – try describing it differently');push();const s=W.ents.length;W.ents.push(...add);C.sel=new Set(add.map((_,i)=>s+i));fit();commit();toast('✦ '+add.length+' items drawn – they’re selected so you can move them')}catch(e){closeSheet();aiErr(e)}}
+/* ---------- actions ---------- */
+Object.assign(H,{
+ cadNew:async()=>{const id=await ofCreate('cad',{title:'New site plan',data:{cad:{ents:[],layers:LAYERS(),grid:1000}},noOpen:true});C.id=id;C.loaded=null;C.tool='line';go('cad')},
+ cadTpl:async t=>{const T=CAD_TPL[+t.dataset.i];const id=await ofCreate('cad',{title:T[0].replace(/^\S+\s/,''),data:{cad:{ents:T[1](),layers:LAYERS(),grid:1000}},noOpen:true});C.id=id;C.loaded=null;C.tool='select';go('cad')},
+ cadOpen:t=>{C.id=t.dataset.id;C.loaded=null;go('cad')},cadBack:()=>{clearTimeout(C.t);if(C.id&&Store.office[C.id])ofSave(C.id,{cad:clone(W)},true);go('cadlist')},
+ cadTool:t=>setTool(t.dataset.t),cadTog:t=>{C[t.dataset.k]=!C[t.dataset.k];$$(`#cad_tools [data-k="${t.dataset.k}"]`).forEach(b=>b.classList.toggle('on',C[t.dataset.k]));toast({grid:'Grid snap',osnap:'Point snap',ortho:'Straight lines'}[t.dataset.k]+(C[t.dataset.k]?' on':' off'))},
+ cadUndo:()=>{if(!C.undo.length)return toast('Nothing to undo');C.redo.push(JSON.stringify(W.ents));W.ents=JSON.parse(C.undo.pop());C.sel.clear();commit()},
+ cadRedo:()=>{if(!C.redo.length)return toast('Nothing to redo');C.undo.push(JSON.stringify(W.ents));W.ents=JSON.parse(C.redo.pop());C.sel.clear();commit()},
+ cadDel:()=>{if(!C.sel.size)return toast('Select something first');push();W.ents=W.ents.filter((_,i)=>!C.sel.has(i));C.sel.clear();commit()},
+ cadFit:()=>{fit();draw()},
+ cadSetLy:()=>{const n=$('#cad_ly').value;if(!C.sel.size)return toast('Select something first');push();[...C.sel].forEach(i=>W.ents[i].ly=n);commit();toast('Moved to '+n)},
+ cadLayers:()=>{sheet(`<h3>🗂 Layers</h3><div class="sub">Hide layers, change their colour, or add your own.</div>${W.layers.map((l,i)=>`<div class="mxrow"><input type="checkbox" data-cadl="on" data-i="${i}" ${l.on?'checked':''} style="width:20px;height:20px"><input type="color" data-cadl="c" data-i="${i}" value="${l.c}"><b class="grow" data-notr>${esc(l.n)}</b><span class="small">${W.ents.filter(e=>e.ly===l.n).length}</span></div>`).join('')}<div class="row mt" style="gap:6px"><input class="in grow" id="cad_nl" placeholder="New layer name"><button class="btn" data-act="cadAddLy">＋ Add</button></div><div class="sbtns"><button class="btn pri" data-act="closeSheet">Done</button></div>`)},
+ cadAddLy:()=>{const n=($('#cad_nl').value||'').trim().slice(0,40);if(!n||W.layers.some(l=>l.n===n))return;W.layers.push({n,c:'#38bdf8',on:true});C.layer=n;commit();H.cadLayers();render(true)},
+ cadExp:()=>sheet(`<h3>⬇ Export</h3><div class="list"><div class="item" data-act="cadExpGo" data-k="dxf"><span style="font-size:22px">📐</span><div class="grow"><div class="t">DXF – opens in AutoCAD, BricsCAD, Revit, QGIS</div><div class="meta">Real millimetres, your layers and colours</div></div></div><div class="item" data-act="cadExpGo" data-k="svg"><span style="font-size:22px">🖼</span><div class="grow"><div class="t">SVG – sharp picture for documents and websites</div></div></div><div class="item" data-act="cadExpGo" data-k="png"><span style="font-size:22px">🖼</span><div class="grow"><div class="t">PNG picture</div></div></div></div>
+  <h4 style="margin:14px 0 6px">PDF to scale with title block</h4><div class="row" style="gap:8px;flex-wrap:wrap"><select class="in" id="cx_pp">${['A4','A3','A2','A1'].map(p=>`<option ${p==='A3'?'selected':''}>${p}</option>`).join('')}</select><select class="in" id="cx_sc"><option value="0">Best fit</option>${[20,50,100,200,250,500,1000,1250,2500].map(n=>`<option value="${n}">1:${n}</option>`).join('')}</select><button class="btn pri" data-act="cadExpGo" data-k="pdf">⬇ PDF</button></div><div class="sbtns"><button class="btn" data-act="closeSheet">Close</button></div>`),
+ cadExpGo:t=>exportAs(t.dataset.k),
+ cadImp:()=>{const i=document.createElement('input');i.type='file';i.accept='.dxf';i.onchange=()=>i.files[0]&&importInto(i.files[0],C.id);i.click()},
+ cadImpNew:()=>{const i=document.createElement('input');i.type='file';i.accept='.dxf';i.onchange=()=>i.files[0]&&importInto(i.files[0],null);i.click()},
+ cadAI:()=>sheet(`<h3>✦ AI sketch</h3><div class="sub">Describe a layout and AI draws a first version to real size. Always check it – it’s a starting point, not a design.</div><textarea class="in mt" id="cad_q" style="min-height:90px" placeholder="e.g. Site compound 50 x 30 m with 4 cabins, welfare, 10 parking bays, skip area, one-way route and a 6 m gate on the north side"></textarea><div class="sbtns"><button class="btn" data-act="closeSheet">Cancel</button><button class="btn pri" data-act="cadAIGo">✦ Draw it</button></div>`),
+ cadAIGo:()=>{const q=($('#cad_q').value||'').trim();if(!q)return toast('Describe what to draw');aiSketch(q)}
+});
+document.addEventListener('change',e=>{const t=e.target;if(!t)return;if(t.id==='cad_ly'){C.layer=t.value;return}if(t.dataset&&t.dataset.cadl){const l=W.layers[+t.dataset.i];if(!l)return;if(t.dataset.cadl==='on')l.on=t.checked;else l.c=t.value;commit()}});
+/* open .dxf CAD files from C-OS Drive in the editor */
+{const _o=ofOpen;ofOpen=function(id){const d=Store.office[id];if(d&&d.kind==='cad'){C.id=id;C.loaded=null;return go('cad')}return _o.apply(this,arguments)}}
+{const _h=vHome;vHome=function(){if(S.view==='cad')return vCad();if(S.view==='cadlist')return vCadList();return _h.apply(this,arguments)}}
+SEC_ADD.push(['cadlist','📐','C-OS CAD – 2D drafting (DXF)']);Object.assign(SEC_V,{cadlist:'BIM & Digital Twin',cad:'BIM & Digital Twin'});Object.assign(VIEW_MOD,{cadlist:'drawings',cad:'drawings'});Object.assign(PARENT,{cad:'cadlist',cadlist:'home'});Object.assign(APPS,{cadlist:['📐','C-OS CAD – 2D drafting'],cad:['📐','CAD drawing']});
+try{if(typeof KB_APP!=='undefined')Object.assign(KB_APP,{cadlist:'C-OS CAD draws site plans, setting-out, compounds, traffic management and temporary works to real size, and exports DXF for AutoCAD or scaled PDFs.'})}catch(e){}
+window.CADX={C,toDXF,fromDXF,typed,click,setTool,get W(){return W}};
+}catch(e){console.error('cad',e)}})();
+</script>
+
+<script>
+/* ===================== 📚 C-OS KNOWLEDGE™ + 🧠 DOCUMENT INTELLIGENCE (Dec 2026)
+   Knowledge: one searchable library of legislation, accreditation schemes, safe methods of work (RAMS activities),
+   hazardous substances, your company's own standards and lessons learned. Every HSEQ AI answer is given the most
+   relevant entries as references, so AI writes from known sources instead of guessing.
+   Document Intelligence: every file uploaded to C-OS Drive is read (PDF, Word, Excel, text, email), sorted into a
+   type, and its key facts pulled out – references, dates, expiry, amounts, drawing numbers – with one-tap next steps. */
+(function(){try{
+/* ---------- registers: company knowledge & lessons learned ---------- */
+if(!REG.know)REG.know={n:'Company knowledge & standards',g:'Health & Safety',ic:'📚',pre:'KN',st:['Current','Under review','Withdrawn'],due:'review',f:[R_('title','Title','text',{req:1}),R_('kind','Type','select',{o:['Company standard','Client requirement','Approved code of practice','Industry guidance','Technical guidance','Manufacturer data','Safety data sheet','Method of work','Other']}),R_('country','Country / region','text'),R_('source','Source link or document','text'),R_('summary','Summary – in your own words','textarea'),R_('tags','Key words','text'),R_('checked','Date last checked','date'),R_('review','Next review','date')]};
+if(!REG.lessons)REG.lessons={n:'Lessons learned',g:'Health & Safety',ic:'💡',pre:'LL',st:['Open','Shared','Closed'],done:['Shared','Closed'],f:[R_('title','What happened / what we learned','text',{req:1}),R_('cat','Category','select',{o:['Health & Safety','Quality','Environmental','Programme','Commercial','Design','Logistics','People','Other']}),R_('what','What happened','textarea'),R_('why','Why it happened','textarea'),R_('do','What to do next time','textarea'),R_('tags','Key words','text'),R_('by','Shared by','person')]};
+/* ---------- the library ---------- */
+const KT={law:['⚖','Legislation & regulations'],accr:['🏅','Accreditation schemes'],method:['🦺','Safe methods of work'],sub:['🧪','Hazardous substances'],co:['🏢','Company knowledge'],ll:['💡','Lessons learned']};
+function knowAll(){const L=[];try{(window.SHEQ_REGS||[]).forEach(r=>L.push({k:'law',id:'law:'+r[1],t:r[1],s:r[2],c:r[0],u:r[3]}))}catch(e){}
+ try{(window.SHEQ_ACCR||[]).forEach(r=>L.push({k:'accr',id:'accr:'+r[0],t:r[1],s:r[2]+(r[3]?' Evidence: '+r[3]:'')}))}catch(e){}
+ try{(typeof RM_ACT!=='undefined'?RM_ACT:[]).forEach(a=>L.push({k:'method',id:'m:'+a.k,t:a.n,s:'Hazards: '+(a.haz||[]).map(h=>h[0]).join(', ')+'. Controls: '+(a.haz||[]).map(h=>h[5]).filter(Boolean).slice(0,4).join(' ')+(a.law&&a.law.length?' Law: '+a.law.join(', '):''),steps:a.steps,law:a.law,ppe:a.ppe}))}catch(e){}
+ try{(typeof RM_COSHH_LIB!=='undefined'?RM_COSHH_LIB:[]).forEach(r=>L.push({k:'sub',id:'s:'+r[0],t:r[0],s:'Limit: '+r[1]+'. Hazards: '+r[2]+'. Route: '+r[3]+'. Controls: '+r[4]+'. First aid: '+r[5]}))}catch(e){}
+ Object.values(Store.reg||{}).forEach(x=>{if(x.type==='know'&&x.status!=='Withdrawn')L.push({k:'co',id:x.id,t:x.v.title,s:[x.v.kind,x.v.summary].filter(Boolean).join(' – '),c:x.v.country,u:x.v.source,tags:x.v.tags,rid:x.id});
+  if(x.type==='lessons')L.push({k:'ll',id:x.id,t:x.v.title,s:[x.v.what,x.v.why&&'Why: '+x.v.why,x.v.do&&'Next time: '+x.v.do].filter(Boolean).join(' '),tags:x.v.tags,rid:x.id})});return L}
+const words=t=>String(t||'').toLowerCase().replace(/[^a-z0-9 ]+/g,' ').split(/\s+/).filter(w=>w.length>3&&!STOP.has(w));
+const STOP=new Set('with that this from have will your their they them there what when where which would should could into about over under also only than then more most some such each work works working site sites must shall make made used using use document documents write original practical'.split(' '));
+function knowRefs(text,n){const q=new Set(words(text));if(!q.size)return [];return knowAll().map(it=>{const w=words(it.t+' '+(it.tags||'')),b=words(it.s);let sc=0;w.forEach(x=>{if(q.has(x))sc+=3});b.forEach(x=>{if(q.has(x))sc+=1});if(it.k==='co'||it.k==='ll')sc*=1.3;return [sc,it]}).filter(([s])=>s>=3).sort((a,b)=>b[0]-a[0]).slice(0,n||8).map(([,it])=>it)}
+const refText=L=>L.map((it,i)=>`[${i+1}] ${KT[it.k][1]}: ${it.t}${it.c?' ('+it.c+')':''} – ${String(it.s||'').slice(0,320)}${it.u?' Source: '+it.u:''}`).join('\n');
+/* every HSEQ-type AI request gets the best references */
+const HSEQ_RE=/\b(rams|risk assessment|method statement|coshh|hseq|health(,| and| &) safety|permit|lifting|excavat|scaffold|working at height|confined space|toolbox|induction|environmental|quality plan|itp|inspection|cdm|legislation|regulation|accident|incident)\b/i;
+{const _t=aiText;aiText=async function(prompt,tier){if(typeof prompt==='string'&&prompt.length>120&&HSEQ_RE.test(prompt)&&!/C-OS Knowledge references/.test(prompt)){const R=knowRefs(prompt.slice(0,3000),8);if(R.length)prompt+='\n\nC-OS Knowledge references (use where relevant and name them; do not invent other references):\n'+refText(R)}return _t.call(this,prompt,tier)}}
+{const _j=aiJSON;aiJSON=async function(prompt,tier,images){if(typeof prompt==='string'&&prompt.length>120&&HSEQ_RE.test(prompt)&&!/C-OS Knowledge references/.test(prompt)){const R=knowRefs(prompt.slice(0,3000),6);if(R.length)prompt+='\n\nC-OS Knowledge references (use where relevant):\n'+refText(R)}return _j.call(this,prompt,tier,images)}}
+function vKnow(){const q=String(S.knq||'').toLowerCase();const f=S.knf||'';const A=knowAll();const L=A.filter(it=>(!f||it.k===f)&&(!q||(it.t+' '+it.s+' '+(it.tags||'')+' '+(it.c||'')).toLowerCase().includes(q)));const cnt=k=>A.filter(x=>x.k===k).length;
+ return `<div class="row" style="align-items:center;gap:8px;flex-wrap:wrap"><h1 class="grow">📚 C-OS Knowledge™</h1><button class="btn" data-act="knAdd" data-r="lessons">💡 Share a lesson</button><button class="btn pri" data-act="knAdd" data-r="know">＋ Add company knowledge</button></div>
+ <div class="sub">One library of laws, accreditation schemes, safe methods of work, hazardous substances, your own standards and lessons learned – ${A.length} entries. AI uses the most relevant ones as references whenever it writes RAMS, risk assessments, HSEQ documents or reviews.</div>
+ <input class="in mt" id="kn_q" placeholder="🔎 Search – e.g. lifting, silica, CDM, ISO 45001, excavation" value="${esc(S.knq||'')}" autocomplete="off">
+ <div class="row mt" style="gap:6px;flex-wrap:wrap"><button class="btn sm ${!f?'pri':''}" data-act="knF" data-k="">All ${A.length}</button>${Object.entries(KT).map(([k,v])=>`<button class="btn sm ${f===k?'pri':''}" data-act="knF" data-k="${k}">${v[0]} ${v[1]} ${cnt(k)}</button>`).join('')}</div>
+ <div class="list mt" id="kn_list">${knowList(L)}</div><div style="height:80px"></div>`}
+function knowList(L){return L.slice(0,150).map(it=>`<div class="item" data-act="knOpen" data-id="${esc(it.id)}"><span style="font-size:22px">${KT[it.k][0]}</span><div class="grow" style="min-width:0"><div class="t">${esc(it.t)}${it.c?` <span class="small" style="color:var(--mute)">${esc(it.c)}</span>`:''}</div><div class="meta" style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${esc(String(it.s||'').slice(0,180))}</div></div></div>`).join('')||'<div class="empty">Nothing found – try another word, or add your own knowledge.</div>'}
+function knowOpen(id){const it=knowAll().find(x=>x.id===id);if(!it)return;sheet(`<h3>${KT[it.k][0]} ${esc(it.t)}</h3><div class="sub">${esc(KT[it.k][1])}${it.c?' · '+esc(it.c):''}</div><p class="mt">${esc(it.s||'')}</p>
+ ${it.steps?`<h4>Safe sequence of work</h4><ol class="small">${it.steps.map(s=>`<li>${esc(s)}</li>`).join('')}</ol>`:''}${it.ppe?`<div class="small"><b>PPE:</b> ${esc(it.ppe.join(', '))}</div>`:''}
+ ${it.u?`<a class="btn sm mt" href="${esc(it.u)}" target="_blank" rel="noopener">Open the source ↗</a>`:''}
+ <div class="sbtns">${it.rid?`<button class="btn" data-act="knEdit" data-id="${esc(it.rid)}">✏ Edit</button>`:''}${it.k==='method'?`<button class="btn" data-act="knRams" data-n="${esc(it.t)}">🦺 Make a RAMS</button>`:''}<button class="btn pri" data-act="closeSheet">Close</button></div>`)}
+
+/* ---------- Document Intelligence ---------- */
+const DI_CAT=[['rams','🦺','RAMS / method statement',/method statement|\brams\b|sequence of (works|operations)|risk assessment and method/i],['ra','⚠','Risk assessment',/risk assessment|likelihood|severity|risk rating|hazard identification/i],
+ ['coshh','🧪','COSHH / safety data sheet',/safety data sheet|\bsds\b|coshh|hazard statements?|\bH3\d\d\b|precautionary statement|workplace exposure limit/i],['permit','📝','Permit to work',/permit to (work|dig|load|strike)|hot works permit|confined space permit/i],
+ ['drawing','📐','Drawing',/do not scale|drawing (no|number|title)|\bdrg\b|\bdwg\b|-DR-[A-Z]-\d{3,}|general arrangement|scale\s*1\s*:\s*\d+/i],['invoice','💷','Invoice',/\binvoice\b|amount due|total due|vat (reg|no|number)|payment terms|remittance/i],
+ ['po','🛒','Purchase order / quote',/purchase order|\bp\.?o\.? (no|number)|quotation|our quote|quote ref|valid for \d+ days/i],['cert','🎓','Certificate / card',/certificate of (training|competence|achievement|completion)|this is to certify|cscs|cpcs|npors|ipaf|pasma|smsts|sssts|first aid at work|card (no|number)/i],
+ ['inspect','🔍','Inspection / test certificate',/thorough examination|\bloler\b|\bpuwer\b|\bpat test|calibration certificate|test certificate|inspection report|electrical installation condition/i],['insurance','🛡','Insurance',/insurance|policy (no|number)|insured|indemnity|underwriter|certificate of employers.? liability|public liability/i],
+ ['contract','📜','Contract / agreement',/\bagreement\b|\bnec ?[34]|\bjct\b|\bfidic\b|clause \d|contract (sum|data|period)|the parties/i],['variation','🔁','Variation / change',/variation|compensation event|early warning|change order|instruction (no|number)/i],
+ ['rfi','❓','RFI / technical query',/request for information|\brfi\b|technical query|\btq\b/i],['minutes','🗒','Meeting minutes',/minutes of|attendees|apologies|action(s)? (by|owner)|next meeting/i],['programme','📅','Programme',/programme|gantt|baseline|critical path|start date.*finish date|lookahead/i],
+ ['spec','📘','Specification',/specification|nbs|clause \d+\.\d+|workmanship|materials and products/i],['policy','📋','Policy / procedure',/\bpolicy\b|procedure|statement of intent|responsibilities|arrangements/i],['report','📊','Report',/report|findings|recommendations|executive summary|conclusion/i],['delivery','🚚','Delivery note',/delivery note|delivered to|goods received|consignment/i]];
+async function diText(file){const n=(file.name||'').toLowerCase();const t=file.type||'';
+ try{if(t==='application/pdf'||/\.pdf$/.test(n)){const L=await loadPdfJs();const pdf=await L.getDocument({data:new Uint8Array(await file.arrayBuffer()),isEvalSupported:false}).promise;let s='';const lines=[];for(let p=1;p<=Math.min(pdf.numPages,6);p++){const tc=await (await pdf.getPage(p)).getTextContent();tc.items.forEach(i=>{if(i.str&&i.str.trim())lines.push(i.str.trim())});s+=tc.items.map(i=>i.str).join(' ')+'\n'}return {text:s,lines,pages:pdf.numPages}}
+  if(/\.docx$/.test(n)){const M=await getMammoth();const r=await M.extractRawText({arrayBuffer:await file.arrayBuffer()});return {text:r.value,lines:r.value.split(/\n+/)}}
+  if(/\.(xlsx|xls|csv)$/.test(n)){const X=await getXLSX();const wb=X.read(new Uint8Array(await file.arrayBuffer()),{type:'array'});const s=wb.SheetNames.slice(0,3).map(k=>X.utils.sheet_to_csv(wb.Sheets[k])).join('\n');return {text:s,lines:s.split(/\n+/)}}
+  if(/^text\/|\.(txt|eml|html?|md|json|xml)$/.test(t+' '+n)){const s=(await file.text()).replace(/<[^>]+>/g,' ');return {text:s,lines:s.split(/\n+/)}}}catch(e){}return {text:'',lines:[]}}
+const DATE_RE=/\b(\d{1,2})[\/.\-](\d{1,2})[\/.\-](\d{2,4})\b|\b(\d{1,2})\s(Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)[a-z]*\.?\s(\d{4})\b/gi;
+const MON={jan:0,feb:1,mar:2,apr:3,may:4,jun:5,jul:6,aug:7,sep:8,oct:9,nov:10,dec:11};
+const toDate=m=>{let d;if(m[1]){let y=+m[3];if(y<100)y+=2000;d=new Date(y,+m[2]-1,+m[1])}else d=new Date(+m[6],MON[m[5].toLowerCase().slice(0,3)],+m[4]);return isNaN(d)?null:d};
+function diFacts(text,lines,name){const o={};const T=String(text||'');const low=T.toLowerCase();
+ const dates=[];let m;DATE_RE.lastIndex=0;while((m=DATE_RE.exec(T))&&dates.length<30){const d=toDate(m);if(d&&d.getFullYear()>1990&&d.getFullYear()<2100)dates.push({d:+d,at:m.index})}o.dates=dates.map(x=>x.d);
+ const ex=/(expir\w*|valid (until|to|thru)|renewal|due for renewal|(next|re-?)\s?(\w+\s){0,2}(inspection|examination|test|review|service|calibration)( date| due)?|review date|due date)/ig;let best=null;let e2;while((e2=ex.exec(T))){const after=dates.find(x=>x.at>e2.index&&x.at-e2.index<80);if(after&&(!best||after.d>best))best=after.d}if(best)o.expiry=best;
+ const amt=T.match(/(?:£|€|\$|GBP|EUR|USD)\s?\d{1,3}(?:[,\s]\d{3})*(?:\.\d{2})?/g);if(amt){const nums=amt.map(a=>[a,+a.replace(/[^\d.]/g,'')]).sort((a,b)=>b[1]-a[1]);o.amount=nums[0][0].replace(/\s+/g,'')}
+ const ref=T.match(/\b(invoice|inv|po|order|policy|certificate|cert|quote|quotation|ref(?:erence)?)\.?\s*(?:no\.?|number|#|:)\s*:?\s*([A-Z0-9][A-Z0-9\-\/]{2,24})/i);if(ref)o.ref=(ref[1].charAt(0).toUpperCase()+ref[1].slice(1).toLowerCase())+' '+ref[2];
+ const em=T.match(/[\w.+-]+@[\w-]+\.[\w.]{2,}/);if(em)o.email=em[0];
+ if(typeof parseDrawing==='function'&&/do not scale|drawing|dwg|drg|-DR-|scale\s*1\s*:/i.test(T)){try{const p=parseDrawing((lines||[]).map(s=>({s})));if(p.number)o.drawing={number:p.number,rev:p.revision,scale:p.scale,title:p.title}}catch(e){}}
+ const H=T.match(/\bH\d{3}\b/g);if(H)o.hazardCodes=[...new Set(H)].slice(0,12);
+ return o}
+function diClassify(text,name,type){const s=(name||'')+'\n'+String(text||'').slice(0,20000);if(/^image\//.test(type||'')||/\.(jpe?g|png|heic|webp)$/i.test(name||''))return 'photo';if(/^video\//.test(type||''))return 'video';
+ let best=['other',0];DI_CAT.forEach(([k,,,re])=>{const g=new RegExp(re.source,'gi');const n=(s.match(g)||[]).length+((name||'').match(new RegExp(re.source,'i'))?3:0);if(n>best[1])best=[k,n]});return best[1]?best[0]:'other'}
+const catInfo=k=>{const c=DI_CAT.find(x=>x[0]===k);return c?[c[1],c[2]]:k==='photo'?['📷','Photo']:k==='video'?['🎬','Video']:['📄','Other document']};
+async function diAnalyse(file,fid){const {text,lines,pages}=await diText(file);const cat=diClassify(text,file.name,file.type);const facts=diFacts(text,lines,file.name);
+ const intel={cat,facts,chars:(text||'').length,pages:pages||null,at:Date.now(),excerpt:String(text||'').replace(/\s+/g,' ').slice(0,600)};const f=Store.files[fid];if(f){const o=clone(f);o.intel=intel;await Store.put('files',o)}return intel}
+async function fileBlob(f){const v=(f.versions||[])[(f.versions||[]).length-1]||{};try{if(v.data)return await (await fetch(v.data)).blob();if(v.session&&SESSION_FILES[v.session])return SESSION_FILES[v.session];if(v.assetId){const r=await fetch('/_blob/'+v.assetId);if(r.ok)return await r.blob();try{const a=await cap('assets');if(a&&a.get){const x=await a.get(v.assetId);if(x)return x}}catch(e){}}}catch(e){}return null}
+async function diRun(f){const b=await fileBlob(f);if(!b)return null;const file=b instanceof File?b:new File([b],f.name,{type:b.type||((f.versions||[]).slice(-1)[0]||{}).type||''});return diAnalyse(file,f.id)}
+/* read every upload straight away */
+{const _u=fUpload;fUpload=async function(files,folderId){const list=[...(files||[])];const r=await _u.apply(this,arguments);if(LS.get('diOff',false))return r;
+ setTimeout(async()=>{let n=0;const notes=[];for(const file of list.slice(0,25)){const f=filesIn(folderId).filter(x=>x.name===file.name).sort((a,b)=>(b.updatedAt||b.at||0)-(a.updatedAt||a.at||0))[0];if(!f)continue;try{const it=await diAnalyse(file,f.id);n++;const ci=catInfo(it.cat);if(it.facts.expiry)notes.push(ci[0]+' '+file.name+' expires '+new Date(it.facts.expiry).toLocaleDateString('en-GB'))}catch(e){}}
+  if(n)toast('🧠 '+n+' file'+(n===1?'':'s')+' read'+(notes.length?' · '+notes[0]:'')+' – see Document Intelligence')},300);return r}}
+function vDocIntel(){const F=Object.values(Store.files||{}).filter(f=>!f.officeId&&(activeP()==='all'||!f.projectId||f.projectId===activeP()));const done=F.filter(f=>f.intel).sort((a,b)=>(b.intel.at||0)-(a.intel.at||0));const todo=F.filter(f=>!f.intel).length;const fc=S.dic||'';
+ const cats={};done.forEach(f=>{cats[f.intel.cat]=(cats[f.intel.cat]||0)+1});const soon=done.filter(f=>f.intel.facts&&f.intel.facts.expiry&&f.intel.facts.expiry<Date.now()+60*864e5).sort((a,b)=>a.intel.facts.expiry-b.intel.facts.expiry);
+ const L=done.filter(f=>!fc||f.intel.cat===fc);
+ return `<div class="row" style="align-items:center;gap:8px;flex-wrap:wrap"><h1 class="grow">🧠 Document Intelligence</h1>${todo?`<button class="btn pri" data-act="diAll">🔄 Read ${todo} file${todo===1?'':'s'} not read yet</button>`:''}<label class="row small" style="gap:6px"><input type="checkbox" data-act="diTog" ${LS.get('diOff',false)?'':'checked'} style="width:20px;height:20px"> Read uploads automatically</label></div>
+ <div class="sub">Every file uploaded to C-OS Drive is read, sorted by type and its key facts pulled out – references, dates, expiry, amounts and drawing numbers – so nothing is missed. ${done.length} of ${F.length} files read.</div>
+ ${soon.length?`<div class="note mt" style="border-left:6px solid #dc2626"><b>⏰ Expiring within 60 days</b>${soon.slice(0,8).map(f=>`<div class="row mt" style="gap:8px;align-items:center"><span class="grow small" data-notr>${catInfo(f.intel.cat)[0]} ${esc(f.name)} – <b>${new Date(f.intel.facts.expiry).toLocaleDateString('en-GB')}</b>${f.intel.facts.expiry<Date.now()?' (expired)':''}</span><button class="btn sm" data-act="diRemind" data-id="${esc(f.id)}">⏰ Reminder</button></div>`).join('')}</div>`:''}
+ <div class="row mt" style="gap:6px;flex-wrap:wrap"><button class="btn sm ${!fc?'pri':''}" data-act="diCat" data-k="">All ${done.length}</button>${Object.entries(cats).sort((a,b)=>b[1]-a[1]).map(([k,n])=>`<button class="btn sm ${fc===k?'pri':''}" data-act="diCat" data-k="${k}">${catInfo(k)[0]} ${esc(catInfo(k)[1])} ${n}</button>`).join('')}</div>
+ <div class="list mt">${L.slice(0,200).map(f=>{const it=f.intel,x=it.facts||{};const bits=[x.drawing&&('Drawing '+x.drawing.number+(x.drawing.rev?' rev '+x.drawing.rev:'')),x.ref,x.amount,x.expiry&&('expires '+new Date(x.expiry).toLocaleDateString('en-GB')),x.hazardCodes&&x.hazardCodes.join(' ')].filter(Boolean);
+  return `<div class="item" data-act="diOpen" data-id="${esc(f.id)}"><span style="font-size:22px">${catInfo(it.cat)[0]}</span><div class="grow" style="min-width:0"><div class="t" data-notr>${esc(f.name)}</div><div class="meta">${esc(catInfo(it.cat)[1])}${bits.length?' · '+esc(bits.join(' · ')):''}${!it.chars&&it.cat!=='photo'?' · no readable text (scan?)':''}</div></div></div>`}).join('')||'<div class="empty">Nothing read yet – upload files to C-OS Drive, or tap “Read files”.</div>'}</div><div style="height:80px"></div>`}
+function diOpen(id){const f=Store.files[id];if(!f||!f.intel)return;const it=f.intel,x=it.facts||{};const ci=catInfo(it.cat);const row=(k,v)=>v?`<tr><th style="width:36%">${k}</th><td data-notr>${esc(String(v))}</td></tr>`:'';
+ const sug=[];if(x.expiry)sug.push(`<button class="btn" data-act="diRemind" data-id="${esc(id)}">⏰ Renewal reminder</button>`);if(['rams','ra','coshh','permit','policy'].includes(it.cat))sug.push(`<button class="btn" data-act="diAct" data-id="${esc(id)}" data-w="review">✅ Ask for review & approval</button>`);
+ if(it.cat==='invoice')sug.push(`<button class="btn" data-act="diAct" data-id="${esc(id)}" data-w="invoice">💷 Check & approve invoice</button>`);if(it.cat==='minutes')sug.push(`<button class="btn" data-act="diMinutes" data-id="${esc(id)}">✦ Pull out the actions</button>`);if(it.cat==='rfi')sug.push(`<button class="btn" data-act="diAct" data-id="${esc(id)}" data-w="rfi">❓ Add to RFI register</button>`);
+ sheet(`<h3>${ci[0]} <span data-notr>${esc(f.name)}</span></h3><div class="sub">${esc(ci[1])} · read ${fmtDT(it.at)}${it.pages?' · '+it.pages+' pages':''}</div>
+ <table class="tbl mt">${row('Type',ci[1])}${row('Reference',x.ref)}${row('Amount',x.amount)}${row('Expiry / review',x.expiry&&new Date(x.expiry).toLocaleDateString('en-GB'))}${row('Drawing',x.drawing&&[x.drawing.number,x.drawing.title,x.drawing.rev&&'rev '+x.drawing.rev,x.drawing.scale].filter(Boolean).join(' · '))}${row('Hazard codes',x.hazardCodes&&x.hazardCodes.join(', '))}${row('Email found',x.email)}${row('Dates found',(x.dates||[]).slice(0,6).map(d=>new Date(d).toLocaleDateString('en-GB')).join(', '))}</table>
+ ${it.summary?`<div class="note mt">${esc(it.summary)}</div>`:''}${it.excerpt?`<details class="mt"><summary style="cursor:pointer;font-weight:700">Text read from the file</summary><div class="small" data-notr style="white-space:pre-wrap">${esc(it.excerpt)}…</div></details>`:''}
+ <label class="lb mt">Wrong type? Change it</label><select class="in" id="di_cat">${DI_CAT.map(c=>`<option value="${c[0]}" ${c[0]===it.cat?'selected':''}>${c[1]} ${esc(c[2])}</option>`).join('')}<option value="photo" ${it.cat==='photo'?'selected':''}>📷 Photo</option><option value="other" ${it.cat==='other'?'selected':''}>📄 Other document</option></select>
+ <div class="row mt" style="gap:6px;flex-wrap:wrap">${sug.join('')}<button class="btn" data-act="diSum" data-id="${esc(id)}">✦ Summarise with AI</button><button class="btn" data-act="diRe" data-id="${esc(id)}">🔄 Read again</button></div>
+ <div class="sbtns"><button class="btn pri" data-act="closeSheet">Close</button></div>`);const sel=$('#di_cat');if(sel)sel.onchange=async()=>{const o=clone(Store.files[id]);o.intel.cat=sel.value;o.intel.manual=true;await Store.put('files',o);toast('Type changed');render(true)}}
+Object.assign(H,{
+ knF:t=>{S.knf=t.dataset.k;render(true)},knOpen:t=>knowOpen(t.dataset.id),
+ knAdd:t=>{S.reg=t.dataset.r;go('register');setTimeout(()=>{try{regSheet(t.dataset.r,null)}catch(e){}},200)},
+ knEdit:t=>{closeSheet();const x=Store.reg[t.dataset.id];if(!x)return;S.reg=x.type;go('register');setTimeout(()=>{try{regSheet(x.type,x.id)}catch(e){}},200)},
+ knRams:t=>{closeSheet();go('rams');setTimeout(()=>{try{rmGenerate(t.dataset.n,false)}catch(e){}},300)},
+ diCat:t=>{S.dic=t.dataset.k;render(true)},diOpen:t=>diOpen(t.dataset.id),
+ diTog:t=>{LS.set('diOff',!t.checked);toast(t.checked?'Uploads will be read automatically':'Automatic reading switched off')},
+ diAll:async()=>{const F=Object.values(Store.files||{}).filter(f=>!f.officeId&&!f.intel);let n=0,skip=0;toast('🧠 Reading '+F.length+' files…');for(const f of F.slice(0,200)){try{const r=await diRun(f);if(r)n++;else skip++}catch(e){skip++}}toast('🧠 '+n+' read'+(skip?' · '+skip+' couldn’t be opened here':''));render(true)},
+ diRe:async t=>{const f=Store.files[t.dataset.id];const r=await diRun(f);if(!r)return toast('Couldn’t open that file here');diOpen(f.id);render(true)},
+ diRemind:async t=>{const f=Store.files[t.dataset.id];const ex=f.intel.facts.expiry;const due=new Date(Math.max(Date.now(),ex-30*864e5)).toISOString().slice(0,10);await Store.put('actions',{id:uid(),title:'Renew: '+f.name.replace(/\.[^.]+$/,''),description:'Expires '+new Date(ex).toLocaleDateString('en-GB')+'. Found by Document Intelligence in '+f.name+'.',priority:ex<Date.now()+14*864e5?'High':'Medium',status:'open',assignee:'',due,projectId:f.projectId||null,fileId:f.id,createdAt:Date.now()});toast('⏰ Reminder added to Actions – due '+new Date(due).toLocaleDateString('en-GB'))},
+ diAct:async t=>{const f=Store.files[t.dataset.id];const w=t.dataset.w;const x=f.intel.facts||{};
+  if(w==='rfi'){const n=Object.values(Store.reg).filter(r=>r.type==='rfi').length+1;await Store.put('reg',{id:uid(),type:'rfi',ref:'RFI-'+String(n).padStart(3,'0'),status:'Open',projectId:f.projectId||activeP(),createdAt:Date.now(),updatedAt:Date.now(),by:me(),v:{title:f.name.replace(/\.[^.]+$/,''),desc:'From file '+f.name,raised:new Date().toISOString().slice(0,10)},fileId:f.id});toast('❓ Added to the RFI register');return}
+  const title=w==='invoice'?'Check & approve invoice'+(x.ref?' '+x.ref:'')+(x.amount?' – '+x.amount:''):'Review & approve: '+f.name.replace(/\.[^.]+$/,'');
+  await Store.put('actions',{id:uid(),title,description:'Raised by Document Intelligence from '+f.name+'.',priority:'Medium',status:'open',assignee:'',due:new Date(Date.now()+5*864e5).toISOString().slice(0,10),projectId:f.projectId||null,fileId:f.id,createdAt:Date.now()});toast('✅ Added to Actions')},
+ diSum:async t=>{const f=Store.files[t.dataset.id];const it=f.intel;if(!it.excerpt)return toast('No readable text in this file');try{const s=await aiText('Summarise this construction document in 3 short sentences for a site manager, then list any dates, money or obligations that need action. Document "'+f.name+'":\n'+it.excerpt,'default');const o=clone(Store.files[f.id]);o.intel.summary=s;await Store.put('files',o);diOpen(f.id)}catch(e){aiErr(e)}},
+ diMinutes:async t=>{const f=Store.files[t.dataset.id];const b=await fileBlob(f);if(!b)return toast('Couldn’t open the file');const {text}=await diText(b instanceof File?b:new File([b],f.name,{type:b.type}));try{const j=await aiJSON('From these meeting minutes list every action. Return {"actions":[{"title":"","owner":"","due":"YYYY-MM-DD or empty"}]}.\n'+String(text).slice(0,12000),'default');const A=(j&&j.actions)||[];for(const a of A.slice(0,40)){if(a&&a.title)await Store.put('actions',{id:uid(),title:String(a.title).slice(0,160),description:'From minutes: '+f.name,priority:'Medium',status:'open',assignee:String(a.owner||''),due:/^\d{4}-\d{2}-\d{2}$/.test(a.due||'')?a.due:'',projectId:f.projectId||null,fileId:f.id,createdAt:Date.now()})}toast('✅ '+A.length+' actions added')}catch(e){aiErr(e)}}
+});
+document.addEventListener('input',e=>{if(e.target&&e.target.id==='kn_q'){S.knq=e.target.value;const q=S.knq.toLowerCase();const f=S.knf||'';const L=knowAll().filter(it=>(!f||it.k===f)&&(!q||(it.t+' '+it.s+' '+(it.tags||'')+' '+(it.c||'')).toLowerCase().includes(q)));const box=$('#kn_list');if(box)box.innerHTML=knowList(L)}});
+{const _h=vHome;vHome=function(){if(S.view==='know')return vKnow();if(S.view==='docintel')return vDocIntel();return _h.apply(this,arguments)}}
+SEC_ADD.push(['know','📚','C-OS Knowledge™ – laws, standards, methods, substances, lessons'],['docintel','🧠','Document Intelligence – files read & sorted']);
+Object.assign(SEC_V,{know:'Compliance & HSEQ',docintel:'Document Control'});Object.assign(VIEW_MOD,{know:'more',docintel:'files'});Object.assign(PARENT,{know:'home',docintel:'home'});Object.assign(APPS,{know:['📚','C-OS Knowledge™'],docintel:['🧠','Document Intelligence']});
+try{Object.assign(KB_APP,{know:'C-OS Knowledge brings laws, accreditation schemes, safe methods of work, hazardous substances, company standards and lessons learned into one library that AI uses as references.',docintel:'Document Intelligence reads every uploaded file, sorts it by type and pulls out references, dates, expiry, amounts and drawing numbers, with one-tap next steps.'})}catch(e){}
+window.knowRefs=knowRefs;window.knowAll=knowAll;window.diAnalyse=diAnalyse;window.diClassify=diClassify;window.diFacts=diFacts;
+}catch(e){console.error('knowledge',e)}})();
 </script>
 
 </body>

@@ -1,14 +1,28 @@
-# C-OS Marketplace™ – product specification
-
-Status and current features: see the matching file in `docs/`.
+# C-OS Marketplace™ and Procurement – product specification
 
 ## Purpose
-## Users and permissions
+Suppliers, buying and selling.
+
 ## Features
+- Customer and supplier portal, supplier self-registration, shop
+- Quotes and purchase orders read by Document Intelligence
+
 ## Workflows
+- Supplier joins → approved → quotes → order → invoice
+
+## Permissions
+Procurement approves suppliers
+
 ## AI features
-## Data (tables and links)
+Supplier matching (planned)
+
+## Data
+reg (suppliers, market, po)
+
 ## API
+/api/doc, portal routes
+
 ## Reports
-## Plans that include it
-## Acceptance tests
+Spend by supplier, approvals pending
+
+Status and detail: see `docs/` and `README.md`.
