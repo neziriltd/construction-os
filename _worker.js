@@ -1251,7 +1251,7 @@ async function coreBackfill(db) { const f = await db.prepare("SELECT v FROM kv W
 const COS_APP = { async fetch(req, env, ctx) { const url = new URL(req.url); const parts = url.pathname.split('/').filter(Boolean);
   if (parts[0] === 'scim' && parts[1] === 'v2') { try { return await scimApi(req, env, url, parts); } catch (e) { return SE(500, 'Server error'); } }
   if (parts[0] === 'api' && ctx && ctx.waitUntil) { try { ctx.waitUntil(backupMaybe(env)); } catch (e) {} }
-  if (parts[0] === 'api') { try { return await api(req, env, url, parts, ctx); } catch (e) { return J(500, { error: 'Server error – ' + String(e && e.message || e).slice(0, 160) }); } }
+  if (parts[0] === 'api') { try { return await api(req, env, url, parts, ctx); } catch (e) { try { ctx && ctx.waitUntil(sentryReport(env, req, e, 'Construction-OS')); } catch (x) {} return J(500, { error: 'Server error – ' + String(e && e.message || e).slice(0, 160) }); } }
   if (parts[0] === '_blob' && parts[1]) return blobGet(req, env, parts[1]);
   if (parts[0] === 's' && parts[1]) { try { return await shareGet(req, env, parts[1], url.searchParams.has('download')); } catch (e) { return new Response('Error', { status: 500 }); } }
   const html = t => new Response(t, { headers: { 'content-type': 'text/html; charset=utf-8', 'cache-control': 'no-store', 'x-robots-tag': 'noindex' } });
@@ -1269,4 +1269,18 @@ const COS_APP = { async fetch(req, env, ctx) { const url = new URL(req.url); con
 /* ---------- 🔒 security headers on every response (Phase 0, Dec 2026) ---------- */
 const SEC_HDR = { 'strict-transport-security': 'max-age=31536000; includeSubDomains', 'x-content-type-options': 'nosniff', 'referrer-policy': 'strict-origin-when-cross-origin', 'x-frame-options': 'SAMEORIGIN', 'content-security-policy': "frame-ancestors 'self'; base-uri 'self'; object-src 'none'", 'permissions-policy': 'camera=(self), microphone=(self), geolocation=(self), payment=(self), interest-cohort=()' };
 function secHeaders(res) { if (!res || res.status === 101 || res.webSocket) return res; try { const h = new Headers(res.headers); for (const [k, v] of Object.entries(SEC_HDR)) if (!h.has(k)) h.set(k, v); return new Response(res.body, { status: res.status, statusText: res.statusText, headers: h }); } catch (e) { return res; } }
+/* Sentry project key for Construction-OS (a public key – it can only send error reports). */
+const SENTRY_DSN = 'https://e160db22b9156ad41cd294143ba69fe6@o4512591217688576.ingest.de.sentry.io/4512591220375632';
+/* Server errors → Sentry (EU). Only the error and the page address are sent – never request bodies, emails, passwords or codes. */
+async function sentryReport(env, req, e, app) { try {
+  const dsn = env.SENTRY_DSN || SENTRY_DSN; const m = String(dsn || '').match(/^https:\/\/([^@]+)@([^/]+)\/(\d+)$/); if (!m) return;
+  const u = new URL(req.url); if (/^(localhost|127\.0\.0\.1)$/.test(u.hostname)) return;
+  const clean = s => String(s == null ? '' : s).replace(/[\w.+-]+@[\w-]+\.[\w.-]+/g, '[email]').replace(/\b(token|key|secret|password|code|otp)=([^&\s"']+)/gi, '$1=[x]').slice(0, 2000);
+  const fr = String(e && e.stack || '').split('\n').map(l => { const r = l.match(/at\s+(?:(.*?)\s+\()?(.*?):(\d+):(\d+)\)?\s*$/); return r ? { function: r[1] || '?', filename: r[2], lineno: +r[3], colno: +r[4], in_app: true } : null; }).filter(Boolean).reverse().slice(-50);
+  const id = [...crypto.getRandomValues(new Uint8Array(16))].map(x => x.toString(16).padStart(2, '0')).join('');
+  const ev = { event_id: id, timestamp: Date.now() / 1000, platform: 'javascript', level: 'error', environment: 'production', tags: { app, side: 'server' }, request: { method: req.method, url: u.origin + u.pathname },
+    exception: { values: [{ type: String(e && e.name || 'Error').slice(0, 100), value: clean(e && e.message || e), stacktrace: { frames: fr } }] } };
+  await fetch('https://' + m[2] + '/api/' + m[3] + '/envelope/?sentry_key=' + m[1] + '&sentry_version=7&sentry_client=os-lite%2F1.0', { method: 'POST', body: JSON.stringify({ event_id: id }) + '\n' + JSON.stringify({ type: 'event' }) + '\n' + JSON.stringify(ev) });
+} catch (x) { /* never let reporting break the app */ } }
+
 export default { async fetch(req, env, ctx) { return secHeaders(await COS_APP.fetch(req, env, ctx)); } };
