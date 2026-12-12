@@ -56,17 +56,19 @@ Every push to `main` is published automatically.
 2. **Bindings:** add a **D1 database** named `DB` (required) and an **R2 bucket** named `DRIVE` (recommended – file storage with no size cap).
 3. **Secrets (optional):** `SETUP_CODE`, `ANTHROPIC_API_KEY`, `AI_MODEL`, `STRIPE_SECRET_KEY`.
 
-### Plans and licensing
-Each customer runs on their own deployment. The plan is set by the provider in the customer's Pages project – the customer's administrator can see it but not change it.
+### Plans, prices and licensing
+**The provider** (the deployment with no plan settings – the founder edition) edits everything in the app under **💳 Plan & billing → Prices & plans**: plans, prices, storage, logins, products, add-ons, all world currencies with live exchange rates, market offers by country and date, and each customer's licence. Only owners and administrators can open it.
 
-| Variable | Example | Meaning |
-|---|---|---|
-| `COS_PLAN` | `trial` | `trial`, `personal`, `sole`, `small`, `medium`, `large`, `xl`, `enterprise`, `government`. Not set = founder edition (no limits) |
-| `COS_ADDONS` | `qaqc,storage10,seats10` | Extra products and packs (repeat a pack to add more) |
-| `COS_PAID_UNTIL` | `2027-12-31` | After this date plus 7 days' grace the company becomes read-only. Nothing is deleted |
-| `COS_TRIAL_END` | `2027-01-31` | Optional; otherwise 30 days from first use |
-| `COS_SEATS`, `COS_STORAGE_TB` | `unlimited` | Overrides for custom deals |
-| `COS_SALES_EMAIL` | – | Where customers' upgrade requests go |
+**Each customer** runs their own deployment with two settings:
+
+| Variable | Value |
+|---|---|
+| `COS_PROVIDER_URL` | The provider's site address |
+| `COS_LICENSE_KEY` | The key shown once when the provider creates the customer |
+
+The customer's site reads its plan from the provider every hour and keeps working on the last copy if the provider can't be reached. Their owners and administrators see their plan, choose their currency, switch products off and send requests to the provider. They can't change their own limits or prices.
+
+Manual set-up without a provider still works: `COS_PLAN`, `COS_ADDONS`, `COS_PAID_UNTIL`, `COS_TRIAL_END`, `COS_SEATS`, `COS_STORAGE_TB`, `COS_SALES_EMAIL`.
 
 Storage, logins and renewal are enforced by the server. See [docs/16-plans-and-billing.md](docs/16-plans-and-billing.md).
 
