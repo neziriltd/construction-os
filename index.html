@@ -21208,5 +21208,20 @@ window.MOREX={vAiset,vMailset,vOffsite};
 }catch(e){console.error('more',e)}})();
 </script>
 
+<script>
+/* 🌍 Translation through Construction-OS's own server (Claude for buttons & menus, DeepL for sentences), saved once for
+   everyone. Used on the Construction-OS website; inside claude.ai the original way is kept. */
+(function(){ if (typeof trFlush !== 'function') return; const orig = trFlush;
+ trFlush = async function(){ if (/(^|\.)claude\.ai$|claudeusercontent\.com$/.test(location.hostname)) return orig();
+  if (I18N.busy || !I18N.q.size || I18N.lang === 'en') return; I18N.busy = true; const lang = I18N.lang; langStatus(true); let off = false;
+  try { while (I18N.q.size && I18N.lang === lang) { const batch = [...I18N.q].slice(0, 90); batch.forEach(x => I18N.q.delete(x));
+     let r, j = {}; try { r = await fetch('/api/translate', { method: 'POST', credentials: 'same-origin', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ lang, name: I18N.name, strings: batch }) }); j = await r.json().catch(() => ({})); } catch (e) { r = { ok: false, status: 0 }; }
+     if (j.dict && I18N.lang === lang) { Object.entries(j.dict).forEach(([k, v]) => { if (typeof v === 'string' && v.trim()) I18N.dict[k] = v; }); LS.set('i18n_' + lang, I18N.dict); trWalk(document.body); }
+     if (!r.ok) { if (r.status === 404 || r.status === 401) { off = true; batch.forEach(k => { if (!(k in I18N.dict)) I18N.q.add(k); }); break; } batch.forEach(k => { if (!(k in I18N.dict)) I18N.dict[k] = k; }); } }
+   if (I18N.lang === lang && !off) trShare(lang); }
+  finally { I18N.busy = false; langStatus(false); }
+  if (off) return orig(); if (I18N.q.size && !I18N.failed) trFlushSoon(); };
+})();
+</script>
 </body>
 </html>

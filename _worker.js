@@ -414,6 +414,35 @@ async function scimApi(req, env, url, parts) { const db = env.DB; if (!db) retur
   if (req.method === 'DELETE') { A.removed[u.id] = Object.assign({}, u, { removedAt: Date.now(), removedBy: 'scim' }); delete A.users[u.id]; kill(A, u.id); await save('removed (automatic user set-up)', u.name + ' (' + u.login + ')'); return new Response(null, { status: 204 }); }
   return SE(405, 'Not allowed'); }
 /* ---------- 🤖 AI with backups: Claude, ChatGPT and Gemini – keys in Cloudflare secrets, order chosen by administrators ---------- */
+/* 🌍 Translation engine (Dec 2026). Short buttons and menu words go to the AI (Claude etc.), which knows they are app
+   words; longer sentences go to DeepL. Each engine covers for the other, and every translation is saved in the database,
+   so each phrase is translated only once – for everyone. Needs ANTHROPIC_API_KEY (or another AI key) and/or DEEPL_API_KEY. */
+const DL_MAP = { en: 'EN-GB', pt: 'PT-PT', 'pt-BR': 'PT-BR', zh: 'ZH-HANS', 'zh-CN': 'ZH-HANS', 'zh-TW': 'ZH-HANT', no: 'NB', nb: 'NB', 'fr-CA': 'FR-CA', 'sr-Latn': 'SR', me: 'SR', ku: 'KMR', 'es-419': 'ES-419', 'sq-XK': 'SQ' };
+const DL_OK = new Set('ACE AF AN AR AS AY AZ BA BE BG BHO BN BR BS CA CEB CKB CS CY DA DE EL EO ES ET EU FA FI FR GA GL GN GOM GU HA HE HI HR HT HU HY ID IG IS IT JA JV KA KK KMR KO KY LA LB LMO LN LT LV MAI MG MI MK ML MN MR MS MT MY NB NE NL OC OM PA PAG PAM PL PRS PS QU RO RU SA SCN SK SL SQ SR ST SU SV SW TA TE TG TH TK TL TN TR TS TT UK UR UZ VI WO XH YI YUE ZU'.split(' '));
+const dlCode = lang => DL_MAP[lang] || (DL_OK.has(String(lang).split('-')[0].toUpperCase()) ? String(lang).split('-')[0].toUpperCase() : null);
+async function deeplTr(env, lang, texts, about) { const tl = dlCode(lang); if (!env.DEEPL_API_KEY || !tl || !texts.length) return {};
+  const esc = s => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/\{(\d+)\}/g, '<x>{$1}</x>').replace(/\b(Construction-OS|UniVerse-OS|Digital-OS|UniVerse AI|UniVerse)(™)?/g, '<x>$1$2</x>');
+  const un = s => s.replace(/<x>([^<]*)<\/x>/g, '$1').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&amp;/g, '&');
+  const tb = String(env.DEEPL_TEST_BASE || ''); const host = /^http:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/.test(tb) ? tb : /:fx$/.test(env.DEEPL_API_KEY) ? 'https://api-free.deepl.com' : 'https://api.deepl.com';
+  const r = await fetch(host + '/v2/translate', { method: 'POST', headers: { authorization: 'DeepL-Auth-Key ' + env.DEEPL_API_KEY, 'content-type': 'application/json' }, body: JSON.stringify({ text: texts.map(esc), target_lang: tl, source_lang: 'EN', context: about, tag_handling: 'xml', ignore_tags: ['x'], preserve_formatting: true }) });
+  if (!r.ok) throw new Error('DeepL ' + r.status); const j = await r.json(); const out = {}; (j.translations || []).forEach((t, i) => { if (t && typeof t.text === 'string' && t.text.trim()) out[texts[i]] = un(t.text); }); return out; }
+const looseObj = t => { const s = String(t || ''); const a = s.indexOf('{'), b = s.lastIndexOf('}'); if (a < 0 || b < a) return {}; try { const o = JSON.parse(s.slice(a, b + 1)); return o && typeof o === 'object' ? o : {}; } catch (e) { return {}; } };
+async function trRoute(req, env, db, me, about, aiPrompt, aiAsk, aiOn) {
+  const d = await body(req, 3e5); const lang = String(d.lang || '').slice(0, 12); const name = String(d.name || lang).replace(/[^\p{L}\p{M} ()'-]/gu, '').slice(0, 60) || lang;
+  if (!/^[a-zA-Z]{2,3}(-[a-zA-Z0-9]{2,4})?$/.test(lang) || lang === 'en') return J(400, { error: 'Choose a language' });
+  const strs = [...new Set((Array.isArray(d.strings) ? d.strings : []).map(s => String(s).slice(0, 400)).filter(s => /[A-Za-z]{2,}/.test(s)))].slice(0, 90);
+  await db.prepare('CREATE TABLE IF NOT EXISTS tr (lang TEXT NOT NULL, src TEXT NOT NULL, dst TEXT NOT NULL, by TEXT, at INTEGER, PRIMARY KEY (lang, src))').run();
+  const have = {}; if (strs.length) { const R = await db.prepare('SELECT src, dst FROM tr WHERE lang = ? AND src IN (' + strs.map(() => '?').join(',') + ')').bind(lang, ...strs).all(); for (const x of R.results) have[x.src] = x.dst; }
+  const miss = strs.filter(s => !(s in have)); const dl = !!(env.DEEPL_API_KEY && dlCode(lang));
+  if (!miss.length) return J(200, { dict: have, by: { saved: strs.length } });
+  if (!aiOn && !dl) return J(404, { error: 'Translation isn’t switched on yet – add an AI key or a DeepL key in Cloudflare.', dict: have });
+  const short = s => s.trim().split(/\s+/).length <= 3; let toAi = miss.filter(s => aiOn && (short(s) || !dl)); let toDl = miss.filter(s => !toAi.includes(s));
+  const got = {}, by = { saved: strs.length - miss.length, ai: 0, deepl: 0 };
+  if (toDl.length) { try { const o = await deeplTr(env, lang, toDl, about); Object.assign(got, o); by.deepl = Object.keys(o).length; } catch (e) {} const left = toDl.filter(s => !(s in got)); if (aiOn) toAi = toAi.concat(left); }
+  if (toAi.length) { let o = {}; try { o = looseObj(await aiAsk(aiPrompt(name, toAi))); } catch (e) {} for (const s of toAi) if (typeof o[s] === 'string' && o[s].trim()) { got[s] = o[s]; by.ai++; }
+    const left = toAi.filter(s => !(s in got)); if (left.length && dl) { try { const o2 = await deeplTr(env, lang, left, about); Object.assign(got, o2); by.deepl += Object.keys(o2).length; } catch (e) {} } }
+  const ent = Object.entries(got); for (let i = 0; i < ent.length; i += 40) await db.batch(ent.slice(i, i + 40).map(([s, t]) => db.prepare('INSERT OR REPLACE INTO tr (lang, src, dst, by, at) VALUES (?, ?, ?, ?, ?)').bind(lang, s, String(t).slice(0, 800), toAi.includes(s) && !toDl.includes(s) ? 'ai' : 'deepl', Date.now())));
+  return J(200, { dict: Object.assign(have, got), by }); }
 const AI_P = { anthropic: { n: 'Claude (Anthropic)', key: 'ANTHROPIC_API_KEY', def: env => env.AI_MODEL || 'claude-sonnet-5-5' }, openai: { n: 'ChatGPT (OpenAI)', key: 'OPENAI_API_KEY', def: env => env.OPENAI_MODEL || 'gpt-6.2-sol' }, gemini: { n: 'Gemini (Google)', key: 'GEMINI_API_KEY', def: env => env.GEMINI_MODEL || 'gemini-flash-latest' } };
 const aiReady = env => Object.keys(AI_P).filter(k => env[AI_P[k].key]);
 const aiBase = (env, k) => { const b = String(env['AI_TEST_BASE'] || ''); try { const u = new URL(b); if (/^(localhost|127\.0\.0\.1)$/.test(u.hostname)) return b.replace(/\/+$/, '') + '/' + k; } catch (e) {} return { anthropic: 'https://api.anthropic.com', openai: 'https://api.openai.com', gemini: 'https://generativelanguage.googleapis.com' }[k]; };
@@ -981,6 +1010,9 @@ async function api(req, env, url, parts, ctx) {
       A.policy = Object.assign(POL(A), { sso: P }); audit(A, me, 'changed Microsoft / Google sign-in settings', ''); await save(); return J(200, { policy: P, ready: await ssoReady(db, env, A) }); }
     return J(405, { error: 'Not allowed' }); }
   if (r === 'drive' && parts[2] === 'usage') { const s = await db.prepare('SELECT COUNT(*) AS n, COALESCE(SUM(size),0) AS bytes, COALESCE(SUM(CASE WHEN parts = -1 THEN size ELSE 0 END),0) AS r2 FROM blobmeta').first(); return J(200, { files: s.n || 0, bytes: s.bytes || 0, r2bytes: s.r2 || 0, backend: R2OK(env) ? 'r2' : 'database', unlimited: R2OK(env), limitBytes: R2OK(env) ? null : 5e8 }); }
+  if (r === 'translate' && req.method === 'POST') return trRoute(req, env, db, me, 'Interface text from Construction-OS, a UK construction site management app (health & safety, quality, permits, plant, documents).',
+    (name, list) => `Translate these user-interface strings from a UK construction site management app (Construction-OS) into ${name}. They are buttons, menu items, labels and messages. Use correct construction-industry and health & safety terminology that site workers in that language actually use. Keep {0}, {1}… placeholders, emoji, symbols, units (m, m², mm, kg), acronyms (RAMS, CDM, LOLER, PUWER, COSHH, RIDDOR, NCR, RFI, TQ, ITP, CSCS, CPCS, NPORS, SMSTS, SSSTS, IPAF, PASMA, CAT, OLE, PDF, CSV, AI) and the brand "Construction-OS" unchanged. Keep translations short like the originals. Return ONLY a JSON object mapping each original string exactly to its translation.\n\n${JSON.stringify(list)}`,
+    async prompt => { const o = await aiRun(env, db, [{ role: 'user', content: prompt }], { tier: 'fast' }); if (o.text === undefined) throw new Error(o.error || 'AI error'); return o.text; }, aiReady(env).length > 0);
   if (r === 'ai' && req.method === 'POST') { if (!aiReady(env).length) return J(404, { error: 'AI not configured' }); const b = await body(req, 25e6);
     const msgs = (b.messages || []).slice(-20).map(m => ({ role: m.role === 'assistant' ? 'assistant' : 'user', content: typeof m.content === 'string' ? m.content.slice(0, 120000) : m.content }));
     if (b.images && b.images.length && msgs.length) { const last = msgs[msgs.length - 1]; const text = typeof last.content === 'string' ? last.content : ''; last.content = [...b.images.slice(0, 6).map(i => ({ type: 'image', source: { type: 'base64', media_type: i.media_type, data: i.data } })), { type: 'text', text }]; }
