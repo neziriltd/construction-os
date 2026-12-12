@@ -71,8 +71,8 @@ const PK = (() => {
 })();
 
 /* Role doors: /signin/owner, /signin/admin, /signin/manager, /signin/operative – each only lets in its own logins. */
-const DOORS = { owner: ['owner'], admin: ['admin'], manager: ['member'], operative: ['crew', 'viewer'] };
-const DOOR_NAMES = { owner: 'owner', admin: 'administrators', manager: 'managers', operative: 'site operatives' };
+const DOORS = { owner: ['owner'], admin: ['admin'], manager: ['member'], operative: ['crew', 'viewer'], console: ['owner', 'admin'] };
+const DOOR_NAMES = { owner: 'owner', admin: 'administrators', manager: 'managers', operative: 'site operatives', console: 'administration console (owners and administrators only)' };
 const DOOR_BTN = { owner: 'Owner', admin: 'Administration', member: 'Management', crew: 'Operative', viewer: 'Operative' };
 const doorBlock = (door, u) => (door && DOORS[door] && u && !DOORS[door].includes(u.level)) ? 'Your password is right, but this is the ' + DOOR_NAMES[door] + ' sign-in page. Your login is ' + (/^[AEIOU]/.test(LEVEL_NAMES[u.level] || '') ? 'an ' : 'a ') + (LEVEL_NAMES[u.level] || 'different') + ' login – go back and tap “' + (DOOR_BTN[u.level] || 'Sign in') + '”, or open the main address without /signin.' : null;
 const LEVELS = { owner: 5, admin: 4, member: 3, crew: 2, viewer: 1 };
@@ -219,6 +219,7 @@ async function blobPut(db, buf, type, by) { const id = 'a' + Date.now().toString
    and keeps working on the last copy if the provider can't be reached. COS_PLAN / COS_ADDONS / COS_PAID_UNTIL still work for manual set-ups. ---------- */
 const PLAN_PRODUCTS = ['hseq', 'ai', 'commercial', 'crm', 'planning', 'qaqc', 'workforce', 'assets', 'procurement', 'analytics', 'bim', 'enterprise'];
 const CAT_DEFAULT = () => ({
+  support: { phone: '', whatsapp: '', email: '', video: '', hours: 'AI assistant 24/7 · people Monday–Friday 8am–6pm', sla: 'We reply within 4 working hours', status: '' },
   currency: { base: 'GBP', enabled: ['GBP', 'EUR', 'USD'], rates: { GBP: 1, EUR: 1.17, USD: 1.27 }, ratesAt: 0, round: 'nice', vatNote: 'Prices exclude VAT / sales tax', yearlyFree: 2 },
   plans: {
     trial: { n: 'Free trial – everything included', d: '30 days, every product', price: 0, seats: null, tb: 10, mods: '*', days: 30, on: true, order: 0 },
@@ -243,7 +244,7 @@ const CAT_DEFAULT = () => ({
     onboard: { n: 'Guided set-up & team training', type: 'service', price: 499, oneoff: true, on: true } },
   offers: [] });
 function catMerge(c) { const d = CAT_DEFAULT(); if (!c || typeof c !== 'object') return d; const m = (a, b) => { const o = Object.assign({}, a); for (const [k, v] of Object.entries(b || {})) o[k] = Object.assign({}, a[k] || {}, v); return o; };
-  return { currency: Object.assign({}, d.currency, c.currency || {}), plans: m(d.plans, c.plans), products: m(d.products, c.products), addons: m(d.addons, c.addons), offers: Array.isArray(c.offers) ? c.offers : [], at: c.at || 0, by: c.by || '' }; }
+  return { support: Object.assign({ phone: '', whatsapp: '', email: '', video: '', hours: 'AI assistant 24/7 · people Monday–Friday 8am–6pm', sla: 'We reply within 4 working hours', status: '' }, c.support || {}), currency: Object.assign({}, d.currency, c.currency || {}), plans: m(d.plans, c.plans), products: m(d.products, c.products), addons: m(d.addons, c.addons), offers: Array.isArray(c.offers) ? c.offers : [], at: c.at || 0, by: c.by || '' }; }
 async function catalogGet(db) { return catMerge(await kvGet(db, 'catalog', null)); }
 /* clean what an administrator sends – names, numbers and lists only */
 function catClean(c) { const S = (v, n) => String(v == null ? '' : v).replace(/[<>]/g, '').slice(0, n || 120); const N = (v, min, max) => { if (v === null || v === '' || v === undefined || /^unlimited$/i.test(String(v))) return null; const x = +v; return isFinite(x) ? Math.min(max, Math.max(min, x)) : null; };
@@ -257,6 +258,7 @@ function catClean(c) { const S = (v, n) => String(v == null ? '' : v).replace(/[
   out.products = {}; for (const k of PLAN_PRODUCTS) { const p = (c.products || {})[k] || CAT_DEFAULT().products[k]; out.products[k] = { n: S(p.n, 80), d: S(p.d, 160), price: N(p.price, 0, 1e9), prices: prices(p.prices), on: p.on !== false }; }
   out.addons = {}; for (const [k, a] of Object.entries(c.addons || {})) { if (!K(k)) continue; const type = ['storage', 'seats', 'service', 'product'].includes(a.type) ? a.type : 'service'; out.addons[k] = { n: S(a.n, 80) || k, d: S(a.d, 160), type, amount: N(a.amount, 0, 1e7), product: PLAN_PRODUCTS.includes(a.product) ? a.product : undefined, price: N(a.price, 0, 1e9), prices: prices(a.prices), oneoff: !!a.oneoff, on: a.on !== false }; }
   out.offers = (Array.isArray(c.offers) ? c.offers : []).slice(0, 200).map(o => ({ id: K(o.id) ? o.id : 'o' + hex(rnd(4)), n: S(o.n, 80), pct: N(o.pct, 0, 100) || 0, months: N(o.months, 0, 120) || 0, countries: (Array.isArray(o.countries) ? o.countries : String(o.countries || '').split(',')).map(x => String(x).trim().toUpperCase()).filter(x => /^[A-Z]{2}$/.test(x)).slice(0, 250), plans: (Array.isArray(o.plans) ? o.plans : []).filter(K).slice(0, 50), code: S(o.code, 40).toUpperCase().replace(/[^A-Z0-9_-]/g, ''), from: N(o.from, 0, 1e14), until: N(o.until, 0, 1e14), on: o.on !== false }));
+  const su = c.support || {}; out.support = { phone: S(su.phone, 40), whatsapp: S(su.whatsapp, 40).replace(/[^0-9+]/g, ''), email: S(su.email, 120), video: /^https:\/\//.test(String(su.video || '')) ? S(su.video, 300) : '', hours: S(su.hours, 160), sla: S(su.sla, 120), status: /^https:\/\//.test(String(su.status || '')) ? S(su.status, 300) : '' };
   return out; }
 const PLAN_TB = 1e12, PLAN_GRACE = 7 * 864e5;
 const isProvider = env => !env.COS_PLAN && !(env.COS_LICENSE_KEY && env.COS_PROVIDER_URL);
@@ -304,11 +306,20 @@ async function licenseApi(req, env, db, parts, me, url) { if (!isProvider(env)) 
   if (req.method === 'PUT') { const d = await body(req, 2e4); L[id] = Object.assign(licClean(d, x), { id, keyHash: x.keyHash, at: x.at, by: x.by, updatedAt: Date.now(), updatedBy: me.name || me.login }); await kvSet(db, 'licenses', L); return J(200, { license: pub(L[id]) }); }
   if (req.method === 'DELETE') { delete L[id]; await kvSet(db, 'licenses', L); return J(200, { ok: true }); }
   return J(405, { error: 'Not allowed' }); }
+/* ---------- 🛟 support tickets to the provider (two-way) ---------- */
+const supClean = (v, n) => String(v == null ? '' : v).replace(/[<>]/g, '').slice(0, n || 4000);
+async function supAdd(db, lid, company, d) { const T = await kvGet(db, 'sup_inbox', {}); const now = Date.now(); let t = d.id && T[d.id] && T[d.id].lid === lid ? T[d.id] : null;
+  if (!t) { const id = 't' + hex(rnd(6)); t = T[id] = { id, lid, company: supClean(company, 120), subject: supClean(d.subject || d.msg, 140), cat: supClean(d.cat, 60), contact: supClean(d.contact, 160), status: 'Open', at: now, thread: [] }; }
+  if (d.msg) t.thread.push({ from: 'customer', by: supClean(d.by, 80), msg: supClean(d.msg), at: now }); t.updated = now; if (t.status === 'Closed' || t.status === 'Answered') t.status = 'Open';
+  const keys = Object.keys(T); if (keys.length > 2000) keys.sort((a, b) => (T[a].updated || 0) - (T[b].updated || 0)).slice(0, keys.length - 2000).forEach(k => delete T[k]);
+  await kvSet(db, 'sup_inbox', T); return t; }
+async function supList(db, lid) { const T = await kvGet(db, 'sup_inbox', {}); return Object.values(T).filter(t => !lid || t.lid === lid).sort((a, b) => (b.updated || 0) - (a.updated || 0)).slice(0, 200); }
 /* customer deployments call these with their key – no login */
 async function licensePublic(req, env, db, parts) { if (!isProvider(env)) return J(404, { error: 'Not found' }); const key = req.headers.get('x-cos-license') || ''; if (!/^COS-[0-9A-F-]{20,60}$/.test(key)) return J(403, { error: 'Licence key missing' });
   const h = await licHash(key); const L = await kvGet(db, 'licenses', {}); const x = Object.values(L).find(l => l.keyHash === h); if (!x) return J(404, { error: 'Unknown licence' });
   if (parts[2] === 'check' && req.method === 'GET') { if (x.status === 'suspended') return J(403, { error: 'Licence suspended' }); x.seenAt = Date.now(); await kvSet(db, 'licenses', L);
     return J(200, { id: x.id, company: x.company, country: x.country, currency: x.currency, plan: x.plan, addons: x.addons || [], seats: x.seats === undefined ? '' : x.seats, tb: x.tb === undefined ? '' : x.tb, paidUntil: x.paidUntil || null, trialEnd: x.trialEnd || null, price: x.price == null ? null : x.price, offer: x.offer || '', catalog: (c => { c.offers = c.offers.filter(o => !o.code || o.id === x.offer); return c; })(await catalogGet(db)) }); }
+  if (parts[2] === 'support') { if (req.method === 'GET') return J(200, { tickets: await supList(db, x.id) }); if (req.method === 'POST') { const d = await body(req, 2e4); return J(200, { ticket: await supAdd(db, x.id, x.company, d) }); } }
   if (parts[2] === 'request' && req.method === 'POST') { const d = await body(req, 4e3); const R = await kvGet(db, 'lic_requests', []); R.push({ id: 'q' + hex(rnd(5)), lid: x.id, company: x.company, what: String(d.what || '').replace(/[<>]/g, '').slice(0, 200), by: String(d.by || '').replace(/[<>]/g, '').slice(0, 80), at: Date.now(), done: false }); await kvSet(db, 'lic_requests', R.slice(-500)); return J(200, { ok: true }); }
   return J(405, { error: 'Not allowed' }); }
 /* ---------- C-OS Drive storage: Cloudflare R2 (pay-as-you-go, no size cap) when a bucket is bound as DRIVE; otherwise the database ---------- */
@@ -789,6 +800,20 @@ async function api(req, env, url, parts, ctx) {
     if (req.method === 'DELETE') { await kvSet(db, 'catalog', null); return J(200, { catalog: await catalogGet(db) }); }
     return J(405, { error: 'Not allowed' }); }
   if (r === 'licenses') return await licenseApi(req, env, db, parts, me, url);
+  if (r === 'support') { const lic = env.COS_LICENSE_KEY && env.COS_PROVIDER_URL; const who = me.name || me.login;
+    if (parts[2] === 'inbox') { if (!isProvider(env)) return J(403, { error: 'Only the Construction-OS provider sees the support inbox.' }); if (rank(me) < 4) return J(403, { error: 'Only owners and administrators answer support.' });
+      if (req.method === 'GET') return J(200, { tickets: await supList(db, null) });
+      if (req.method === 'POST') { const d = await body(req, 2e4); const T = await kvGet(db, 'sup_inbox', {}); const t = T[d.id]; if (!t) return J(404, { error: 'Not found' }); if (d.msg) t.thread.push({ from: 'provider', by: who, msg: supClean(d.msg), at: Date.now() }); if (d.status && ['Open', 'Answered', 'Closed'].includes(d.status)) t.status = d.status; else if (d.msg) t.status = 'Answered'; t.updated = Date.now(); await kvSet(db, 'sup_inbox', T); return J(200, { ticket: t }); }
+      return J(405, { error: 'Not allowed' }); }
+    const coName = ((await company(db)) || {}).company || '';
+    if (req.method === 'GET') { if (lic) { try { const rr = await fetch(String(env.COS_PROVIDER_URL).replace(/\/+$/, '') + '/api/license/support', { headers: { 'x-cos-license': String(env.COS_LICENSE_KEY) } }); const j = await rr.json(); return J(200, { tickets: (j.tickets || []).filter(t => rank(me) >= 4 || (t.thread[0] && t.thread[0].by === who)), via: 'provider' }); } catch (e) { return J(502, { error: 'Couldn’t reach Construction-OS support – try again, or call us.' }); } }
+      if (isProvider(env)) return J(200, { tickets: (await supList(db, 'self')).filter(t => rank(me) >= 4 || (t.thread[0] && t.thread[0].by === who)), via: 'self' });
+      return J(200, { tickets: [], via: 'none' }); }
+    if (req.method === 'POST') { const d = await body(req, 2e4); const pay = { id: d.id, subject: d.subject, cat: d.cat, contact: d.contact, msg: d.msg, by: who };
+      if (lic) { try { const rr = await fetch(String(env.COS_PROVIDER_URL).replace(/\/+$/, '') + '/api/license/support', { method: 'POST', headers: { 'content-type': 'application/json', 'x-cos-license': String(env.COS_LICENSE_KEY) }, body: JSON.stringify(pay) }); if (!rr.ok) throw 0; return J(200, await rr.json()); } catch (e) { return J(502, { error: 'Couldn’t reach Construction-OS support – try again, or call us.' }); } }
+      if (isProvider(env)) return J(200, { ticket: await supAdd(db, 'self', coName, pay) });
+      return J(400, { error: 'This site isn’t connected to a Construction-OS provider yet.', code: 'no_provider' }); }
+    return J(405, { error: 'Not allowed' }); }
   if (r === 'ssoset') { if (rank(me) < 4) return J(403, { error: 'Only owners and administrators can change sign-in settings.' });
     if (req.method === 'GET') { const a = await oaApps(db, env); return J(200, { policy: ssoPol(A), ready: await ssoReady(db, env, A), apps: Object.fromEntries(SSO_P.map(p => [p, { name: OAP[p].n, set: !!(a[p].id && a[p].secret), redirect: oaRedirect(url, p) }])), users: Object.values(A.users).filter(u => u.ssoIds && Object.keys(u.ssoIds).length).length }); }
     if (req.method === 'POST') { const d = await body(req, 1e4); const P = ssoPol(A); if (d.on && typeof d.on === 'object') for (const p of SSO_P) if (d.on[p] !== undefined) P.on[p] = !!d.on[p];
@@ -1055,6 +1080,9 @@ const COS_APP = { async fetch(req, env, ctx) { const url = new URL(req.url); con
   if (parts[0] === 'supplier' && parts[1] && !parts[2]) return html(SUP_HTML);
   if (parts[0] === 'p' && parts[1] === 'paid') { if (url.searchParams.get('s') && env.DB) { try { await schema(env.DB); await payCheck(env); } catch (e) {} } return html(PAID_HTML); }
   if (parts[0] === 'p' && parts[1] && !parts[2]) return html(PORTAL_HTML);
+  /* administration console address: /admin opens the app for owners and administrators only (enforced at sign-in and by every admin route) */
+  if (parts[0] === 'admin' && parts.length >= 2 && /\./.test(parts[parts.length - 1])) { const u2 = new URL(url); u2.pathname = '/' + parts.slice(1).join('/'); return env.ASSETS.fetch(new Request(u2.toString(), req)); }
+  if (parts[0] === 'admin' && parts.length <= 1) { const u2 = new URL(url); u2.pathname = '/'; const r0 = await env.ASSETS.fetch(new Request(u2.toString(), req)); const h = new Headers(r0.headers); h.set('cache-control', 'no-cache'); h.set('x-robots-tag', 'noindex'); return new Response(r0.body, { status: r0.status, headers: h }); }
   /* role sign-in pages (/signin/owner…) load files by relative path – serve /signin/libs/x from /libs/x */
   if (parts[0] === 'signin' && parts.length > 2 && !DOORS[parts[1]]) { const u2 = new URL(url); u2.pathname = '/' + parts.slice(1).join('/'); return env.ASSETS.fetch(new Request(u2.toString(), req)); }
   if (parts[0] === 'signin' && parts.length === 2 && !DOORS[parts[1]] && /\.[a-z0-9]{2,5}$/i.test(parts[1])) { const u2 = new URL(url); u2.pathname = '/' + parts[1]; return env.ASSETS.fetch(new Request(u2.toString(), req)); }
