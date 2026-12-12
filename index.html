@@ -20260,5 +20260,139 @@ window.stStart=stStart;window.stBuild=stBuild;
 }catch(e){console.error('screen tours',e)}})();
 </script>
 
+<script>
+/* ===================== 🎨 MENU STUDIO (Dec 2026)
+   Colour-coded sections, ⭐ shortcuts, 🕘 recent, 🏢 my department, themes & backgrounds, text size, spacing,
+   section order / show / hide / colour – for each person, with company and department defaults set by
+   owners and administrators. Works on top of the 21-section menu. */
+(function(){try{
+const MX_COL={'Ownership Centre':'#facc15','Administrator Centre':'#f87171','Start':'#fbbf24','Company Management':'#38bdf8','User Management':'#818cf8','Workflow & Approvals':'#f59e0b','Project Management':'#60a5fa','Document Control':'#2dd4bf','Training & Competency':'#c084fc','HR & Workforce':'#fb923c','Procurement':'#4ade80','Plant & Equipment':'#eab308','Finance & Payments':'#34d399','Communications':'#22d3ee','Media Centre':'#f472b6','BIM & Digital Twin':'#a78bfa','AI Command Centre':'#e879f9','Reports & Analytics':'#93c5fd','Marketplace & Integrations':'#a3e635','Quality & QA/QC':'#4ade80','Compliance & HSEQ':'#fb7185','Customer Portal':'#f0abfc','System Settings':'#94a3b8'};
+/* menu themes: [name, background, text, hover, section titles, search box, light?] */
+const MX_TH={midnight:['Midnight','#0f172a','#cbd5e1','#1e293b','#64748b','#1e293b'],charcoal:['Charcoal','#18181b','#d4d4d8','#27272a','#71717a','#27272a'],navy:['Deep navy','#0b1f44','#cfe0ff','#13306a','#7aa0e0','#13306a'],royal:['Royal','#1e1b4b','#c7d2fe','#312e81','#818cf8','#312e81'],forest:['Forest','#052e16','#bbf7d0','#14532d','#4ade80','#14532d'],plum:['Plum','#2e1065','#e9d5ff','#4c1d95','#c084fc','#4c1d95'],
+ brand:['Company colour','linear-gradient(180deg,color-mix(in srgb,var(--acc) 45%,#0f172a) 0%,#0f172a 55%)','#e2e8f0','rgba(255,255,255,.08)','#94a3b8','#1e293b'],sunset:['Sunset','linear-gradient(180deg,#1e1b4b 0%,#7c2d12 100%)','#fde7d0','rgba(255,255,255,.1)','#fdba74','rgba(0,0,0,.25)'],ocean:['Ocean','linear-gradient(180deg,#082f49 0%,#134e4a 100%)','#cffafe','rgba(255,255,255,.08)','#5eead4','rgba(0,0,0,.25)'],
+ concrete:['Concrete (light)','#e9edf2','#1f2937','#d6dde6','#64748b','#ffffff',1],white:['White (light)','#ffffff','#1f2937','#f1f5f9','#64748b','#f1f5f9',1],sand:['Sand (light)','#f5efe3','#3b2f1e','#eadfc8','#8a6d3b','#fffaf0',1]};
+const MX_BG={default:['Standard grey','#eef0f3'],white:['White','#ffffff'],sand:['Warm sand','#f6f1e7'],sky:['Sky','#eaf2fb'],mint:['Mint','#eaf6ef'],blush:['Blush','#fbeff2'],slate:['Slate','#e2e8f0'],lilac:['Lilac','#f1edfb']};
+const MX_PAL=['#f472b6','#38bdf8','#a3e635','#fbbf24','#c084fc','#2dd4bf','#fb923c','#818cf8'];
+function mxScol(o){try{(typeof SEC!=='undefined'?SEC:[]).forEach(([n],i)=>{if(!o[n]){let h=0;for(const ch of n)h=(h*31+ch.charCodeAt(0))>>>0;o[n]=MX_PAL[h%MX_PAL.length]}})}catch(e){}return o}
+const LSK='mx';const P=()=>LS.get(LSK,{})||{};const setP=o=>{LS.set(LSK,Object.assign({},P(),o));mxApply();renderSide()};
+const isAdm=()=>myRole()==='Admin'||(typeof ADMIN!=='undefined'&&ADMIN);
+const CO=()=>((Store.c()||{}).menuCo)||{};
+function myDept(){try{const L=typeof cdMine==='function'?cdMine():[];return L&&L.length?L[0]:null}catch(e){return null}}
+const lum=h=>{const m=/^#?([0-9a-f]{6})$/i.exec(h||'');if(!m)return 0;const n=parseInt(m[1],16);return ((n>>16&255)*299+(n>>8&255)*587+(n&255)*114)/1000};
+function eff(){const p=P(),B=CO().base||{},dk=myDept(),D=dk?((CO().depts||{})[dk]||{}):{};
+ return {theme:p.theme||B.theme||'midnight',custom:p.custom||B.custom||'',bg:p.bg||B.bg||'default',bgCustom:p.bgCustom||B.bgCustom||'',acc:p.acc||'',size:p.size||'m',dens:p.dens||'n',colours:p.colours!==undefined?p.colours:(B.colours!==undefined?B.colours:true),
+  order:p.order||B.order||null,hidden:p.hidden||[...new Set([...(B.hidden||[]),...(D.hidden||[])])],scol:mxScol(Object.assign({},MX_COL,B.scol||{},p.scol||{})),recent:p.recent!==false,deptOn:p.deptOn!==false,favs:p.favs||[],dept:dk,deptOpen:D.open||null}}
+/* ---------- styles ---------- */
+(function(){const st=document.createElement('style');st.id='mx_css';st.textContent=`
+#side.mxt{background:var(--sbg)!important;color:var(--sfg)}#side.mxt .sitem{color:var(--sfg)}#side.mxt .sitem:hover{background:var(--shv);color:var(--sfg)}
+#side.mxt .sgrp{color:var(--sgc)}#side.mxt .sqw{background:var(--sbg0)}#side.mxt #side_q{background:var(--sinp);color:var(--sfg);border-color:color-mix(in srgb,var(--sfg) 22%,transparent)}
+#side.mxt .sfoot,#side.mxt .sproj .small{color:var(--sgc)}#side.mxt .sitem.on{background:var(--acc);color:var(--accInk)}
+#side .sitem{font-size:var(--mxfs,14px);padding:var(--mxpad,7px) 10px}
+#side.mxc .sgrp.mxs{justify-content:flex-start;text-align:left;color:var(--sc);background:color-mix(in srgb,var(--sc) 13%,transparent);border-radius:10px;padding:7px 10px;margin:10px 0 3px;letter-spacing:.9px}
+#side.mxc .sgrp.mxs .si2{display:inline-grid;place-items:center;width:24px;height:24px;border-radius:7px;background:color-mix(in srgb,var(--sc) 28%,transparent);margin-right:8px}
+#side.mxc .sitem.mxs{border-left:3px solid color-mix(in srgb,var(--sc) 35%,transparent);border-radius:0 10px 10px 0;margin-left:4px;width:calc(100% - 4px)}
+#side.mxc .sitem.mxs:hover{border-left-color:var(--sc)}#side.mxc .sitem.mxs.on{background:var(--sc);color:#0b1020;border-left-color:var(--sc)}
+#side .mxbar{display:flex;gap:6px;margin:2px 0 8px}#side .mxbar button{flex:1;border:1px solid color-mix(in srgb,currentColor 25%,transparent);background:transparent;color:inherit;border-radius:10px;padding:7px 4px;font:700 12.5px Barlow,system-ui;cursor:pointer}
+#side .mxbar button:hover{background:color-mix(in srgb,currentColor 10%,transparent)}
+#side .mxg{font-size:11px;font-weight:800;letter-spacing:1.1px;text-transform:uppercase;margin:12px 10px 4px;display:flex;justify-content:space-between;align-items:center;opacity:.85}
+#side .mxg button{background:none;border:0;color:inherit;font:700 11px Barlow,system-ui;cursor:pointer;opacity:.8;letter-spacing:0;text-transform:none}
+#side .sitem .mxstar{margin-left:auto;opacity:0;padding:0 2px;font-size:14px;flex:none;transition:opacity .12s}#side .sitem:hover .mxstar{opacity:.75}#side .sitem .mxstar.on{opacity:.9;color:#facc15}
+#side .mxfav .mxstar{display:none}
+#side .mxchips{display:flex;flex-wrap:wrap;gap:6px;margin:2px 6px 6px}#side .mxchips button{border:0;border-radius:99px;padding:5px 10px;background:color-mix(in srgb,currentColor 10%,transparent);color:inherit;font:600 12.5px Barlow,system-ui;cursor:pointer;max-width:100%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#side .mxchips button:hover{background:color-mix(in srgb,currentColor 18%,transparent)}
+.mxsw{display:grid;grid-template-columns:repeat(auto-fill,minmax(96px,1fr));gap:8px}.mxsw button{border:2px solid var(--line);border-radius:12px;padding:0;overflow:hidden;cursor:pointer;background:#fff;text-align:left}
+.mxsw button.on{border-color:var(--acc);box-shadow:0 0 0 3px color-mix(in srgb,var(--acc) 35%,transparent)}.mxsw .pv{height:46px;display:flex;flex-direction:column;justify-content:center;gap:4px;padding:0 8px}.mxsw .pv i{display:block;height:5px;border-radius:3px;opacity:.75}.mxsw b{display:block;font:700 12px Barlow,system-ui;padding:5px 7px;color:#0f172a;background:#fff}
+.mxseg{display:inline-flex;border:1.5px solid var(--line);border-radius:12px;overflow:hidden}.mxseg button{border:0;background:#fff;padding:8px 14px;font:700 13px Barlow,system-ui;cursor:pointer}.mxseg button.on{background:var(--acc);color:var(--accInk)}
+.mxrow{display:flex;align-items:center;gap:8px;padding:8px 10px;border:1.5px solid var(--line);border-radius:12px;margin:6px 0;background:#fff}.mxrow .dot{width:14px;height:14px;border-radius:50%;flex:none}.mxrow input[type=color]{width:38px;height:30px;border:0;background:none;padding:0;cursor:pointer}
+.mxrow.off{opacity:.5}#side.mxc .sgrp.mxs::after{margin-left:auto}.mxtabs{display:flex;gap:6px;flex-wrap:wrap;margin:8px 0 12px}`;document.head.appendChild(st)})();
+/* ---------- apply colours to the whole app ---------- */
+function mxApply(){try{const e=eff();const sd=$('#side');const de=document.documentElement;
+ const bg=e.bg==='custom'&&/^#[0-9a-f]{6}$/i.test(e.bgCustom)?e.bgCustom:(MX_BG[e.bg]||MX_BG.default)[1];de.style.setProperty('--bg',bg);
+ if(e.acc&&/^#[0-9a-f]{6}$/i.test(e.acc)){de.style.setProperty('--acc',e.acc);de.style.setProperty('--accInk',lum(e.acc)>150?'#1a1200':'#fff')}
+ if(!sd)return;let T=MX_TH[e.theme]||MX_TH.midnight;if(e.theme==='custom'&&/^#[0-9a-f]{6}$/i.test(e.custom)){const l=lum(e.custom)>150;T=['Custom',e.custom,l?'#1f2937':'#e2e8f0',l?'rgba(0,0,0,.07)':'rgba(255,255,255,.09)',l?'#64748b':'#94a3b8',l?'#ffffff':'rgba(0,0,0,.25)',l]}
+ sd.classList.add('mxt');sd.style.setProperty('--sbg',T[1]);sd.style.setProperty('--sbg0',/gradient/.test(T[1])?'transparent':T[1]);sd.style.setProperty('--sfg',T[2]);sd.style.setProperty('--shv',T[3]);sd.style.setProperty('--sgc',T[4]);sd.style.setProperty('--sinp',T[5]);
+ sd.style.setProperty('--mxfs',{s:'13px',m:'14px',l:'16px',xl:'18px'}[e.size]||'14px');sd.style.setProperty('--mxpad',{c:'5px',n:'7px',r:'10px'}[e.dens]||'7px');sd.classList.toggle('mxc',!!e.colours)}catch(err){}}
+{const _a=typeof applyTheme==='function'?applyTheme:null;if(_a)applyTheme=function(){const r=_a.apply(this,arguments);mxApply();return r}}
+/* ---------- recent screens ---------- */
+{const _g=go;go=function(v){const r=_g.apply(this,arguments);try{if(v&&!['home','plans','more'].includes(v)){const L=(LS.get('mxRecent',[])||[]).filter(x=>x!==v);L.unshift(v);LS.set('mxRecent',L.slice(0,8))}}catch(e){}return r}}
+/* ---------- the menu itself ---------- */
+function mxItemInfo(v){for(const [g,its] of sideItems())for(const it of its)if(Array.isArray(it)&&it[0]===v)return {v,ic:it[1],n:it[2],g};const a=(typeof APPS!=='undefined'&&APPS[v]);return a?{v,ic:a[0],n:a[1]}:null}
+const mxBtn=(x,cls)=>`<button class="sitem ${cls||''}" data-act="sideGo" data-v="${esc(x.v)}"><span class="si">${x.ic}</span><span class="sl">${esc(x.n)}</span></button>`;
+{const _r=renderSide;renderSide=function(){
+ try{const e0=eff();if(LS.get('menuShut',null)===null&&e0.deptOpen&&typeof SEC!=='undefined')LS.set('menuShut',SEC.map(x=>x[0]).filter(n=>!e0.deptOpen.includes(n)))}catch(e){}
+ const r=_r.apply(this,arguments);try{const el=$('#side');if(!el||LS.get('menuClassic',false))return r;const e=eff();mxApply();
+ const kids=[...el.children];const head=[],blocks=[],tail=[];let cur=null;
+ kids.forEach(ch=>{if(ch.classList.contains('sgrp')){cur={g:ch.dataset.g||ch.textContent.trim(),nodes:[ch]};blocks.push(cur)}else if(cur&&ch.classList.contains('sitem'))cur.nodes.push(ch);else if(!cur)head.push(ch);else tail.push(ch)});
+ const ord=e.order||[];const ix=g=>{const i=ord.indexOf(g);return i<0?1000+blocks.findIndex(b=>b.g===g):i};blocks.sort((a,b)=>ix(a.g)-ix(b.g));
+ const hid=new Set(e.hidden||[]);const keep=blocks.filter(b=>!hid.has(b.g)||b.nodes.some(n=>n.classList.contains('on')));
+ keep.forEach(b=>{const c=e.scol[b.g]||'#94a3b8';b.nodes.forEach(n=>{n.classList.add('mxs');n.style.setProperty('--sc',c)})});
+ const favs=e.favs||[];
+ keep.forEach(b=>b.nodes.forEach(n=>{if(n.classList.contains('sitem')&&n.dataset.v&&!n.querySelector('.mxstar'))n.insertAdjacentHTML('beforeend',`<span class="mxstar ${favs.includes(n.dataset.v)?'on':''}" data-act="mxFav" data-v="${esc(n.dataset.v)}" title="${favs.includes(n.dataset.v)?'Remove from':'Add to'} my shortcuts">${favs.includes(n.dataset.v)?'★':'☆'}</span>`)}));
+ let top=`<div class="mxbar"><button data-act="mxOpen" data-t="look" title="Colours, background, sections, shortcuts">🎨 Customise</button><button data-act="mxAll" data-o="1" title="Open every section">⊞ Open all</button><button data-act="mxAll" data-o="0" title="Close every section">⊟ Close all</button></div>`;
+ const F=favs.map(mxItemInfo).filter(Boolean);top+=`<div class="mxg"><span>⭐ My shortcuts</span><button data-act="mxOpen" data-t="favs">✎ Edit</button></div>`+(F.length?F.map(x=>mxBtn(x,'mxfav'+(x.v===S.view?' on':''))).join(''):`<button class="sitem" data-act="mxOpen" data-t="favs"><span class="si">＋</span><span class="sl">Add your favourite screens</span></button>`);
+ if(e.deptOn&&typeof cdList==='function'){try{const M=(typeof cdMine==='function'?cdMine():[]).map(k=>cdList().find(d=>d.k===k)).filter(Boolean);if(M.length)top+=`<div class="mxg"><span>🏢 My department</span></div>`+M.map(d=>`<button class="sitem" data-act="mxDept" data-k="${esc(d.k)}" style="--sc:${esc(d.c||'#94a3b8')}"><span class="si">${d.ic||'🏢'}</span><span class="sl">${esc(d.n)}</span></button>`).join('')}catch(err){}}
+ if(e.recent){const R=(LS.get('mxRecent',[])||[]).filter(v=>!favs.includes(v)).map(mxItemInfo).filter(Boolean).slice(0,5);if(R.length)top+=`<div class="mxg"><span>🕘 Recent</span><button data-act="mxRecClr">Clear</button></div><div class="mxchips">${R.map(x=>`<button data-act="sideGo" data-v="${esc(x.v)}" title="${esc(x.n)}">${x.ic} ${esc(x.n)}</button>`).join('')}</div>`}
+ const holder=document.createElement('div');holder.className='mxtop';holder.innerHTML=top;
+ const ae=document.activeElement;const keepF=ae&&el.contains(ae)&&ae.tagName==='INPUT';const ss=keepF?ae.selectionStart:0;const scr=el.scrollTop;el.innerHTML='';head.forEach(n=>el.appendChild(n));el.appendChild(holder);keep.forEach(b=>b.nodes.forEach(n=>el.appendChild(n)));tail.forEach(n=>el.appendChild(n));el.scrollTop=scr;if(keepF){try{ae.focus();ae.setSelectionRange(ss,ss)}catch(e){}}
+ }catch(err){console.error('menu studio',err)}return r}}
+
+/* ---------- the customise sheet ---------- */
+function mxSecs(){const e=eff();const all=(typeof SEC!=='undefined'?SEC:[]).map(x=>x[0]);const o=e.order||[];return all.slice().sort((a,b)=>{const ia=o.indexOf(a),ib=o.indexOf(b);return (ia<0?1000+all.indexOf(a):ia)-(ib<0?1000+all.indexOf(b):ib)})}
+const secIc=n=>((typeof SEC!=='undefined'?SEC:[]).find(x=>x[0]===n)||[])[1]||'•';
+function mxSheet(t){S.mxT=t||S.mxT||'look';const e=eff();const p=P();const adm=isAdm();const tab=S.mxT;
+ const tabs=[['look','🎨 Look'],['secs','📋 Sections'],['favs','⭐ Shortcuts']].concat(adm?[['co','🏢 Company & departments']]:[]);
+ let b='';
+ if(tab==='look'){const TH=Object.entries(MX_TH);
+  b=`<h4 style="margin:6px 0">Menu theme</h4><div class="mxsw">${TH.map(([k,t])=>`<button class="${e.theme===k?'on':''}" data-act="mxSet" data-k="theme" data-v="${k}"><div class="pv" style="background:${t[1]}"><i style="background:${t[2]};width:70%"></i><i style="background:${t[4]};width:45%"></i><i style="background:var(--acc);width:58%"></i></div><b>${esc(t[0])}</b></button>`).join('')}<button class="${e.theme==='custom'?'on':''}" data-act="mxSet" data-k="theme" data-v="custom"><div class="pv" style="background:${/^#/.test(e.custom)?e.custom:'conic-gradient(#f87171,#facc15,#4ade80,#38bdf8,#a78bfa,#f87171)'}"></div><b>Your colour</b></button></div>
+  <div class="row mt" style="gap:8px;align-items:center"><span class="small">Your own menu colour</span><input type="color" id="mx_custom" value="${/^#[0-9a-f]{6}$/i.test(e.custom)?e.custom:'#1f2937'}"></div>
+  <h4 style="margin:16px 0 6px">App background</h4><div class="mxsw">${Object.entries(MX_BG).map(([k,v])=>`<button class="${e.bg===k?'on':''}" data-act="mxSet" data-k="bg" data-v="${k}"><div class="pv" style="background:${v[1]}"><i style="background:#fff;width:80%;height:14px;border-radius:5px;opacity:1;box-shadow:0 1px 2px rgba(0,0,0,.1)"></i></div><b>${esc(v[0])}</b></button>`).join('')}<button class="${e.bg==='custom'?'on':''}" data-act="mxSet" data-k="bg" data-v="custom"><div class="pv" style="background:${/^#/.test(e.bgCustom)?e.bgCustom:'conic-gradient(#fee2e2,#fef9c3,#dcfce7,#dbeafe,#ede9fe,#fee2e2)'}"></div><b>Your colour</b></button></div>
+  <div class="row mt" style="gap:8px;align-items:center"><span class="small">Your own background colour</span><input type="color" id="mx_bgc" value="${/^#[0-9a-f]{6}$/i.test(e.bgCustom)?e.bgCustom:'#eef0f3'}"></div>
+  <h4 style="margin:16px 0 6px">Highlight colour</h4><div class="row" style="gap:8px;align-items:center;flex-wrap:wrap"><input type="color" id="mx_acc" value="${/^#[0-9a-f]{6}$/i.test(e.acc)?e.acc:(getComputedStyle(document.documentElement).getPropertyValue('--acc').trim()||'#f59e0b')}"><span class="small">${e.acc?'Your own highlight':'Your company colour'}</span>${e.acc?'<button class="btn sm" data-act="mxSet" data-k="acc" data-v="">Use company colour</button>':''}</div>
+  <h4 style="margin:16px 0 6px">Text size</h4><div class="mxseg">${[['s','Small'],['m','Normal'],['l','Large'],['xl','Extra large']].map(([k,n])=>`<button class="${e.size===k?'on':''}" data-act="mxSet" data-k="size" data-v="${k}">${n}</button>`).join('')}</div>
+  <h4 style="margin:16px 0 6px">Spacing</h4><div class="mxseg">${[['c','Compact'],['n','Normal'],['r','Roomy']].map(([k,n])=>`<button class="${e.dens===k?'on':''}" data-act="mxSet" data-k="dens" data-v="${k}">${n}</button>`).join('')}</div>
+  <div class="mt">${[['colours','🌈 Colour-code the sections',e.colours],['recent','🕘 Show recent screens',e.recent],['deptOn','🏢 Show my department',e.deptOn]].map(([k,n,on])=>`<label class="mxrow" style="cursor:pointer"><input type="checkbox" data-act="mxTog" data-k="${k}" ${on?'checked':''} style="width:20px;height:20px"> <b class="grow">${n}</b></label>`).join('')}</div>`}
+ if(tab==='secs'){const L=mxSecs();const hid=new Set(e.hidden);
+  b=`<div class="sub small">Put the sections you use most at the top, hide the ones you don’t need and pick a colour for each. Sections you’re not allowed to use stay hidden whatever you choose.</div>${L.map((n,i)=>`<div class="mxrow ${hid.has(n)?'off':''}"><span class="dot" style="background:${e.scol[n]}"></span><span style="font-size:18px">${secIc(n)}</span><b class="grow">${esc(n)}</b><input type="color" data-mxcol="${esc(n)}" value="${e.scol[n]}" title="Section colour"><button class="btn sm" data-act="mxMv" data-n="${esc(n)}" data-d="-1" ${i?'':'disabled'} aria-label="Move up">↑</button><button class="btn sm" data-act="mxMv" data-n="${esc(n)}" data-d="1" ${i<L.length-1?'':'disabled'} aria-label="Move down">↓</button><button class="btn sm" data-act="mxHide" data-n="${esc(n)}">${hid.has(n)?'🙈 Hidden':'👁 Shown'}</button></div>`).join('')}`}
+ if(tab==='favs'){const F=e.favs;const all=[];sideItems().forEach(([g,its])=>its.forEach(it=>{if(Array.isArray(it)&&typeof modOK==='function'&&modOK(sideMod(it[0]))&&!all.some(x=>x.v===it[0]))all.push({v:it[0],ic:it[1],n:it[2],g})}));const q=String(S.mxq||'').toLowerCase();
+  b=`<div class="sub small">Shortcuts sit at the top of the menu. You can also tap the ☆ next to any screen in the menu.</div>${F.map((v,i)=>{const x=mxItemInfo(v);return x?`<div class="mxrow"><span style="font-size:18px">${x.ic}</span><b class="grow">${esc(x.n)}</b><button class="btn sm" data-act="mxFmv" data-i="${i}" data-d="-1" ${i?'':'disabled'}>↑</button><button class="btn sm" data-act="mxFmv" data-i="${i}" data-d="1" ${i<F.length-1?'':'disabled'}>↓</button><button class="btn sm" data-act="mxFav" data-v="${esc(v)}">★ Remove</button></div>`:''}).join('')||'<div class="empty">No shortcuts yet – add some below.</div>'}
+  <h4 style="margin:14px 0 6px">Add screens</h4><input class="in" id="mx_q" placeholder="🔎 Search – e.g. RAMS, timesheets, invoices" value="${esc(S.mxq||'')}" autocomplete="off"><div id="mx_all">${mxAllHTML(all,F,q)}</div>`}
+ if(tab==='co'&&adm){const C=CO();const D=(typeof cdList==='function'?cdList():[]);const dk=S.mxDept||(D[0]&&D[0].k);const DD=(C.depts||{})[dk]||{};const L=mxSecs();
+  b=`<div class="card"><b>Company default menu</b><div class="sub small">Everyone who hasn’t customised their own menu sees this: theme, background, section order, hidden sections and colours.</div><div class="row mt" style="gap:8px;flex-wrap:wrap"><button class="btn pri" data-act="mxCoSave">💾 Use my menu as the company default</button>${C.base?'<button class="btn" data-act="mxCoClear">Remove company default</button>':''}</div>${C.base?`<div class="small mt">Set ${C.base.at?fmtDT(C.base.at):''}${C.base.by?' by '+esc(C.base.by):''}.</div>`:''}</div>
+  <div class="card mt"><b>Menus by department</b><div class="sub small">Choose which sections each department sees, and which open first. People see their own department’s menu until they customise it.</div>
+  ${D.length?`<select class="in mt" id="mx_dept">${D.map(d=>`<option value="${esc(d.k)}" ${d.k===dk?'selected':''}>${d.ic||'🏢'} ${esc(d.n)}</option>`).join('')}</select>
+  <div class="mt">${L.map(n=>{const show=!(DD.hidden||[]).includes(n);const open=(DD.open||[]).includes(n);return `<div class="mxrow ${show?'':'off'}"><span class="dot" style="background:${e.scol[n]}"></span><span>${secIc(n)}</span><b class="grow">${esc(n)}</b><label class="small row" style="gap:4px"><input type="checkbox" data-act="mxDTog" data-w="show" data-n="${esc(n)}" ${show?'checked':''}> Show</label><label class="small row" style="gap:4px"><input type="checkbox" data-act="mxDTog" data-w="open" data-n="${esc(n)}" ${open?'checked':''}> Open first</label></div>`}).join('')}</div>`:'<div class="empty mt">No departments yet – add them in Departments.</div>'}</div>`}
+ sheet(`<h3>🎨 Customise your menu</h3><div class="mxtabs">${tabs.map(([k,n])=>`<button class="btn sm ${k===tab?'pri':''}" data-act="mxOpen" data-t="${k}">${n}</button>`).join('')}</div>${b}<div class="sbtns"><button class="btn" data-act="mxReset">↺ Reset my menu</button><button class="btn pri" data-act="closeSheet">Done</button></div>`)}
+function mxAllHTML(all,F,q){return all.filter(x=>!q||x.n.toLowerCase().includes(q)||String(x.g).toLowerCase().includes(q)).slice(0,80).map(x=>`<div class="mxrow"><span style="font-size:18px">${x.ic}</span><b class="grow">${esc(x.n)}<br><small style="font-weight:500;color:var(--mute)">${esc(x.g)}</small></b><button class="btn sm ${F.includes(x.v)?'pri':''}" data-act="mxFav" data-v="${esc(x.v)}" data-k="sheet">${F.includes(x.v)?'★ Added':'☆ Add'}</button></div>`).join('')}
+const reopen=()=>{const sc=($('#sheet')||{}).scrollTop||0;mxSheet(S.mxT);const sh=$('#sheet');if(sh)sh.scrollTop=sc};
+async function mxCoSet(fn){if(!isAdm())return;const c=clone(Store.c());c.menuCo=c.menuCo||{};fn(c.menuCo);await Store.putCfg(c);renderSide();reopen()}
+Object.assign(H,{
+ mxOpen:t=>{try{if($('#side').classList.contains('open'))closeSide()}catch(e){}mxSheet(t.dataset.t)},
+ mxSet:t=>{const o={};o[t.dataset.k]=t.dataset.v;setP(o);reopen()},
+ mxTog:t=>{const o={};o[t.dataset.k]=!!t.checked;setP(o)},
+ mxAll:t=>{if(typeof SEC==='undefined')return;LS.set('menuShut',t.dataset.o==='1'?[]:SEC.map(x=>x[0]));renderSide()},
+ mxFav:(t,ev)=>{if(ev&&ev.stopPropagation){ev.stopPropagation();ev.preventDefault&&ev.preventDefault()}const v=t.dataset.v;const F=eff().favs.slice();const i=F.indexOf(v);if(i>=0)F.splice(i,1);else F.push(v);setP({favs:F});toast(i>=0?'☆ Removed from your shortcuts':'⭐ Added to your shortcuts');if($('#sheet')&&$('#sheet').classList.contains('open')&&S.mxT==='favs')reopen()},
+ mxFmv:t=>{const F=eff().favs.slice();const i=+t.dataset.i,j=i+(+t.dataset.d);if(j<0||j>=F.length)return;[F[i],F[j]]=[F[j],F[i]];setP({favs:F});reopen()},
+ mxMv:t=>{const L=mxSecs();const i=L.indexOf(t.dataset.n),j=i+(+t.dataset.d);if(i<0||j<0||j>=L.length)return;[L[i],L[j]]=[L[j],L[i]];setP({order:L});reopen()},
+ mxHide:t=>{const H2=new Set(eff().hidden);H2.has(t.dataset.n)?H2.delete(t.dataset.n):H2.add(t.dataset.n);setP({hidden:[...H2]});reopen()},
+ mxReset:()=>{LS.set(LSK,{});try{localStorage.removeItem('sf_menuShut')}catch(e){}const de=document.documentElement;de.style.removeProperty('--bg');try{applyTheme()}catch(e){}mxApply();renderSide();reopen();toast('↺ Back to your company’s menu')},
+ mxRecClr:()=>{LS.set('mxRecent',[]);renderSide()},
+ mxDept:t=>{closeSide&&closeSide();if(typeof CD!=='undefined')CD.k=t.dataset.k;go('depts')},
+ mxCoSave:()=>{if(!confirm('Make your current menu (theme, background, order, hidden sections and colours) the default for everyone in your company? People who customised their own menu keep theirs.'))return;const e=eff();mxCoSet(C=>{C.base={theme:e.theme,custom:e.custom,bg:e.bg,bgCustom:e.bgCustom,order:mxSecs(),hidden:e.hidden,scol:P().scol||{},colours:e.colours,at:Date.now(),by:me()||''}});toast('🏢 Company default menu saved')},
+ mxCoClear:()=>mxCoSet(C=>{delete C.base}),
+ mxDTog:t=>{const dk=S.mxDept||(cdList()[0]||{}).k;if(!dk)return;mxCoSet(C=>{C.depts=C.depts||{};const D=C.depts[dk]=C.depts[dk]||{hidden:[],open:[]};const n=t.dataset.n;if(t.dataset.w==='show'){const s=new Set(D.hidden||[]);t.checked?s.delete(n):s.add(n);D.hidden=[...s]}else{const s=new Set(D.open||[]);t.checked?s.add(n):s.delete(n);D.open=[...s]}})}
+});
+document.addEventListener('change',e=>{const t=e.target;if(!t)return;
+ if(t.id==='mx_custom'){setP({theme:'custom',custom:t.value});reopen()}else if(t.id==='mx_bgc'){setP({bg:'custom',bgCustom:t.value});reopen()}else if(t.id==='mx_acc'){setP({acc:t.value});reopen()}
+ else if(t.dataset&&t.dataset.mxcol){const sc=Object.assign({},P().scol||{});sc[t.dataset.mxcol]=t.value;setP({scol:sc});reopen()}
+ else if(t.id==='mx_dept'){S.mxDept=t.value;reopen()}});
+document.addEventListener('input',e=>{if(e.target&&e.target.id==='mx_q'){S.mxq=e.target.value;const all=[];sideItems().forEach(([g,its])=>its.forEach(it=>{if(Array.isArray(it)&&modOK(sideMod(it[0]))&&!all.some(x=>x.v===it[0]))all.push({v:it[0],ic:it[1],n:it[2],g})}));const box=$('#mx_all');if(box)box.innerHTML=mxAllHTML(all,eff().favs,S.mxq.toLowerCase())}});
+/* a way in from Settings and the System Settings section too */
+try{if(typeof SEC_ADD!=='undefined'){SEC_ADD.push(['mxstudio','🎨','Customise menu, colours & background']);Object.assign(SEC_V,{mxstudio:'System Settings'});Object.assign(VIEW_MOD,{mxstudio:'more'});Object.assign(APPS,{mxstudio:['🎨','Customise menu & colours']})}}catch(e){}
+{const _sg=sideGo;sideGo=function(v){if(v==='mxstudio'){closeSide();return mxSheet('look')}return _sg.apply(this,arguments)}}
+window.mxSheet=mxSheet;window.mxEff=eff;
+setTimeout(()=>{mxApply();try{renderSide()}catch(e){}},300);
+}catch(e){console.error('menu studio',e)}})();
+</script>
+
 </body>
 </html>
