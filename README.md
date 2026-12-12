@@ -29,6 +29,11 @@ Buildings · infrastructure · roads · rail · airports · ports · utilities �
 | C-OS CAD™ | 2D drafting in real millimetres – layers, snaps, typed lengths, dimensions, templates, AI sketch; DXF import/export for AutoCAD; scaled PDF with title block | ✅ Live |
 | Drawing reader | Reads title block, rooms, tags, levels and scale from PDF drawings; with AI also issues, quantities and RFIs | ✅ Live |
 | Sign in with Microsoft / Google | Single sign-on for the platform, set up by administrators in the app | ✅ Live (needs your app codes) |
+| Automatic user set-up (SCIM 2.0) | Microsoft Entra ID, Google or Okta add, update and suspend logins; counts towards the plan | ✅ Live (needs a token from User Management) |
+| Card payments (Stripe) | Customers pay monthly or yearly in their own currency; plan and paid-until update by themselves; card portal | ✅ Live (needs STRIPE_SECRET_KEY + STRIPE_WEBHOOK_SECRET) |
+| Provider Console & /admin console | Provider’s prices, customers, support inbox and payments kept apart from customer companies | ✅ Live |
+| Check-ups | Switches for system health, site safety, approvals, login security, plus smart daily check-ups | ✅ Live |
+| 24/7 support | AI first, then chat, phone, WhatsApp, email or video with the provider’s team | ✅ Live (add your phone & email in Support details) |
 | C-OS CRM™ | Customers, website, adverts | 🟡 Partial |
 | C-OS AI™ | AI assistant, AI writer, AI review, AI translation, AI workflows | ✅ Live (needs `ANTHROPIC_API_KEY`) |
 | C-OS Knowledge™ | 203+ laws, schemes, safe methods, substances, company standards and lessons learned – AI writes from them with references | ✅ Live |

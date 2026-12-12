@@ -318,10 +318,101 @@ async function supList(db, lid) { const T = await kvGet(db, 'sup_inbox', {}); re
 async function licensePublic(req, env, db, parts) { if (!isProvider(env)) return J(404, { error: 'Not found' }); const key = req.headers.get('x-cos-license') || ''; if (!/^COS-[0-9A-F-]{20,60}$/.test(key)) return J(403, { error: 'Licence key missing' });
   const h = await licHash(key); const L = await kvGet(db, 'licenses', {}); const x = Object.values(L).find(l => l.keyHash === h); if (!x) return J(404, { error: 'Unknown licence' });
   if (parts[2] === 'check' && req.method === 'GET') { if (x.status === 'suspended') return J(403, { error: 'Licence suspended' }); x.seenAt = Date.now(); await kvSet(db, 'licenses', L);
-    return J(200, { id: x.id, company: x.company, country: x.country, currency: x.currency, plan: x.plan, addons: x.addons || [], seats: x.seats === undefined ? '' : x.seats, tb: x.tb === undefined ? '' : x.tb, paidUntil: x.paidUntil || null, trialEnd: x.trialEnd || null, price: x.price == null ? null : x.price, offer: x.offer || '', catalog: (c => { c.offers = c.offers.filter(o => !o.code || o.id === x.offer); return c; })(await catalogGet(db)) }); }
+    return J(200, { id: x.id, company: x.company, country: x.country, currency: x.currency, plan: x.plan, addons: x.addons || [], seats: x.seats === undefined ? '' : x.seats, tb: x.tb === undefined ? '' : x.tb, paidUntil: x.paidUntil || null, trialEnd: x.trialEnd || null, price: x.price == null ? null : x.price, offer: x.offer || '', billing: { on: stripeOn(env), card: !!x.stripeCustomer, status: x.subStatus || '', period: x.billPeriod || '', lastPaid: x.lastPaid || null }, catalog: (c => { c.offers = c.offers.filter(o => !o.code || o.id === x.offer); return c; })(await catalogGet(db)) }); }
   if (parts[2] === 'support') { if (req.method === 'GET') return J(200, { tickets: await supList(db, x.id) }); if (req.method === 'POST') { const d = await body(req, 2e4); return J(200, { ticket: await supAdd(db, x.id, x.company, d) }); } }
+  if (parts[2] === 'checkout' && req.method === 'POST') { const d = await body(req, 4e3); return await billCheckout(env, db, await catalogGet(db), x, d); }
+  if (parts[2] === 'portal' && req.method === 'POST') { const d = await body(req, 4e3); return await billPortal(env, x, d); }
   if (parts[2] === 'request' && req.method === 'POST') { const d = await body(req, 4e3); const R = await kvGet(db, 'lic_requests', []); R.push({ id: 'q' + hex(rnd(5)), lid: x.id, company: x.company, what: String(d.what || '').replace(/[<>]/g, '').slice(0, 200), by: String(d.by || '').replace(/[<>]/g, '').slice(0, 80), at: Date.now(), done: false }); await kvSet(db, 'lic_requests', R.slice(-500)); return J(200, { ok: true }); }
   return J(405, { error: 'Not allowed' }); }
+/* ---------- 💳 card payments (Stripe) – provider only, keys in Cloudflare secrets STRIPE_SECRET_KEY + STRIPE_WEBHOOK_SECRET ---------- */
+const ZERO_DEC = new Set(['BIF', 'CLP', 'DJF', 'GNF', 'JPY', 'KMF', 'KRW', 'MGA', 'PYG', 'RWF', 'UGX', 'VND', 'VUV', 'XAF', 'XOF', 'XPF']);
+const stripeOn = env => !!(env.STRIPE_SECRET_KEY && /^(sk|rk)_(live|test)_[A-Za-z0-9]{8,}$/.test(String(env.STRIPE_SECRET_KEY)));
+const stripeBase = env => { const b = String(env.STRIPE_API_BASE || ''); try { const u = new URL(b); if (/^(localhost|127\.0\.0\.1)$/.test(u.hostname)) return b.replace(/\/+$/, ''); } catch (e) {} return 'https://api.stripe.com'; };
+function sForm(o, pre, out) { out = out || []; for (const [k, v] of Object.entries(o)) { if (v === undefined || v === null) continue; const key = pre ? pre + '[' + k + ']' : k;
+  if (typeof v === 'object') sForm(v, key, out); else out.push(encodeURIComponent(key) + '=' + encodeURIComponent(String(v))); } return out.join('&'); }
+async function stripe(env, path, data, method) { const r = await fetch(stripeBase(env) + '/v1/' + path, { method: method || 'POST', headers: { authorization: 'Bearer ' + env.STRIPE_SECRET_KEY, 'content-type': 'application/x-www-form-urlencoded', 'stripe-version': '2024-06-20' }, body: data ? sForm(data) : undefined });
+  const j = await r.json().catch(() => ({})); if (!r.ok) throw Object.assign(new Error((j.error && j.error.message) || 'Card payments are not available right now'), { code: 502 }); return j; }
+function priceConv(o, cur, C) { if (!o || o.price == null) return null; if (o.prices && o.prices[cur] != null) return +o.prices[cur]; if (cur === C.base) return +o.price; const r = (C.rates || {})[cur]; if (!r) return null; const v = o.price * r; if (!v) return 0;
+  if (C.round === 'exact') return Math.round(v * 100) / 100; if (C.round === 'whole') return Math.ceil(v); if (v < 100) return Math.max(0.99, Math.ceil(v) - 0.01); if (v < 10000) return Math.ceil(v / 5) * 5 - (Math.ceil(v / 5) * 5 % 10 === 0 ? 1 : 0); return Math.ceil(v / 100) * 100; }
+function offerPick(cat, lic, plan) { const now = Date.now(); let best = null; for (const o of cat.offers || []) { if (!o.on || (o.from && now < o.from) || (o.until && now > o.until)) continue; if (o.code && o.id !== lic.offer) continue;
+  if ((o.countries || []).length && !o.countries.includes(lic.country)) continue; if ((o.plans || []).length && !o.plans.includes(plan)) continue; if (+o.pct > 0 && (!best || +o.pct > +best.pct)) best = o; } return best; }
+/* the price a customer pays: plan (or their agreed price) + monthly add-ons, in their currency, monthly or yearly */
+function billQuote(cat, lic, plan, period) { const P = cat.plans[plan]; if (!P || P.on === false) return { error: 'That plan isn’t available.' }; if (P.price == null || P.from) return { error: 'This plan is priced on request – send a request and we’ll quote.' };
+  const C = cat.currency; const cur = lic.currency && C.enabled.includes(lic.currency) && (lic.currency === C.base || (C.rates || {})[lic.currency] || (P.prices || {})[lic.currency] != null) ? lic.currency : C.base;
+  let m = plan === lic.plan && lic.price != null ? +lic.price : priceConv(P, cur, C); if (m == null) return { error: 'No price is set for ' + cur + '.' }; const lines = [{ n: P.n, v: m }];
+  for (const a of lic.addons || []) { const A = cat.addons[a]; if (A && A.on !== false && !A.oneoff && +A.price > 0) { const v = priceConv(A, cur, C); if (v) lines.push({ n: A.n, v }); }
+    else if (PLAN_PRODUCTS.includes(a) && P.mods !== '*' && !(P.mods || []).includes(a) && cat.products[a]) { const v = priceConv(cat.products[a], cur, C); if (v) lines.push({ n: cat.products[a].n, v }); } }
+  const monthly = Math.round(lines.reduce((s, l) => s + l.v, 0) * 100) / 100; if (!(monthly > 0)) return { error: 'This plan is free – nothing to pay.' };
+  const yearly = Math.round(monthly * (12 - (+C.yearlyFree || 0)) * 100) / 100; const amount = period === 'year' ? yearly : monthly; const minor = ZERO_DEC.has(cur) ? Math.round(amount) : Math.round(amount * 100);
+  return { plan, name: P.n, cur, monthly, yearly, amount, minor, period: period === 'year' ? 'year' : 'month', lines, offer: offerPick(cat, lic, plan), vatNote: C.vatNote || '' }; }
+const billReturnOK = u => { try { const x = new URL(String(u)); return (x.protocol === 'https:' || /^(localhost|127\.0\.0\.1)$/.test(x.hostname)) && !x.username && !x.password; } catch (e) { return false; } };
+async function billCheckout(env, db, cat, lic, d) { if (!stripeOn(env)) return J(503, { error: 'Card payments aren’t switched on yet – your provider will send an invoice instead.', code: 'billing_off' });
+  const q = billQuote(cat, lic, String(d.plan || lic.plan || ''), d.period); if (q.error) return J(400, { error: q.error }); if (!billReturnOK(d.returnUrl)) return J(400, { error: 'Return address not allowed' });
+  const back = String(d.returnUrl).split('#')[0]; const sess = { mode: 'subscription', client_reference_id: lic.id, success_url: back + '#billing=done', cancel_url: back + '#billing=cancel', 'metadata': { lid: lic.id, plan: q.plan, period: q.period },
+    subscription_data: { metadata: { lid: lic.id, plan: q.plan, period: q.period } }, allow_promotion_codes: 'false', billing_address_collection: 'required', 'tax_id_collection': { enabled: 'true' },
+    line_items: { 0: { quantity: 1, price_data: { currency: q.cur.toLowerCase(), unit_amount: q.minor, recurring: { interval: q.period }, product_data: { name: 'Construction-OS – ' + q.name + (q.lines.length > 1 ? ' + ' + (q.lines.length - 1) + ' add-on' + (q.lines.length > 2 ? 's' : '') : '') } } } } };
+  if (lic.stripeCustomer) sess.customer = lic.stripeCustomer; else if (/^[^\s@]+@[^\s@]+\.[a-z]{2,}$/i.test(String(lic.contact || ''))) sess.customer_email = lic.contact;
+  if (q.offer) { const cp = await stripe(env, 'coupons', Object.assign({ percent_off: Math.min(100, +q.offer.pct), name: String(q.offer.n || q.offer.pct + '% off').slice(0, 40) }, q.offer.months ? { duration: 'repeating', duration_in_months: +q.offer.months } : { duration: 'forever' })); sess.discounts = { 0: { coupon: cp.id } }; delete sess.allow_promotion_codes; }
+  const s = await stripe(env, 'checkout/sessions', sess); return J(200, { url: s.url, quote: q }); }
+async function billPortal(env, lic, d) { if (!stripeOn(env)) return J(503, { error: 'Card payments aren’t switched on yet.', code: 'billing_off' }); if (!lic.stripeCustomer) return J(400, { error: 'No card on file yet – choose a plan and pay first.' }); if (!billReturnOK(d.returnUrl)) return J(400, { error: 'Return address not allowed' });
+  const s = await stripe(env, 'billing_portal/sessions', { customer: lic.stripeCustomer, return_url: String(d.returnUrl).split('#')[0] }); return J(200, { url: s.url }); }
+async function stripeVerify(env, raw, sig) { const sec = String(env.STRIPE_WEBHOOK_SECRET || ''); if (!sec) return false; const p = {}; for (const kv of String(sig || '').split(',')) { const [k, v] = kv.split('='); (p[k] = p[k] || []).push(v); }
+  const t = +(p.t || [])[0]; if (!t || Math.abs(Date.now() / 1000 - t) > 300) return false; const key = await crypto.subtle.importKey('raw', enc.encode(sec), { name: 'HMAC', hash: 'SHA-256' }, false, ['sign']);
+  const want = hex(await crypto.subtle.sign('HMAC', key, enc.encode(t + '.' + raw))); return (p.v1 || []).some(v => { if (!v || v.length !== want.length) return false; let x = 0; for (let i = 0; i < v.length; i++) x |= v.charCodeAt(i) ^ want.charCodeAt(i); return x === 0; }); }
+async function stripeWebhook(req, env, db) { if (!isProvider(env)) return J(404, { error: 'Not found' }); const raw = await req.text(); if (raw.length > 5e5) return J(413, { error: 'too large' });
+  if (!(await stripeVerify(env, raw, req.headers.get('stripe-signature')))) return J(400, { error: 'Bad signature' }); let ev; try { ev = JSON.parse(raw); } catch (e) { return J(400, { error: 'Bad body' }); }
+  const seen = await kvGet(db, 'stripe_seen', []); if (seen.includes(ev.id)) return J(200, { ok: true, duplicate: true });
+  const L = await kvGet(db, 'licenses', {}); const o = (ev.data && ev.data.object) || {}; const byLid = id => id && L[id] ? L[id] : null; const bySub = s => Object.values(L).find(l => s && l.stripeSub === s) || null;
+  const log = (l, what) => { l.billLog = [{ at: Date.now(), what }].concat(l.billLog || []).slice(0, 50); }; let l = null;
+  if (ev.type === 'checkout.session.completed') { l = byLid(o.client_reference_id || (o.metadata || {}).lid); if (l) { const m = o.metadata || {}; if (m.plan) l.plan = m.plan; l.stripeCustomer = o.customer || l.stripeCustomer; l.stripeSub = o.subscription || l.stripeSub; l.billing = 'card'; l.billPeriod = m.period || 'month'; l.subStatus = 'active'; delete l.trialEnd;
+    if (!l.paidUntil || l.paidUntil < Date.now()) l.paidUntil = Date.now() + (m.period === 'year' ? 366 : 32) * 864e5; log(l, 'Card payment set up – ' + (l.plan || '') + ', ' + (m.period === 'year' ? 'yearly' : 'monthly')); } }
+  else if (ev.type === 'invoice.paid' || ev.type === 'invoice.payment_succeeded') { l = bySub(o.subscription) || byLid(((o.subscription_details || {}).metadata || {}).lid); if (l) { const ends = ((o.lines && o.lines.data) || []).map(x => x.period && x.period.end).filter(Boolean); const end = ends.length ? Math.max(...ends) * 1000 : Date.now() + 32 * 864e5; if (!l.paidUntil || end > l.paidUntil) l.paidUntil = end; l.subStatus = 'active'; l.lastPaid = { at: Date.now(), amount: (o.amount_paid || 0), cur: String(o.currency || '').toUpperCase(), invoice: o.hosted_invoice_url || '' }; log(l, 'Payment received'); } }
+  else if (ev.type === 'invoice.payment_failed') { l = bySub(o.subscription); if (l) { l.subStatus = 'past_due'; log(l, 'Card payment failed – Stripe will retry'); } }
+  else if (ev.type === 'customer.subscription.updated') { l = bySub(o.id) || byLid((o.metadata || {}).lid); if (l) { l.subStatus = o.status; if (o.cancel_at_period_end) log(l, 'Cancelled – ends at the end of the paid period'); const p = o.metadata && o.metadata.plan; if (p) l.plan = p; } }
+  else if (ev.type === 'customer.subscription.deleted') { l = bySub(o.id); if (l) { l.subStatus = 'cancelled'; log(l, 'Subscription ended'); } }
+  if (l) await kvSet(db, 'licenses', L); await kvSet(db, 'stripe_seen', [ev.id].concat(seen).slice(0, 500)); return J(200, { ok: true }); }
+
+/* ---------- 🔄 automatic user set-up (SCIM 2.0) – Microsoft Entra ID, Google, Okta … ---------- */
+const SCIM_U = 'urn:ietf:params:scim:schemas:core:2.0:User', SCIM_LIST = 'urn:ietf:params:scim:api:messages:2.0:ListResponse', SCIM_ERR = 'urn:ietf:params:scim:api:messages:2.0:Error', SCIM_PATCH = 'urn:ietf:params:scim:api:messages:2.0:PatchOp';
+const SJ = (st, o) => new Response(JSON.stringify(o), { status: st, headers: { 'content-type': 'application/scim+json; charset=utf-8', 'cache-control': 'no-store' } });
+const SE = (st, detail, type) => SJ(st, Object.assign({ schemas: [SCIM_ERR], status: String(st), detail }, type ? { scimType: type } : {}));
+const scimLevel = l => LEVELS[l] && l !== 'owner' ? l : 'crew';
+function scimUser(u, base) { const nm = String(u.name || '').trim(); const sp = nm.lastIndexOf(' '); return { schemas: [SCIM_U], id: u.id, externalId: u.scimExt || undefined, userName: u.login, displayName: nm, name: { formatted: nm, givenName: sp > 0 ? nm.slice(0, sp) : nm, familyName: sp > 0 ? nm.slice(sp + 1) : '' },
+  active: u.status === 'active', emails: /@/.test(u.login) ? [{ value: u.login, primary: true, type: 'work' }] : [], title: u.job || undefined, phoneNumbers: u.phone ? [{ value: u.phone, type: 'work' }] : undefined,
+  'urn:ietf:params:scim:schemas:extension:enterprise:2.0:User': { department: u.dept || undefined, organization: u.org || undefined }, meta: { resourceType: 'User', created: new Date(u.createdAt || Date.now()).toISOString(), lastModified: new Date(u.updatedAt || u.createdAt || Date.now()).toISOString(), location: base + '/Users/' + u.id } }; }
+function scimApply(u, d) { const ent = d['urn:ietf:params:scim:schemas:extension:enterprise:2.0:User'] || {}; const nm = d.displayName || (d.name && (d.name.formatted || [d.name.givenName, d.name.familyName].filter(Boolean).join(' ')));
+  const p = cleanProfile({ name: nm || u.name, org: ent.organization != null ? ent.organization : u.org, dept: ent.department != null ? ent.department : u.dept, job: d.title != null ? d.title : u.job, phone: ((d.phoneNumbers || [])[0] || {}).value || u.phone, orgType: u.orgType, depts: u.depts, tier: u.tier, duty: u.duty, until: u.until });
+  Object.assign(u, p); if (d.externalId !== undefined) u.scimExt = String(d.externalId || '').slice(0, 200); if (d.active !== undefined) u.status = (d.active === true || d.active === 'true' || d.active === 'True') ? 'active' : 'suspended'; u.updatedAt = Date.now(); }
+async function scimApi(req, env, url, parts) { const db = env.DB; if (!db) return SE(500, 'Database not connected'); await schema(db); const A = await loadAuth(db);
+  const S = A.scim || {}; const tok = String(req.headers.get('authorization') || '').replace(/^Bearer\s+/i, ''); if (!S.on || !S.hash || !tok || (await tokHash('scim|' + tok)) !== S.hash) return SE(401, 'Not authorised – check the secret token in Construction-OS → Administrator Centre → Automatic user set-up.');
+  const base = url.origin + '/scim/v2'; const res = parts[2] || ''; const id = parts[3]; const save = async (what, who) => { audit(A, { name: 'Automatic user set-up' }, what, who || ''); A.scim.lastAt = Date.now(); await saveAuth(db, A); };
+  if (res === 'ServiceProviderConfig') return SJ(200, { schemas: ['urn:ietf:params:scim:schemas:core:2.0:ServiceProviderConfig'], patch: { supported: true }, bulk: { supported: false, maxOperations: 0, maxPayloadSize: 0 }, filter: { supported: true, maxResults: 200 }, changePassword: { supported: false }, sort: { supported: false }, etag: { supported: false }, authenticationSchemes: [{ type: 'oauthbearertoken', name: 'Bearer token', description: 'Secret token from Construction-OS' }] });
+  if (res === 'ResourceTypes') return SJ(200, { schemas: [SCIM_LIST], totalResults: 1, Resources: [{ schemas: ['urn:ietf:params:scim:schemas:core:2.0:ResourceType'], id: 'User', name: 'User', endpoint: '/Users', schema: SCIM_U }] });
+  if (res === 'Schemas') return SJ(200, { schemas: [SCIM_LIST], totalResults: 1, Resources: [{ id: SCIM_U, name: 'User' }] });
+  if (res === 'Groups') return id ? SE(404, 'Groups are not used – set each person’s access level in Construction-OS') : SJ(200, { schemas: [SCIM_LIST], totalResults: 0, startIndex: 1, itemsPerPage: 0, Resources: [] });
+  if (res !== 'Users') return SE(404, 'Not found');
+  if (req.method === 'GET' && !id) { let L = Object.values(A.users); const f = url.searchParams.get('filter') || ''; const m = f.match(/^\s*(userName|externalId|emails(?:\.value)?|id)\s+eq\s+"([^"]*)"\s*$/i);
+    if (f && !m) return SE(400, 'Only “eq” filters on userName, externalId, emails or id are supported', 'invalidFilter');
+    if (m) { const k = m[1].toLowerCase(), v = m[2]; L = L.filter(u => k === 'username' || k.startsWith('emails') ? u.login === loginKey(v) : k === 'externalid' ? u.scimExt === v : u.id === v); }
+    const start = Math.max(1, +url.searchParams.get('startIndex') || 1), count = Math.min(200, Math.max(0, url.searchParams.has('count') ? +url.searchParams.get('count') : 100)); const page = L.slice(start - 1, start - 1 + count);
+    return SJ(200, { schemas: [SCIM_LIST], totalResults: L.length, startIndex: start, itemsPerPage: page.length, Resources: page.map(u => scimUser(u, base)) }); }
+  if (req.method === 'POST' && !id) { let d; try { d = await body(req, 1e5); } catch (e) { return SE(400, 'Bad request'); } const login = loginKey(d.userName || ((d.emails || [])[0] || {}).value);
+    if (!/^[^\s@/]+@[^\s@/]+\.[a-z]{2,}$/i.test(login) && !/^[a-z0-9][a-z0-9._-]{2,31}$/.test(login)) return SE(400, 'userName must be an email address', 'invalidValue');
+    if (findLogin(A, login)) return SE(409, 'A login for ' + login + ' already exists', 'uniqueness'); { const se = await planSeatErr(env, db, A, 1); if (se) { const j = await se.json(); return SE(se.status === 402 ? 403 : se.status, j.error); } }
+    const u = { id: 'u' + hex(rnd(6)), login, level: scimLevel(S.level), status: 'active', mustChange: false, createdAt: Date.now(), createdBy: 'scim', scim: true }; scimApply(u, d); if (!u.name) u.name = login.split('@')[0]; await setPw(u, genPw() + genPw());
+    A.users[u.id] = u; await save('created (automatic user set-up)', u.name + ' (' + login + ')'); return SJ(201, scimUser(u, base)); }
+  const u = id && A.users[id]; if (!u) return SE(404, 'User not found');
+  if (req.method === 'GET') return SJ(200, scimUser(u, base));
+  if (u.level === 'owner' && req.method !== 'GET') return SE(403, 'The owner can only be changed inside Construction-OS');
+  if (req.method === 'PUT') { let d; try { d = await body(req, 1e5); } catch (e) { return SE(400, 'Bad request'); } const was = u.status; scimApply(u, d); if (u.status !== 'active' && was === 'active') kill(A, u.id); await save('updated (automatic user set-up)', u.name); return SJ(200, scimUser(u, base)); }
+  if (req.method === 'PATCH') { let d; try { d = await body(req, 1e5); } catch (e) { return SE(400, 'Bad request'); } const was = u.status; const x = {};
+    for (const op of (d.Operations || []).slice(0, 50)) { const o = String(op.op || '').toLowerCase(); if (o !== 'replace' && o !== 'add') continue; const path = String(op.path || ''); const v = op.value;
+      if (!path && v && typeof v === 'object') Object.assign(x, v); else if (/^active$/i.test(path)) x.active = v; else if (/^displayName$/i.test(path)) x.displayName = v; else if (/^name\.givenName$/i.test(path)) x.name = Object.assign(x.name || {}, { givenName: v }); else if (/^name\.familyName$/i.test(path)) x.name = Object.assign(x.name || {}, { familyName: v });
+      else if (/^title$/i.test(path)) x.title = v; else if (/^externalId$/i.test(path)) x.externalId = v; else if (/department$/i.test(path)) x['urn:ietf:params:scim:schemas:extension:enterprise:2.0:User'] = Object.assign(x['urn:ietf:params:scim:schemas:extension:enterprise:2.0:User'] || {}, { department: v }); }
+    if (x.name && !x.displayName && !x.name.formatted) { const sp = String(u.name || '').lastIndexOf(' '); x.name = { givenName: x.name.givenName != null ? x.name.givenName : (sp > 0 ? u.name.slice(0, sp) : u.name), familyName: x.name.familyName != null ? x.name.familyName : (sp > 0 ? u.name.slice(sp + 1) : '') }; }
+    scimApply(u, x); if (u.status !== 'active' && was === 'active') kill(A, u.id); await save(x.active !== undefined ? (u.status === 'active' ? 'activated (automatic user set-up)' : 'suspended (automatic user set-up)') : 'updated (automatic user set-up)', u.name); return SJ(200, scimUser(u, base)); }
+  if (req.method === 'DELETE') { A.removed[u.id] = Object.assign({}, u, { removedAt: Date.now(), removedBy: 'scim' }); delete A.users[u.id]; kill(A, u.id); await save('removed (automatic user set-up)', u.name + ' (' + u.login + ')'); return new Response(null, { status: 204 }); }
+  return SE(405, 'Not allowed'); }
 /* ---------- C-OS Drive storage: Cloudflare R2 (pay-as-you-go, no size cap) when a bucket is bound as DRIVE; otherwise the database ---------- */
 const R2OK = env => !!(env && env.DRIVE && typeof env.DRIVE.put === 'function');
 async function blobStore(env, db, buf, type, by) { type = String(type || 'application/octet-stream').slice(0, 120);
@@ -605,6 +696,7 @@ async function api(req, env, url, parts, ctx) {
       if (u) { for (const k of Object.keys(A.fails)) delete A.fails[k]; if (A.policy && A.policy.lockdown) A.policy.lockdown = false; A.resets.push(OR.id); await saveAuth(db, A); } } }
   { const rl = await rateGate(req, db, r); if (rl) return rl; }
   if (r === 'license') return await licensePublic(req, env, db, parts);
+  if (r === 'stripe' && parts[2] === 'webhook' && req.method === 'POST') return await stripeWebhook(req, env, db);
   if (r === 'status') return J(200, Object.assign({ sso: await ssoReady(db, env, A), setup: !Object.keys(A.users).length, needCode: !!env.SETUP_CODE, ai: !!env.ANTHROPIC_API_KEY, edition: 'cloudflare', recovery: recReady(env, A) }, await company(db)));
   if (r === 'setup' && req.method === 'POST') { if (Object.keys(A.users).length) return J(403, { error: 'Already set up.' }); const d = await body(req, 1e5);
     if (env.SETUP_CODE && String(d.code || '').trim() !== String(env.SETUP_CODE).trim()) return J(403, { error: 'Enter the set-up code (from your Cloudflare settings).' });
@@ -800,6 +892,21 @@ async function api(req, env, url, parts, ctx) {
     if (req.method === 'DELETE') { await kvSet(db, 'catalog', null); return J(200, { catalog: await catalogGet(db) }); }
     return J(405, { error: 'Not allowed' }); }
   if (r === 'licenses') return await licenseApi(req, env, db, parts, me, url);
+  if (r === 'billing') { const lic = env.COS_LICENSE_KEY && env.COS_PROVIDER_URL;
+    if (req.method === 'GET') { if (isProvider(env)) return J(200, { mode: 'provider', on: stripeOn(env), webhookSecret: !!env.STRIPE_WEBHOOK_SECRET, webhook: url.origin + '/api/stripe/webhook', test: /^(sk|rk)_test_/.test(String(env.STRIPE_SECRET_KEY || '')) });
+      if (lic) { const L = await licFetch(env, db); return J(200, Object.assign({ mode: 'licence' }, (L && L.billing) || { on: false })); } return J(200, { mode: 'settings', on: false }); }
+    if (rank(me) < 4) return J(403, { error: 'Only owners and administrators can manage payments.' });
+    if (parts[2] === 'refresh' && req.method === 'POST') { await kvSet(db, 'lic_cache', null); return J(200, { plan: await planInfo(env, db) }); }
+    if ((parts[2] === 'checkout' || parts[2] === 'portal') && req.method === 'POST') { if (!lic) return J(400, { error: isProvider(env) ? 'This is the provider’s own Construction-OS – it doesn’t pay itself.' : 'Payments are arranged with your provider.' });
+      const d = await body(req, 4e3); try { const rr = await fetch(String(env.COS_PROVIDER_URL).replace(/\/+$/, '') + '/api/license/' + parts[2], { method: 'POST', headers: { 'x-cos-license': String(env.COS_LICENSE_KEY), 'content-type': 'application/json' }, body: JSON.stringify({ plan: d.plan, period: d.period, returnUrl: d.returnUrl }) });
+        const j = await rr.json().catch(() => ({})); if (rr.ok) audit(A, me, parts[2] === 'checkout' ? 'opened card payment' : 'opened billing portal', d.plan || ''), await save(); return J(rr.status, j); } catch (e) { return J(502, { error: 'Your provider can’t be reached right now – try again shortly.' }); } }
+    return J(405, { error: 'Not allowed' }); }
+  if (r === 'scimset') { if (rank(me) < 4) return J(403, { error: 'Only owners and administrators can change automatic user set-up.' }); const Sc = A.scim || {};
+    const out = () => ({ on: !!Sc.on, token: !!Sc.hash, level: scimLevel(Sc.level || 'crew'), lastAt: Sc.lastAt || null, url: url.origin + '/scim/v2', users: Object.values(A.users).filter(u => u.scim).length });
+    if (req.method === 'GET') return J(200, out());
+    if (req.method === 'POST') { const d = await body(req, 4e3); let token = null; if (d.rotate) { token = 'cos_scim_' + hex(rnd(32)); Sc.hash = await tokHash('scim|' + token); Sc.at = Date.now(); }
+      if (d.on !== undefined) Sc.on = !!d.on && !!Sc.hash; if (d.level !== undefined) Sc.level = scimLevel(d.level); A.scim = Sc; audit(A, me, token ? 'made a new automatic user set-up token' : 'changed automatic user set-up', Sc.on ? 'on' : 'off'); await save(); return J(200, Object.assign(out(), { secret: token })); }
+    return J(405, { error: 'Not allowed' }); }
   if (r === 'support') { const lic = env.COS_LICENSE_KEY && env.COS_PROVIDER_URL; const who = me.name || me.login;
     if (parts[2] === 'inbox') { if (!isProvider(env)) return J(403, { error: 'Only the Construction-OS provider sees the support inbox.' }); if (rank(me) < 4) return J(403, { error: 'Only owners and administrators answer support.' });
       if (req.method === 'GET') return J(200, { tickets: await supList(db, null) });
@@ -1072,6 +1179,7 @@ async function coreBackfill(db) { const f = await db.prepare("SELECT v FROM kv W
   if (st.length) await db.batch(st); await db.prepare("INSERT INTO kv (k, v) VALUES ('core_mirror_v1', ?) ON CONFLICT(k) DO UPDATE SET v = excluded.v").bind(JSON.stringify({ at: Date.now(), records: n })).run(); return n; }
 
 const COS_APP = { async fetch(req, env, ctx) { const url = new URL(req.url); const parts = url.pathname.split('/').filter(Boolean);
+  if (parts[0] === 'scim' && parts[1] === 'v2') { try { return await scimApi(req, env, url, parts); } catch (e) { return SE(500, 'Server error'); } }
   if (parts[0] === 'api') { try { return await api(req, env, url, parts, ctx); } catch (e) { return J(500, { error: 'Server error – ' + String(e && e.message || e).slice(0, 160) }); } }
   if (parts[0] === '_blob' && parts[1]) return blobGet(req, env, parts[1]);
   if (parts[0] === 's' && parts[1]) { try { return await shareGet(req, env, parts[1], url.searchParams.has('download')); } catch (e) { return new Response('Error', { status: 500 }); } }
