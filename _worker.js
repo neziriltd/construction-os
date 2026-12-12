@@ -1055,6 +1055,9 @@ const COS_APP = { async fetch(req, env, ctx) { const url = new URL(req.url); con
   if (parts[0] === 'supplier' && parts[1] && !parts[2]) return html(SUP_HTML);
   if (parts[0] === 'p' && parts[1] === 'paid') { if (url.searchParams.get('s') && env.DB) { try { await schema(env.DB); await payCheck(env); } catch (e) {} } return html(PAID_HTML); }
   if (parts[0] === 'p' && parts[1] && !parts[2]) return html(PORTAL_HTML);
+  /* role sign-in pages (/signin/owner…) load files by relative path – serve /signin/libs/x from /libs/x */
+  if (parts[0] === 'signin' && parts.length > 2 && !DOORS[parts[1]]) { const u2 = new URL(url); u2.pathname = '/' + parts.slice(1).join('/'); return env.ASSETS.fetch(new Request(u2.toString(), req)); }
+  if (parts[0] === 'signin' && parts.length === 2 && !DOORS[parts[1]] && /\.[a-z0-9]{2,5}$/i.test(parts[1])) { const u2 = new URL(url); u2.pathname = '/' + parts[1]; return env.ASSETS.fetch(new Request(u2.toString(), req)); }
   const res = await env.ASSETS.fetch(req); if (url.pathname === '/' || url.pathname.endsWith('.html')) { const h = new Headers(res.headers); h.set('cache-control', 'no-cache'); return new Response(res.body, { status: res.status, headers: h }); } return res; } };
 /* ---------- 🔒 security headers on every response (Phase 0, Dec 2026) ---------- */
 const SEC_HDR = { 'strict-transport-security': 'max-age=31536000; includeSubDomains', 'x-content-type-options': 'nosniff', 'referrer-policy': 'strict-origin-when-cross-origin', 'x-frame-options': 'SAMEORIGIN', 'content-security-policy': "frame-ancestors 'self'; base-uri 'self'; object-src 'none'", 'permissions-policy': 'camera=(self), microphone=(self), geolocation=(self), payment=(self), interest-cohort=()' };
