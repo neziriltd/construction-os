@@ -26,6 +26,8 @@ You are developing **Construction-OS™**, a cloud-native operating system for t
 - Keep every view registered in `SEC_ADD`, `SEC_V`, `VIEW_MOD`, `PARENT` and `APPS` so search, menus, help and tours find it.
 
 ## Before every push
-Run the regression suite (`web_all`, `acc_api`, `core_test`, `web_roles`, `doclib_test`, `nav_test`, `sheq_test`, `rams2_test`, `render_test`, `menu_test`, `dc_test`, `hseq_test`) on a fresh server. All must pass.
+Run the regression suite with `tests/run.sh` (`web_all`, `acc_api`, `core_test`, `web_roles`, `doclib_test`, `nav_test`, `sheq_test`, `rams2_test`, `render_test`, `menu_test`, `dc_test`, `hseq_test`) on a fresh server. All must pass.
+
+Push to the `staging` branch, not `main`. GitHub Actions (`.github/workflows/tests.yml`) runs the same checks and publishes to `main` – which the live sites build from – only when every check passes.
 
 Commit messages describe the change in plain words.

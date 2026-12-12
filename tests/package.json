@@ -1,0 +1,6 @@
+{
+  "name": "construction-os-tests",
+  "private": true,
+  "description": "Regression checks run by GitHub before every change goes live",
+  "devDependencies": { "playwright": "1.63.0" }
+}

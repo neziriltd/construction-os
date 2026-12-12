@@ -1,0 +1,3 @@
+const {chromium}=require('playwright');(async()=>{const b=await chromium.launch();const U='http://localhost:8796';const ctx=await b.newContext({viewport:{width:1300,height:850}});await ctx.request.post(U+'/api/login',{data:{login:'s@n.co.uk',password:'Secret123'}});
+const p=await ctx.newPage();const errs=[];p.on('pageerror',e=>errs.push(e.message.slice(0,200)));await p.addInitScript(()=>{sessionStorage.setItem('cosSplash','1')});await p.goto(U+'/');await p.waitForTimeout(6000);
+const fn=require('./all_docs.js').toString();const R=await p.evaluate(`(${fn})()`);console.log(JSON.stringify({R,errs},null,1));await b.close()})();

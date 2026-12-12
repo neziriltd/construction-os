@@ -3,7 +3,7 @@
      (Owner, Administrator, Manager, Site operative, View only) and their department.
    • Everyone in the company shares the same live data. Files are kept in the database too.
    • Two-step verification, password rules, sign-out controls, suspend / remove / restore, history.
-   Needs a D1 database bound as DB (Pages project → Settings → Bindings). Optional secrets: SETUP_CODE, ANTHROPIC_API_KEY, AI_MODEL.
+   Needs a D1 database bound as DB (Pages project → Settings → Bindings). Optional secrets: SETUP_CODE, ANTHROPIC_API_KEY (or OPENAI_API_KEY / GEMINI_API_KEY as backups), AI_MODEL, RESEND_API_KEY + MAIL_FROM, STRIPE_*. Optional R2 bucket BACKUP for daily off-site backups.
    © 2026 Saimir Neziri. All rights reserved. */
 /* Owner recovery key fingerprint (SHA-256). The key itself is never stored here. Replace by setting a secret OWNER_RECOVERY_HASH in Cloudflare. */
 const OWNER_RECOVERY_HASH = 'b588e502bc7e5d2326f247b4ec83fdd3594b0584e95565618b8d1a95dc21cb9c';
@@ -413,6 +413,56 @@ async function scimApi(req, env, url, parts) { const db = env.DB; if (!db) retur
     scimApply(u, x); if (u.status !== 'active' && was === 'active') kill(A, u.id); await save(x.active !== undefined ? (u.status === 'active' ? 'activated (automatic user set-up)' : 'suspended (automatic user set-up)') : 'updated (automatic user set-up)', u.name); return SJ(200, scimUser(u, base)); }
   if (req.method === 'DELETE') { A.removed[u.id] = Object.assign({}, u, { removedAt: Date.now(), removedBy: 'scim' }); delete A.users[u.id]; kill(A, u.id); await save('removed (automatic user set-up)', u.name + ' (' + u.login + ')'); return new Response(null, { status: 204 }); }
   return SE(405, 'Not allowed'); }
+/* ---------- 🤖 AI with backups: Claude, ChatGPT and Gemini – keys in Cloudflare secrets, order chosen by administrators ---------- */
+const AI_P = { anthropic: { n: 'Claude (Anthropic)', key: 'ANTHROPIC_API_KEY', def: env => env.AI_MODEL || 'claude-sonnet-5-5' }, openai: { n: 'ChatGPT (OpenAI)', key: 'OPENAI_API_KEY', def: env => env.OPENAI_MODEL || 'gpt-6.2-sol' }, gemini: { n: 'Gemini (Google)', key: 'GEMINI_API_KEY', def: env => env.GEMINI_MODEL || 'gemini-flash-latest' } };
+const aiReady = env => Object.keys(AI_P).filter(k => env[AI_P[k].key]);
+const aiBase = (env, k) => { const b = String(env['AI_TEST_BASE'] || ''); try { const u = new URL(b); if (/^(localhost|127\.0\.0\.1)$/.test(u.hostname)) return b.replace(/\/+$/, '') + '/' + k; } catch (e) {} return { anthropic: 'https://api.anthropic.com', openai: 'https://api.openai.com', gemini: 'https://generativelanguage.googleapis.com' }[k]; };
+async function aiCfgGet(db) { const c = await kvGet(db, 'ai_cfg', {}); const order = (Array.isArray(c.order) ? c.order : []).filter(k => AI_P[k]); for (const k of Object.keys(AI_P)) if (!order.includes(k)) order.push(k); return { order, models: Object.assign({}, c.models || {}), off: (c.off || []).filter(k => AI_P[k]) }; }
+/* messages arrive as text or Claude-style blocks; each provider gets its own shape */
+const aiParts = m => typeof m.content === 'string' ? [{ type: 'text', text: m.content }] : (Array.isArray(m.content) ? m.content : []).filter(b => b && (b.type === 'text' || b.type === 'image'));
+async function aiCall(env, k, model, msgs, b) { const max = b.tier === 'fast' ? 2000 : 6000; let r, j;
+  if (k === 'anthropic') { r = await fetch(aiBase(env, k) + '/v1/messages', { method: 'POST', headers: { 'x-api-key': env.ANTHROPIC_API_KEY, 'anthropic-version': '2023-06-01', 'content-type': 'application/json' }, body: JSON.stringify({ model, max_tokens: max, messages: msgs, ...(b.web ? { tools: [{ type: 'web_search_20250305', name: 'web_search', max_uses: 5 }] } : {}) }) });
+    j = await r.json().catch(() => ({})); if (!r.ok) throw Object.assign(new Error((j.error && j.error.message) || 'AI error'), { st: r.status }); return (j.content || []).filter(c => c.type === 'text').map(c => c.text).join(''); }
+  if (k === 'openai') { const m2 = msgs.map(m => ({ role: m.role, content: aiParts(m).map(p => p.type === 'text' ? { type: 'text', text: p.text } : { type: 'image_url', image_url: { url: 'data:' + p.source.media_type + ';base64,' + p.source.data } }) }));
+    r = await fetch(aiBase(env, k) + '/v1/chat/completions', { method: 'POST', headers: { authorization: 'Bearer ' + env.OPENAI_API_KEY, 'content-type': 'application/json' }, body: JSON.stringify({ model, max_completion_tokens: max, messages: m2 }) });
+    j = await r.json().catch(() => ({})); if (!r.ok) throw Object.assign(new Error((j.error && j.error.message) || 'AI error'), { st: r.status }); return ((((j.choices || [])[0] || {}).message || {}).content) || ''; }
+  if (k === 'gemini') { const contents = msgs.map(m => ({ role: m.role === 'assistant' ? 'model' : 'user', parts: aiParts(m).map(p => p.type === 'text' ? { text: p.text } : { inline_data: { mime_type: p.source.media_type, data: p.source.data } }) }));
+    r = await fetch(aiBase(env, k) + '/v1beta/models/' + encodeURIComponent(model) + ':generateContent', { method: 'POST', headers: { 'x-goog-api-key': env.GEMINI_API_KEY, 'content-type': 'application/json' }, body: JSON.stringify({ contents, generationConfig: { maxOutputTokens: max }, ...(b.web ? { tools: [{ google_search: {} }] } : {}) }) });
+    j = await r.json().catch(() => ({})); if (!r.ok) throw Object.assign(new Error((j.error && j.error.message) || 'AI error'), { st: r.status }); return ((((j.candidates || [])[0] || {}).content || {}).parts || []).map(p => p.text || '').join(''); }
+  throw new Error('Unknown AI'); }
+async function aiRun(env, db, msgs, b) { const C = await aiCfgGet(db); const list = C.order.filter(k => env[AI_P[k].key] && !C.off.includes(k)); if (!list.length) return { st: 404, error: 'AI not configured' }; let last = null;
+  for (const k of list) { try { const text = await aiCall(env, k, String(C.models[k] || AI_P[k].def(env)).slice(0, 80), msgs, b); if (text || list.length === 1) return { text, by: k }; last = { st: 502, error: 'Empty answer' }; } catch (e) { last = { st: e.st === 429 ? 429 : 502, error: e.message || 'AI error' }; if (e.st === 400 && !/model/i.test(e.message || '')) break; } }
+  return last; }
+
+/* ---------- ✉ email alerts – Resend (RESEND_API_KEY + MAIL_FROM) or the company's connected Microsoft 365 / Google mailbox ---------- */
+const MAIL_KINDS = { approval: 'Approval requests', digest: 'Daily check-up summary to administrators', welcome: 'Welcome email when someone is added', mention: 'Messages and actions sent to a person' };
+const mailOn = (env, A) => !!((env.RESEND_API_KEY && env.MAIL_FROM) || (A.mailFrom && A.users[A.mailFrom.uid]));
+const mailTo = u => { const e = (u.rec && u.rec.email) || u.login; return /^[^\s@]+@[^\s@]+\.[a-z]{2,}$/i.test(e) ? e : ''; };
+const htmlEsc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+function mailHtml(co, title, text, link) { return `<div style="font-family:Arial,sans-serif;max-width:560px;margin:auto;border:1px solid #e2e8f0;border-radius:12px;overflow:hidden"><div style="background:#0f172a;color:#fbbf24;padding:14px 18px;font-weight:bold">Construction-OS · ${htmlEsc(co)}</div><div style="padding:18px;color:#0f172a"><h2 style="margin:0 0 10px;font-size:18px">${htmlEsc(title)}</h2><div style="white-space:pre-wrap;line-height:1.5">${htmlEsc(text)}</div>${link ? `<p style="margin-top:18px"><a href="${htmlEsc(link)}" style="background:#f59e0b;color:#0f172a;padding:10px 16px;border-radius:8px;text-decoration:none;font-weight:bold">Open in Construction-OS</a></p>` : ''}</div><div style="padding:10px 18px;font-size:12px;color:#64748b;background:#f8fafc">You get this because you have a Construction-OS login. Your administrator can change which emails are sent.</div></div>`; }
+async function mailNotify(env, db, A, url, me, d) { if (!mailOn(env, A)) return J(503, { error: 'Email isn’t switched on yet.', code: 'mail_off' }); const cfg = A.mailCfg || {}; const kind = MAIL_KINDS[d.kind] ? d.kind : 'mention';
+  if ((cfg.off || []).includes(kind)) return J(200, { sent: 0, skipped: 'switched off' });
+  const hr = Math.floor(Date.now() / 3600e3); const rk = 'mail_rate_' + me.id; const rc = await kvGet(db, rk, { h: 0, n: 0 }); if (rc.h === hr && rc.n >= 60) return J(429, { error: 'Too many emails this hour – try again later.' });
+  let ids = (Array.isArray(d.to) ? d.to : []).slice(0, 25); if (Array.isArray(d.toNames)) { const N = d.toNames.slice(0, 25).map(x => String(x || '').trim().toLowerCase()).filter(Boolean); for (const u of Object.values(A.users)) if (N.includes(String(u.name || '').toLowerCase()) || N.includes(u.login)) ids.push(u.id); ids = [...new Set(ids)].filter(id => id !== me.id).slice(0, 25); } if (kind === 'digest') { if (rank(me) < 4) return J(403, { error: 'Only administrators send the daily summary.' }); ids = Object.values(A.users).filter(u => rank(u) >= 4).map(u => u.id); }
+  const link = typeof d.link === 'string' && /^\/[^/]/.test(d.link) ? url.origin + d.link.slice(0, 300) : url.origin + '/'; const co = (await company(db)).company || 'your company'; let sent = 0; const fails = [];
+  for (const id of ids) { const u = A.users[id]; if (!u || u.status !== 'active' || (u.mailOff || []).includes(kind)) continue; const to = mailTo(u); if (!to) continue;
+    try { await recSendEmail(env, A, db, to, String(d.subject || 'Construction-OS').slice(0, 140), mailHtml(co, String(d.subject || '').slice(0, 140), String(d.text || '').slice(0, 4000) + (kind !== 'digest' ? '\n\n– ' + me.name : ''), link)); sent++; } catch (e) { fails.push(u.name); } }
+  await kvSet(db, rk, { h: hr, n: (rc.h === hr ? rc.n : 0) + sent }); return J(200, { sent, fails }); }
+
+/* ---------- 💾 automatic off-site backups – a full copy every day to R2 (BACKUP bucket, or the DRIVE bucket), kept 30 days ---------- */
+const BK_SKIP = new Set(['auth_session', 'rate', 'blobs', '_cf_KV', 'sqlite_sequence', 'd1_migrations']);
+const bkBucket = env => env.BACKUP || env.DRIVE || null; let BK_CHECKED = 0;
+const b64 = u8 => { let s = ''; for (let i = 0; i < u8.length; i += 0x8000) s += String.fromCharCode.apply(null, u8.subarray(i, i + 0x8000)); return btoa(s); };
+async function backupRun(env, why) { const db = env.DB, B = bkBucket(env); if (!db || !B) throw new Error('Add an R2 bucket (BACKUP or DRIVE) to switch on backups.');
+  const t = await db.prepare("SELECT name FROM sqlite_master WHERE type='table'").all(); const out = { app: 'Construction-OS', version: 1, at: new Date().toISOString(), why: why || 'daily', tables: {} }; let rows = 0;
+  for (const { name } of t.results || []) { if (BK_SKIP.has(name) || !/^[a-z_][a-z0-9_]*$/i.test(name)) continue; const all = []; for (let off = 0; ; off += 500) { const r = await db.prepare('SELECT * FROM "' + name + '" LIMIT 500 OFFSET ' + off).all(); const rs = r.results || [];
+      for (const x of rs) { for (const k of Object.keys(x)) { const v = x[k]; if (v instanceof ArrayBuffer) x[k] = { b64: b64(new Uint8Array(v)) }; else if (ArrayBuffer.isView(v)) x[k] = { b64: b64(new Uint8Array(v.buffer, v.byteOffset, v.byteLength)) }; else if (Array.isArray(v) && name === 'docs') x[k] = { b64: b64(Uint8Array.from(v)) }; } all.push(x); } if (rs.length < 500) break; }
+    out.tables[name] = all; rows += all.length; }
+  const gz = await new Response(new Blob([JSON.stringify(out)]).stream().pipeThrough(new CompressionStream('gzip'))).arrayBuffer(); const key = 'backups/' + out.at.slice(0, 19).replace(/[:T]/g, '-') + (why === 'manual' ? '-manual' : '') + '.json.gz';
+  await B.put(key, gz, { httpMetadata: { contentType: 'application/gzip' }, customMetadata: { rows: String(rows), why: out.why } });
+  const L = await kvGet(db, 'bk_list', []); L.unshift({ key, at: Date.now(), bytes: gz.byteLength, rows, why: out.why }); const keep = L.slice(0, 30); for (const x of L.slice(30)) { try { await B.delete(x.key); } catch (e) {} } await kvSet(db, 'bk_list', keep); await kvSet(db, 'bk_last', Date.now()); return keep[0]; }
+async function backupMaybe(env) { if (!env.DB || !bkBucket(env) || Date.now() - BK_CHECKED < 10 * 60e3) return; BK_CHECKED = Date.now(); try { await schema(env.DB); const last = await kvGet(env.DB, 'bk_last', 0); if (Date.now() - last < 23 * 3600e3) return;
+  const lock = await kvGet(env.DB, 'bk_lock', 0); if (Date.now() - lock < 15 * 60e3) return; await kvSet(env.DB, 'bk_lock', Date.now()); await backupRun(env, 'daily'); } catch (e) { try { await kvSet(env.DB, 'bk_err', { at: Date.now(), msg: String(e.message || e).slice(0, 200) }); } catch (x) {} } }
 /* ---------- C-OS Drive storage: Cloudflare R2 (pay-as-you-go, no size cap) when a bucket is bound as DRIVE; otherwise the database ---------- */
 const R2OK = env => !!(env && env.DRIVE && typeof env.DRIVE.put === 'function');
 async function blobStore(env, db, buf, type, by) { type = String(type || 'application/octet-stream').slice(0, 120);
@@ -697,7 +747,7 @@ async function api(req, env, url, parts, ctx) {
   { const rl = await rateGate(req, db, r); if (rl) return rl; }
   if (r === 'license') return await licensePublic(req, env, db, parts);
   if (r === 'stripe' && parts[2] === 'webhook' && req.method === 'POST') return await stripeWebhook(req, env, db);
-  if (r === 'status') return J(200, Object.assign({ sso: await ssoReady(db, env, A), setup: !Object.keys(A.users).length, needCode: !!env.SETUP_CODE, ai: !!env.ANTHROPIC_API_KEY, edition: 'cloudflare', recovery: recReady(env, A) }, await company(db)));
+  if (r === 'status') return J(200, Object.assign({ sso: await ssoReady(db, env, A), setup: !Object.keys(A.users).length, needCode: !!env.SETUP_CODE, ai: aiReady(env).length > 0, aiBy: aiReady(env), mail: mailOn(env, A), edition: 'cloudflare', recovery: recReady(env, A) }, await company(db)));
   if (r === 'setup' && req.method === 'POST') { if (Object.keys(A.users).length) return J(403, { error: 'Already set up.' }); const d = await body(req, 1e5);
     if (env.SETUP_CODE && String(d.code || '').trim() !== String(env.SETUP_CODE).trim()) return J(403, { error: 'Enter the set-up code (from your Cloudflare settings).' });
     const login = loginKey(d.login); if (!/^[^\s@/]+@[^\s@/]+\.[a-z]{2,}$/i.test(login)) return J(400, { error: 'Enter your email address.' }); if (!pwOK(A, d.password)) return J(400, { error: 'Password: at least 8 characters with letters and a number.' });
@@ -929,11 +979,28 @@ async function api(req, env, url, parts, ctx) {
       A.policy = Object.assign(POL(A), { sso: P }); audit(A, me, 'changed Microsoft / Google sign-in settings', ''); await save(); return J(200, { policy: P, ready: await ssoReady(db, env, A) }); }
     return J(405, { error: 'Not allowed' }); }
   if (r === 'drive' && parts[2] === 'usage') { const s = await db.prepare('SELECT COUNT(*) AS n, COALESCE(SUM(size),0) AS bytes, COALESCE(SUM(CASE WHEN parts = -1 THEN size ELSE 0 END),0) AS r2 FROM blobmeta').first(); return J(200, { files: s.n || 0, bytes: s.bytes || 0, r2bytes: s.r2 || 0, backend: R2OK(env) ? 'r2' : 'database', unlimited: R2OK(env), limitBytes: R2OK(env) ? null : 5e8 }); }
-  if (r === 'ai' && req.method === 'POST') { if (!env.ANTHROPIC_API_KEY) return J(404, { error: 'AI not configured' }); const b = await body(req, 25e6);
+  if (r === 'ai' && req.method === 'POST') { if (!aiReady(env).length) return J(404, { error: 'AI not configured' }); const b = await body(req, 25e6);
     const msgs = (b.messages || []).slice(-20).map(m => ({ role: m.role === 'assistant' ? 'assistant' : 'user', content: typeof m.content === 'string' ? m.content.slice(0, 120000) : m.content }));
     if (b.images && b.images.length && msgs.length) { const last = msgs[msgs.length - 1]; const text = typeof last.content === 'string' ? last.content : ''; last.content = [...b.images.slice(0, 6).map(i => ({ type: 'image', source: { type: 'base64', media_type: i.media_type, data: i.data } })), { type: 'text', text }]; }
-    const rr = await fetch('https://api.anthropic.com/v1/messages', { method: 'POST', headers: { 'x-api-key': env.ANTHROPIC_API_KEY, 'anthropic-version': '2023-06-01', 'content-type': 'application/json' }, body: JSON.stringify({ model: env.AI_MODEL || 'claude-sonnet-5-5', max_tokens: b.tier === 'fast' ? 2000 : 6000, messages: msgs, ...(b.web ? { tools: [{ type: 'web_search_20250305', name: 'web_search', max_uses: 5 }] } : {}) }) });
-    const j = await rr.json().catch(() => ({})); if (!rr.ok) return J(rr.status === 429 ? 429 : 502, { error: (j.error && j.error.message) || 'AI error' }); return J(200, { text: (j.content || []).filter(c => c.type === 'text').map(c => c.text).join('') }); }
+    const o = await aiRun(env, db, msgs, b); return o.text !== undefined ? J(200, { text: o.text, by: o.by }) : J(o.st || 502, { error: o.error || 'AI error' }); }
+  if (r === 'aiset') { if (rank(me) < 4) return J(403, { error: 'Only owners and administrators can change AI settings.' }); const C = await aiCfgGet(db);
+    const out = c => ({ order: c.order, off: c.off, models: c.models, ready: aiReady(env), providers: Object.fromEntries(Object.entries(AI_P).map(([k, v]) => [k, { n: v.n, key: v.key, def: v.def(env) }])) });
+    if (req.method === 'GET') return J(200, out(C));
+    if (req.method === 'POST') { const d = await body(req, 4e3); if (Array.isArray(d.order)) C.order = d.order.filter(k => AI_P[k]).concat(Object.keys(AI_P).filter(k => !d.order.includes(k))); if (Array.isArray(d.off)) C.off = d.off.filter(k => AI_P[k]);
+      if (d.models && typeof d.models === 'object') for (const k of Object.keys(AI_P)) if (d.models[k] !== undefined) { const v = String(d.models[k] || '').trim(); if (v && !/^[A-Za-z0-9._:-]{2,80}$/.test(v)) return J(400, { error: 'That model name doesn’t look right.' }); if (v) C.models[k] = v; else delete C.models[k]; }
+      await kvSet(db, 'ai_cfg', C); audit(A, me, 'changed AI settings', C.order.join(' → ')); await save(); return J(200, out(C)); }
+    return J(405, { error: 'Not allowed' }); }
+  if (r === 'mail' && req.method === 'POST') { const d = await body(req, 2e4); return await mailNotify(env, db, A, url, me, d); }
+  if (r === 'mailset') { const own = parts[2] === 'me'; if (!own && rank(me) < 4) return J(403, { error: 'Only owners and administrators can change company emails.' });
+    if (own) { if (req.method === 'POST') { const d = await body(req, 2e3); me.mailOff = (d.off || []).filter(k => MAIL_KINDS[k]); await save(); } return J(200, { off: me.mailOff || [], kinds: MAIL_KINDS, to: mailTo(me) }); }
+    if (req.method === 'POST') { const d = await body(req, 2e3); A.mailCfg = { off: (d.off || []).filter(k => MAIL_KINDS[k]) }; audit(A, me, 'changed company emails', ''); await save(); }
+    return J(200, { on: mailOn(env, A), via: env.RESEND_API_KEY && env.MAIL_FROM ? 'resend' : (A.mailFrom && A.users[A.mailFrom.uid] ? 'mailbox' : ''), off: (A.mailCfg || {}).off || [], kinds: MAIL_KINDS }); }
+  if (r === 'backups') { if (rank(me) < 4) return J(403, { error: 'Only owners and administrators can see backups.' }); const L = await kvGet(db, 'bk_list', []);
+    if (req.method === 'GET' && !parts[2]) return J(200, { list: L.map((x, i) => Object.assign({ i }, x)), last: await kvGet(db, 'bk_last', 0), err: await kvGet(db, 'bk_err', null), bucket: env.BACKUP ? 'BACKUP' : env.DRIVE ? 'DRIVE' : null });
+    if (req.method === 'POST' && parts[2] === 'run') { try { const x = await backupRun(env, 'manual'); audit(A, me, 'made a backup', x.key); await save(); return J(200, { made: x }); } catch (e) { return J(503, { error: String(e.message || 'Backup failed') }); } }
+    if (req.method === 'GET' && parts[3] === 'download') { if (me.level !== 'owner' && rank(me) < 4) return J(403, { error: 'Not allowed' }); const x = L[+parts[2]]; const B = bkBucket(env); if (!x || !B) return J(404, { error: 'Not found' }); const o = await B.get(x.key); if (!o) return J(404, { error: 'That backup has gone' });
+      audit(A, me, 'downloaded a backup', x.key); await save(); return new Response(o.body, { headers: { 'content-type': 'application/gzip', 'content-disposition': 'attachment; filename="Construction-OS-' + x.key.split('/').pop() + '"', 'cache-control': 'no-store' } }); }
+    return J(405, { error: 'Not allowed' }); }
   if (r === 'people') return await people(req, A, me, parts, save, env, db);
   if (dirty) await save(); return J(404, { error: 'Not found' });
   } catch (e) { return J(e.code === 413 ? 413 : 500, { error: e.code === 413 ? 'Too large' : 'Something went wrong – please try again.' }); }
@@ -964,6 +1031,7 @@ async function people(req, A, me, parts, save, env, db) {
     if (findLogin(A, login)) return J(409, { error: 'There is already a login for ' + login + '.' }); const err = canManage(me, null, level); if (err) return J(403, { error: err });
     const p = cleanProfile(d); if (!p.name) return J(400, { error: 'Enter the person’s name.' }); { const se = await planSeatErr(env, db, A, 1); if (se) return se; } let pw = String(d.password || ''); const gen = !pw; if (gen) pw = genPw(); if (!pwOK(A, pw)) return J(400, { error: 'Password: at least 8 characters with letters and a number – or leave it empty to make one.' });
     const u = Object.assign({ id: 'u' + hex(rnd(6)), login, level, status: 'active', mustChange: d.mustChange !== false, createdAt: Date.now(), createdBy: me.id }, p); await setPw(u, pw); A.users[u.id] = u;
+    if (mailOn(env, A) && !((A.mailCfg || {}).off || []).includes('welcome') && mailTo(u)) { try { const o = new URL(req.url).origin; const co = (await company(db)).company || 'your company'; await recSendEmail(env, A, db, mailTo(u), 'Welcome to Construction-OS – ' + co, mailHtml(co, 'You’ve been added to ' + co, 'Hello ' + u.name + ',\n\n' + me.name + ' has given you a Construction-OS login (' + u.login + ').\nYour administrator will give you your first password, or you can sign in with Microsoft or Google if your company uses them. You’ll be asked to choose your own password the first time.', o + '/')); } catch (e) {} }
     audit(A, me, 'created', u.name + ' (' + login + ')', LEVEL_NAMES[level] + (p.dept ? ' · ' + p.dept : '') + (p.org ? ' · ' + p.org : '')); await save(); return J(200, { user: pub(A, u), password: gen ? pw : null }); }
   const u = A.users[id]; if (!u) return J(404, { error: 'Person not found.' });
   if (req.method === 'DELETE') { const err = canManage(me, u); if (err || u.id === me.id) return J(403, { error: err || 'You can’t remove yourself.' }); A.removed[id] = Object.assign({}, u, { removedAt: Date.now(), removedBy: me.id }); for (const [k, v] of Object.entries(A.removed)) if (Date.now() - v.removedAt > 90 * 864e5) delete A.removed[k]; delete A.users[id]; kill(A, id); audit(A, me, 'removed', u.name + ' (' + u.login + ')'); await save(); return J(200, { ok: true }); }
@@ -1180,6 +1248,7 @@ async function coreBackfill(db) { const f = await db.prepare("SELECT v FROM kv W
 
 const COS_APP = { async fetch(req, env, ctx) { const url = new URL(req.url); const parts = url.pathname.split('/').filter(Boolean);
   if (parts[0] === 'scim' && parts[1] === 'v2') { try { return await scimApi(req, env, url, parts); } catch (e) { return SE(500, 'Server error'); } }
+  if (parts[0] === 'api' && ctx && ctx.waitUntil) { try { ctx.waitUntil(backupMaybe(env)); } catch (e) {} }
   if (parts[0] === 'api') { try { return await api(req, env, url, parts, ctx); } catch (e) { return J(500, { error: 'Server error – ' + String(e && e.message || e).slice(0, 160) }); } }
   if (parts[0] === '_blob' && parts[1]) return blobGet(req, env, parts[1]);
   if (parts[0] === 's' && parts[1]) { try { return await shareGet(req, env, parts[1], url.searchParams.has('download')); } catch (e) { return new Response('Error', { status: 500 }); } }

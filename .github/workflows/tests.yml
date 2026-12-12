@@ -1,0 +1,47 @@
+name: Checks before going live
+# Every change goes to the "staging" branch first. GitHub runs all 12 regression checks on a fresh test
+# server; only when every one passes is the change published to "main", which the live sites build from.
+on:
+  push:
+    branches: [staging, main]
+  pull_request:
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency:
+  group: checks-${{ github.ref }}
+  cancel-in-progress: false
+jobs:
+  checks:
+    runs-on: ubuntu-latest
+    timeout-minutes: 75
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Check the code can load
+        run: |
+          cp _worker.js /tmp/w.mjs && node --check /tmp/w.mjs
+          for f in cos-server.js; do [ -f "$f" ] && node --check "$f"; done
+          grep -qE "sk-ant-[A-Za-z0-9]{20}|sk_live_[A-Za-z0-9]{10}|re_[A-Za-z0-9]{20}|whsec_[A-Za-z0-9]{20}" -r --include=*.js --include=*.html --include=*.md . && { echo "A secret key is in the code – remove it"; exit 1; } || true
+      - name: Install the test browser
+        run: |
+          cd tests && npm install --no-audit --no-fund
+          npx playwright install --with-deps chromium
+      - name: Run the 12 regression checks
+        run: ./tests/run.sh
+      - name: Keep screenshots if a check failed
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: screenshots
+          path: /tmp/cos-shots
+          if-no-files-found: ignore
+      - name: Publish to the live sites
+        if: github.event_name == 'push' && github.ref == 'refs/heads/staging'
+        run: |
+          git fetch origin main
+          if git merge-base --is-ancestor origin/main HEAD; then git push origin HEAD:main; echo "Published to main – Cloudflare is now updating the live sites."; else echo "main has changes that staging does not – merge main into staging first."; exit 1; fi

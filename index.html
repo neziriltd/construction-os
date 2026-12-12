@@ -21115,5 +21115,96 @@ window.BILLX={get B(){return BILL},billLoad};
 }catch(e){console.error('bill',e)}})();
 </script>
 
+<script>
+/* ===================== 🤖 AI BACKUPS · ✉ EMAIL ALERTS · 💾 OFF-SITE BACKUPS (Dec 2026)
+   • System Settings → AI providers: Claude, ChatGPT and Gemini in the order you choose – if one is down the next answers.
+   • System Settings → Email alerts: approval requests, daily check-up summary, welcome emails, messages – company switches + personal switches.
+   • System Settings → Off-site backups: a full copy every day to separate storage, kept 30 days, download any day. */
+(function(){try{
+const isAdm=()=>myRole()==='Admin'||(typeof ADMIN!=='undefined'&&ADMIN);
+const live=()=>typeof ocEd!=='function'||ocEd();
+const call=async(p,o)=>{const r=await fetch('/api/'+p,Object.assign({credentials:'same-origin',headers:{'content-type':'application/json'}},o||{}));const j=await r.json().catch(()=>({}));if(!r.ok)throw new Error(j.error||'Something went wrong');return j};
+const step=(n,t,d)=>`<div class="mxrow" style="align-items:flex-start"><span class="chip">${n}</span><div class="grow"><b>${t}</b><div class="small" style="color:var(--mute)">${d}</div></div></div>`;
+const notLive=t=>`<h1>${t}</h1><div class="note">This works on your live site.</div>`;
+const fmtB=b=>b>1e6?(b/1e6).toFixed(1)+' MB':Math.max(1,Math.round(b/1e3))+' KB';
+const ICON={anthropic:'🟠',openai:'🟢',gemini:'🔵'};const SITE={anthropic:'console.anthropic.com → Settings → API keys',openai:'platform.openai.com → API keys',gemini:'aistudio.google.com → Get API key'};
+
+/* ---------- AI providers ---------- */
+let AIS=null,AIT={};
+async function aisLoad(){if(!live()){AIS={preview:true};return}try{AIS=await call('aiset')}catch(e){AIS={err:e.message}}if(S.view==='aiset')render(true)}
+function vAiset(){const T='🤖 AI providers';if(!isAdm())return `<h1>${T}</h1><div class="note">Only owners and administrators can change this.</div>`;if(AIS===null){aisLoad();return `<h1>${T}</h1><div class="empty"><span class="spin"></span></div>`}if(AIS.preview)return notLive(T);if(AIS.err)return `<h1>${T}</h1><div class="note">${esc(AIS.err)}</div>`;
+ const on=AIS.order.filter(k=>AIS.ready.includes(k)&&!AIS.off.includes(k));
+ return `<h1>${T}</h1><div class="sub">Construction-OS can use Claude, ChatGPT and Gemini. It asks the first one in your list; if that one is busy or down, the next one answers – so AI keeps working.</div>
+ <div class="card mt" style="border-left:6px solid ${on.length?'#16a34a':'#dc2626'}"><b>${on.length?'🟢 AI is working · '+on.length+' provider'+(on.length===1?'':'s')+' ready':'🔴 No AI provider is ready – add a key below'}</b></div>
+ ${AIS.order.map((k,i)=>{const P=AIS.providers[k];const ready=AIS.ready.includes(k);const off=AIS.off.includes(k);const t=AIT[k];return `<div class="card mt" style="border-left:6px solid ${!ready?'#cbd5e1':off?'#f59e0b':'#16a34a'}">
+  <div class="row" style="gap:8px;align-items:center;flex-wrap:wrap"><b class="grow">${i+1}. ${ICON[k]} ${esc(P.n)}</b><span class="chip">${!ready?'⚪ No key yet':off?'⏸ Switched off':'🟢 Ready'}</span>
+  <button class="btn sm" data-act="aisMove" data-k="${k}" data-d="-1" ${i?'':'disabled'} aria-label="Move up">▲</button><button class="btn sm" data-act="aisMove" data-k="${k}" data-d="1" ${i<AIS.order.length-1?'':'disabled'} aria-label="Move down">▼</button>
+  <label class="row small" style="gap:6px"><input type="checkbox" data-act="aisOff" data-k="${k}" ${off?'':'checked'} ${ready?'':'disabled'} style="width:22px;height:22px"> Use</label></div>
+  <div class="row mt" style="gap:8px;flex-wrap:wrap;align-items:end"><div class="grow" style="min-width:180px"><label class="lb">Model</label><input class="in" id="aim_${k}" value="${esc(AIS.models[k]||'')}" placeholder="${esc(P.def)} (recommended)"></div><button class="btn" data-act="aisModel" data-k="${k}">Save</button>${ready?`<button class="btn" data-act="aisTest" data-k="${k}">▶ Test</button>`:''}</div>
+  ${t?`<div class="small mt">${t.ok?'✅ '+esc(t.msg):'❌ '+esc(t.msg)}</div>`:''}
+  ${ready?'':`<div class="small mt" style="color:var(--mute)">To add: get a key at ${esc(SITE[k])}, then in Cloudflare → Workers &amp; Pages → <b>each</b> Construction-OS <b>Pages</b> project → Settings → Variables and secrets → <b>Production</b> → add secret <code>${esc(P.key)}</code> → Save → redeploy.</div>`}</div>`}).join('')}
+ <div class="note mt">Your documents are sent only to the providers you switch on. Each provider bills you directly for what you use.</div><div style="height:90px"></div>`}
+
+/* ---------- email alerts ---------- */
+let MS=null,MME=null;
+async function msLoad(){if(!live()){MS={preview:true};return}try{MME=await call('mailset/me');if(isAdm())MS=await call('mailset');else MS={};}catch(e){MS={err:e.message}}if(S.view==='mailset')render(true)}
+function vMailset(){const T='✉ Email alerts';if(MS===null){msLoad();return `<h1>${T}</h1><div class="empty"><span class="spin"></span></div>`}if(MS.preview)return notLive(T);if(MS.err)return `<h1>${T}</h1><div class="note">${esc(MS.err)}</div>`;const K=(MME||{}).kinds||{};
+ const sw=(act,k,on,dis)=>`<label class="row small" style="gap:6px"><input type="checkbox" data-act="${act}" data-k="${k}" ${on?'checked':''} ${dis?'disabled':''} style="width:22px;height:22px"> On</label>`;
+ let h=`<h1>${T}</h1><div class="sub">Construction-OS emails people when something needs them – an approval, a daily summary for administrators, a welcome when they’re added.</div>
+ <h2 class="mt">My emails</h2><div class="small">Sent to <b data-notr>${esc((MME||{}).to||'– no email address on your login')}</b></div>${Object.entries(K).map(([k,n])=>`<div class="mxrow"><b class="grow">${esc(n)}</b>${sw('msMe',k,!((MME.off||[]).includes(k)))}</div>`).join('')}`;
+ if(isAdm()){h+=`<h2 class="mt">Company emails</h2><div class="card" style="border-left:6px solid ${MS.on?'#16a34a':'#f59e0b'}"><b>${MS.on?'🟢 Email is switched on'+(MS.via==='mailbox'?' – sent from your connected mailbox':' – sent by Resend'):'🟠 Email isn’t switched on yet'}</b></div>
+  ${Object.entries(MS.kinds||{}).map(([k,n])=>`<div class="mxrow"><b class="grow">${esc(n)}</b>${sw('msCo',k,!((MS.off||[]).includes(k)),!MS.on)}</div>`).join('')}
+  ${MS.on?'':`<h2 class="mt">Switch it on (about 10 minutes, free for up to 3,000 emails a month)</h2>
+  ${step(1,'Open a Resend account','Go to resend.com and sign up. Under Domains, add your company’s email domain and add the records it shows at your domain provider.')}
+  ${step(2,'Make an API key','In Resend → API Keys → Create. Copy it (starts re_).')}
+  ${step(3,'Add two secrets in Cloudflare','Each Construction-OS <b>Pages</b> project → Settings → Variables and secrets → <b>Production</b>: <code>RESEND_API_KEY</code> = the key, and <code>MAIL_FROM</code> = for example <i>Construction-OS &lt;no-reply@yourcompany.co.uk&gt;</i>. Save and redeploy.')}
+  <div class="small mt">Or connect your company’s Microsoft 365 or Google mailbox in Connected apps – emails are then sent from it.</div>`}`}
+ return h+'<div style="height:90px"></div>'}
+/* approval requests → email the next approvers */
+{const _w=wfeAct;wfeAct=async function(col,id,act){const r=await _w.apply(this,arguments);try{if(!live()||!['submit','approve','escalate','return','reassign'].includes(act))return r;const x=Store[col]&&Store[col][id];if(!x||!x.wfe)return r;const st=x.wfe.stage;if(['closed','arch','rej'].includes(st))return r;
+ const W=wfeCfg();const names=x.wfe.owner?[x.wfe.owner]:(st==='draft'?[x.wfe.by]:String((W.who||{})[st==='sub'?'pm':st]||'').split(','));const N=names.map(s=>String(s||'').trim()).filter(Boolean);if(!N.length)return r;
+ const t=wfeTitle(col,x);call('mail',{method:'POST',body:JSON.stringify({kind:'approval',toNames:N,subject:(act==='return'?'Returned to you: ':'Needs your approval: ')+t,text:(act==='return'?'This has been returned for changes.':'This is waiting for you to review and approve.')+'\n\n'+t,link:'/#wfboard'})}).catch(()=>{})}catch(e){}return r}}
+/* daily check-up summary → email administrators once a day */
+async function mailDigest(){try{if(!live()||!isAdm()||typeof window.smartRun!=='function')return;const k='mailDigest_'+new Date().toISOString().slice(0,10);if(LS.get(k,false))return;LS.set(k,true);const R=window.smartRun().filter(r=>r.items.length);if(!R.length)return;
+ await call('mail',{method:'POST',body:JSON.stringify({kind:'digest',subject:'🩺 Daily check-up – '+R.length+' area'+(R.length===1?'':'s')+' need attention',text:R.map(r=>r.n+' ('+r.items.length+')\n'+r.items.slice(0,5).map(x=>'  • '+x).join('\n')).join('\n\n'),link:'/#checkups'})})}catch(e){}}
+setTimeout(mailDigest,15000);setInterval(mailDigest,3*3600e3);
+
+/* ---------- off-site backups ---------- */
+let BK=null;
+async function bkLoad(){if(!live()){BK={preview:true};return}try{BK=await call('backups')}catch(e){BK={err:e.message}}if(S.view==='offsite')render(true)}
+function vOffsite(){const T='💾 Off-site backups';if(!isAdm())return `<h1>${T}</h1><div class="note">Only owners and administrators can see backups.</div>`;if(BK===null){bkLoad();return `<h1>${T}</h1><div class="empty"><span class="spin"></span></div>`}if(BK.preview)return notLive(T);if(BK.err)return `<h1>${T}</h1><div class="note">${esc(BK.err)}</div>`;
+ const age=BK.last?Math.round((Date.now()-BK.last)/3600e3):null;const ok=BK.bucket&&age!==null&&age<30;
+ return `<h1>${T}</h1><div class="sub">Every day Construction-OS makes a full copy of your company’s records, people and settings and keeps it in separate storage for 30 days – so nothing is lost even if something goes badly wrong.</div>
+ <div class="card mt" style="border-left:6px solid ${ok?'#16a34a':BK.bucket?'#f59e0b':'#dc2626'}"><div class="row" style="gap:8px;align-items:center;flex-wrap:wrap"><b class="grow">${!BK.bucket?'🔴 Backups need storage – see below':ok?'🟢 Last backup '+(age<1?'less than an hour':age+' hour'+(age===1?'':'s'))+' ago':'🟠 No backup yet today – one is made automatically within the hour'}</b><button class="btn pri" data-act="bkRun" ${BK.bucket?'':'disabled'}>💾 Back up now</button></div>
+ ${BK.err?`<div class="small mt" style="color:#dc2626">Last problem: ${esc(BK.err.msg)} (${fmtDT(BK.err.at)})</div>`:''}<div class="small mt" style="color:var(--mute)">Stored in ${BK.bucket==='BACKUP'?'your separate backup bucket ✅':BK.bucket==='DRIVE'?'your C-OS Drive storage. For extra safety add a separate bucket (below).':'– nowhere yet'}. Photos and files already live in C-OS Drive storage and aren’t copied twice.</div></div>
+ <h2 class="mt">Backups</h2><div class="list">${(BK.list||[]).map(x=>`<div class="item"><span style="font-size:22px">${x.why==='manual'?'🖐':'🕑'}</span><div class="grow"><div class="t">${fmtDT(x.at)}</div><div class="meta">${x.why==='manual'?'Made by hand':'Daily'} · ${x.rows} records · ${fmtB(x.bytes)}</div></div><a class="btn sm" href="/api/backups/${x.i}/download">⬇ Download</a></div>`).join('')||'<div class="empty">No backups yet.</div>'}</div>
+ <h2 class="mt">${BK.bucket==='BACKUP'?'Your set-up':'Add a separate backup bucket (recommended, 5 minutes)'}</h2>
+ ${step(1,'Make an R2 bucket','Cloudflare → R2 Object Storage → Create bucket → name it for example <i>construction-os-backups</i>. The first 10 GB are free.')}
+ ${step(2,'Connect it','Each Construction-OS <b>Pages</b> project → Settings → Bindings → Add → R2 bucket → Variable name <code>BACKUP</code> → choose the bucket → Save, then redeploy.')}
+ ${step(3,'Check','Come back here and press “Back up now”. The note above says “your separate backup bucket ✅”.')}
+ <div class="note mt">To bring a company back from a backup, send the downloaded file to your Construction-OS provider through 🛟 Support – restoring replaces everything, so it’s done carefully with you.</div><div style="height:90px"></div>`}
+
+/* ---------- register & actions ---------- */
+SEC_ADD.push(['aiset','🤖','AI providers – Claude, ChatGPT, Gemini'],['mailset','✉','Email alerts'],['offsite','💾','Off-site backups']);
+Object.assign(SEC_V,{aiset:'System Settings',mailset:'System Settings',offsite:'System Settings'});Object.assign(VIEW_MOD,{aiset:'__admin',mailset:'more',offsite:'__admin'});Object.assign(PARENT,{aiset:'home',mailset:'home',offsite:'home'});
+Object.assign(APPS,{aiset:['🤖','AI providers'],mailset:['✉','Email alerts'],offsite:['💾','Off-site backups']});
+{const _m=sideMod;sideMod=function(v){if(v==='aiset'||v==='offsite')return '__admin';if(v==='mailset')return 'more';return _m.apply(this,arguments)}}
+{const _h=vHome;vHome=function(){if(S.view==='aiset')return vAiset();if(S.view==='mailset')return vMailset();if(S.view==='offsite')return vOffsite();return _h.apply(this,arguments)}}
+const aisSave=async d=>{try{AIS=await call('aiset',{method:'POST',body:JSON.stringify(d)});render(true);toast('Saved')}catch(e){toast(e.message);aisLoad()}};
+Object.assign(H,{
+ aisMove:t=>{const o=AIS.order.slice();const i=o.indexOf(t.dataset.k),j=i+(+t.dataset.d);if(j<0||j>=o.length)return;[o[i],o[j]]=[o[j],o[i]];aisSave({order:o})},
+ aisOff:t=>{const s=new Set(AIS.off);t.checked?s.delete(t.dataset.k):s.add(t.dataset.k);aisSave({off:[...s]})},
+ aisModel:t=>{const k=t.dataset.k;aisSave({models:{[k]:($('#aim_'+k)||{}).value||''}})},
+ aisTest:async t=>{const k=t.dataset.k;const save={order:AIS.order,off:AIS.off};AIT[k]={ok:true,msg:'Testing…'};render(true);
+  try{await call('aiset',{method:'POST',body:JSON.stringify({order:[k].concat(AIS.order.filter(x=>x!==k)),off:[]})});const t0=Date.now();const j=await call('ai',{method:'POST',body:JSON.stringify({tier:'fast',messages:[{role:'user',content:'Reply with just: OK'}]})});AIT[k]={ok:j.by===k,msg:j.by===k?'Answered in '+((Date.now()-t0)/1000).toFixed(1)+' s: '+String(j.text||'').slice(0,40):'Didn’t answer – '+(AIS.providers[j.by]||{n:j.by}).n+' answered instead. Check the key and model.'}}catch(e){AIT[k]={ok:false,msg:e.message}}
+  try{AIS=await call('aiset',{method:'POST',body:JSON.stringify(save)})}catch(e){}render(true)},
+ msMe:async t=>{const s=new Set(MME.off||[]);t.checked?s.delete(t.dataset.k):s.add(t.dataset.k);try{MME=await call('mailset/me',{method:'POST',body:JSON.stringify({off:[...s]})});toast('Saved')}catch(e){toast(e.message)}render(true)},
+ msCo:async t=>{const s=new Set(MS.off||[]);t.checked?s.delete(t.dataset.k):s.add(t.dataset.k);try{MS=await call('mailset',{method:'POST',body:JSON.stringify({off:[...s]})});toast('Saved')}catch(e){toast(e.message)}render(true)},
+ bkRun:async()=>{toast('💾 Backing up…');try{const j=await call('backups/run',{method:'POST',body:'{}'});toast('✅ Backup made – '+j.made.rows+' records');BK=null;bkLoad()}catch(e){toast(e.message)}}
+});
+window.MOREX={vAiset,vMailset,vOffsite};
+}catch(e){console.error('more',e)}})();
+</script>
+
 </body>
 </html>

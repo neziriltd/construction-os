@@ -1,0 +1,13 @@
+const {chromium}=require('playwright');(async()=>{const R={};const errs=[];const b=await chromium.launch();const U='http://localhost:8796';
+const c=await b.newContext({viewport:{width:1366,height:900}});await c.request.post(U+'/api/login',{data:{login:'s@n.co.uk',password:'Secret123'}});
+const p=await c.newPage();p.on('pageerror',e=>errs.push(e.message.slice(0,200)));await p.addInitScript(()=>{try{sessionStorage.setItem('cosSplash','1')}catch(e){}});await p.goto(U+'/');await p.waitForTimeout(6500);
+try{
+R.lib=await p.evaluate(()=>DL_DEBUG.items().length);
+const T={fence:'Install 2.4 m palisade fencing along the boundary',firealarm:'Replace fire alarm panel and smoke detectors on level 2',sprinkler:'Extend sprinkler system in the warehouse',ceiling:'Install MF suspended ceiling grid and tiles to offices',rebar:'Steel fixing to ground floor slab and rebar cages for columns',setout:'Setting out the building gridlines with a total station',locks:'Fit door closers and panic bar ironmongery to fire doors',fitout:'Install roller blinds and signage in the school',catering:'Install commercial kitchen canopy and combi oven',av:'Install nurse call and intercom on the ward',gates:'Install automatic sliding gate and rising barrier at the entrance',pipefreeze:'Pipe freezing to replace a valve on the heating',tanking:'Basement waterproofing with cementitious tanking',insul:'Loft insulation and cavity wall insulation to 20 houses',gi:'Ground investigation with boreholes and trial pits',dewater:'Dewatering the excavation with well points and over-pumping',streetworks:'Fibre installation by micro trenching in the footway (street works)',watermain:'Lay new MDPE water main, pressure test and chlorination',concrepair:'Concrete repair to spalled car park soffits with shot blasting',cleanfm:'Grounds maintenance – grass cutting, strimming and hedge cutting',earthworks:'Bulk earthworks cut and fill with lime stabilisation'};
+const out={};for(const [k,d] of Object.entries(T)){out[k]=await p.evaluate(d=>{const R=rmBuild(rmNew(d));return R.acts},d)}
+R.match={};for(const k in T)R.match[k]=out[k].includes(k)?'ok':'FAIL '+out[k].join(',');
+R.noFalse=await p.evaluate(()=>{const a=rmBuild(rmNew('Excavate trench by hand using insulated tools near cables')).acts;return a.includes('insul')?'FAIL '+a:'ok '+a});
+await p.evaluate(()=>{go('rams');rmGenerate('Install 2.4 m palisade fencing along the boundary and hang double gates',false)});await p.waitForTimeout(2000);R.view=await p.evaluate(()=>S.view);
+await p.screenshot({path:'/tmp/cos-shots/rams_fence.png',fullPage:false});
+}catch(e){R.EXC=String(e.stack||e).slice(0,400)}
+R.errs=errs;console.log(JSON.stringify(R,null,1));await b.close();})();

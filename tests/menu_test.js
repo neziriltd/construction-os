@@ -1,0 +1,13 @@
+const {chromium}=require('playwright');(async()=>{const R={};const errs=[];const b=await chromium.launch();const U='http://localhost:8796';
+const c=await b.newContext({viewport:{width:1440,height:900}});await c.request.post(U+'/api/login',{data:{login:'s@n.co.uk',password:'Secret123'}});const p=await c.newPage();p.on('pageerror',e=>errs.push(e.message.slice(0,200)));await p.addInitScript(()=>{try{sessionStorage.setItem('cosSplash','1')}catch(e){}});await p.goto(U+'/');await p.waitForTimeout(6500);await p.evaluate(()=>{try{closeSheet()}catch(e){}});
+const st=()=>p.evaluate(()=>({view:S.view,hide:document.body.classList.contains('sidehide'),peek:document.body.classList.contains('sidepeek'),x:Math.round(document.querySelector('#side').getBoundingClientRect().right)}));
+R.home=await st();await p.screenshot({path:'/tmp/cos-shots/menu_home.png'});
+await p.mouse.move(3,400);await p.waitForTimeout(900);R.edge=await st();await p.screenshot({path:'/tmp/cos-shots/menu_peek.png'});
+await p.mouse.move(900,400);await p.waitForTimeout(1500);R.away=await st();
+await p.evaluate(()=>go('doclib'));await p.waitForTimeout(800);R.sheq=await st();
+await p.evaluate(()=>{LS.set('menuPinHome',true);go('home');shApply()});await p.waitForTimeout(600);R.pinned=await st();
+await p.evaluate(()=>{LS.set('menuPinHome',false);shApply()});
+const t=await b.newContext({viewport:{width:1180,height:820},isMobile:true,hasTouch:true});await t.request.post(U+'/api/login',{data:{login:'s@n.co.uk',password:'Secret123'}});const q=await t.newPage();await q.addInitScript(()=>{try{sessionStorage.setItem('cosSplash','1')}catch(e){}});await q.goto(U+'/');await q.waitForTimeout(6500);
+R.ipad=await q.evaluate(()=>({hide:document.body.classList.contains('sidehide'),edge:getComputedStyle(document.querySelector('#sideEdge')||document.body).display}));
+await q.evaluate(()=>{const e=document.querySelector('#sideEdge');if(e)e.click()});await q.waitForTimeout(800);R.ipadTap=await q.evaluate(()=>document.body.classList.contains('sidepeek')||document.querySelector('#side').classList.contains('open'));await q.screenshot({path:'/tmp/cos-shots/menu_ipad.png'});
+R.errs=errs;console.log(JSON.stringify(R));await b.close()})();

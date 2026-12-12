@@ -34,6 +34,10 @@ Buildings · infrastructure · roads · rail · airports · ports · utilities �
 | Provider Console & /admin console | Provider’s prices, customers, support inbox and payments kept apart from customer companies | ✅ Live |
 | Check-ups | Switches for system health, site safety, approvals, login security, plus smart daily check-ups | ✅ Live |
 | 24/7 support | AI first, then chat, phone, WhatsApp, email or video with the provider’s team | ✅ Live (add your phone & email in Support details) |
+| AI providers with backup | Claude, ChatGPT and Gemini in the order administrators choose; the next answers if one is down | ✅ Live (needs at least one AI key) |
+| Email alerts | Approval requests, daily check-up summary, welcome emails; company and personal switches | ✅ Live (needs RESEND_API_KEY + MAIL_FROM, or a connected mailbox) |
+| Off-site backups | Full copy every day to R2, kept 30 days, download any day | ✅ Live (needs an R2 bucket bound as BACKUP or DRIVE) |
+| Checks before going live | GitHub runs all 12 regression checks on every change and only then publishes to main | ✅ Live |
 | C-OS CRM™ | Customers, website, adverts | 🟡 Partial |
 | C-OS AI™ | AI assistant, AI writer, AI review, AI translation, AI workflows | ✅ Live (needs `ANTHROPIC_API_KEY`) |
 | C-OS Knowledge™ | 203+ laws, schemes, safe methods, substances, company standards and lessons learned – AI writes from them with references | ✅ Live |
