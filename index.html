@@ -21223,5 +21223,51 @@ window.MOREX={vAiset,vMailset,vOffsite};
   if (off) return orig(); if (I18N.q.size && !I18N.failed) trFlushSoon(); };
 })();
 </script>
+<script>
+/* ===================== 🚀 GO-LIVE CHECKLIST (Dec 2026)
+   Ownership Centre → Go-live checklist: the live site checks itself and shows what is switched on, what isn't, and the exact steps.
+   Never shows a key or password – only whether each one is there. */
+(function(){try{
+const isAdm=()=>myRole()==='Admin'||(typeof ADMIN!=='undefined'&&ADMIN);
+const live=()=>typeof ocEd!=='function'||ocEd();
+let GL=null;
+async function glLoad(){if(!live()){GL={preview:true};return}try{const r=await fetch('/api/golive',{credentials:'same-origin'});GL=await r.json();if(!r.ok)GL={err:GL.error||'Not available'}}catch(e){GL={err:'Can’t reach the server'}}if(S.view==='golive')render(true)}
+const PAGES='Cloudflare → <b>Workers &amp; Pages</b> → open the project whose address is <b>'+esc(location.host)+'</b> (its card says <b>Pages</b>, not Worker) → <b>Settings → Variables and secrets → Production → Add</b> → type <b>Secret</b>';
+const REDEPLOY=' → Save. Then <b>Deployments → ⋯ → Retry deployment</b> so the site picks it up.';
+function items(G){const L=[];const add=(grp,ok,t,how,opt,go)=>L.push({grp,ok,t,how,opt,go});
+ const aiAny=G.ai.anthropic||G.ai.openai||G.ai.gemini;
+ add('Essentials',aiAny||G.ai.workers,'AI assistant',aiAny?'Working with '+[G.ai.anthropic&&'Claude',G.ai.openai&&'ChatGPT',G.ai.gemini&&'Gemini'].filter(Boolean).join(', ')+'.':G.ai.workers?'Working with Cloudflare’s built-in AI. For the best answers add a Claude key: '+PAGES+', name <code>ANTHROPIC_API_KEY</code>'+REDEPLOY:PAGES+', name <code>ANTHROPIC_API_KEY</code>, value = your key from console.anthropic.com'+REDEPLOY+' <br><b>Tip:</b> adding it to a <i>Worker</i> called construction-os doesn’t reach this website.',false,'aiset');
+ add('Essentials',G.company.name,'Company name','Ownership Centre → Company details.',false,'ownc');
+ add('Essentials',G.company.logo,'Your logo on paperwork','Ownership Centre → Logo & branding. (The Construction-OS logo always stays the app logo.)',true,'ownc');
+ add('Essentials',G.storage.drive,'File storage (C-OS Drive)',G.storage.drive?'Photos and files are kept in Cloudflare R2.':'Cloudflare → <b>R2 Object Storage</b> → switch it on (first 10 GB free) → Create bucket <i>construction-os-files</i>. Then '+'the Pages project → <b>Settings → Bindings → Add → R2 bucket</b>, variable name <code>DRIVE</code> → Save.'+REDEPLOY.replace(' → Save.',''),false);
+ add('Safety',G.storage.backup||(G.storage.drive&&G.storage.last),'Daily off-site backups',G.storage.backup?'Going to your separate backup bucket.':G.storage.drive?'Running into your file storage. For extra safety add a separate bucket bound as <code>BACKUP</code> (same steps as file storage).':'Needs R2 storage first (see File storage).',!G.storage.drive,'offsite');
+ add('Safety',G.admins>=2,'A second administrator',G.admins>=2?G.admins+' active administrators.':'Make one more trusted person an administrator, so you are never locked out. Users, logins & roles.',false,'users');
+ add('Safety',G.mfaAdmins,'Two-step sign-in for administrators','Check-ups → Login & security → “Two-step sign-in for owners & administrators”.',false,'checkups');
+ add('Safety',G.setupCode,'Set-up code','Protects a brand-new site from being claimed by someone else: '+PAGES+', name <code>SETUP_CODE</code>, any long secret phrase'+REDEPLOY,true);
+ add('Communication',G.mail.resend||G.mail.mailbox,'Email alerts',G.mail.resendKeyOnly?'Almost – <code>RESEND_API_KEY</code> is there but <code>MAIL_FROM</code> is missing. '+PAGES+', name <code>MAIL_FROM</code>, value e.g. <i>Construction-OS &lt;no-reply@yourcompany.co.uk&gt;</i>'+REDEPLOY:'resend.com → verify your email domain → API Keys → Create. '+PAGES+': <code>RESEND_API_KEY</code> and <code>MAIL_FROM</code>'+REDEPLOY+' Or connect your Microsoft 365 / Google mailbox in Connected apps.',false,'mailset');
+ if(G.support)add('Communication',G.support.phone&&G.support.email,'Support phone & email for customers','Support inbox → ⚙ Support details.',false,'supinbox');
+ add('Communication',G.ai.deepl,'DeepL for translated sentences','Optional – makes long sentences read naturally in other languages. '+PAGES+', name <code>DEEPL_API_KEY</code>'+REDEPLOY,true);
+ add('Sign-in',G.sso&&(G.sso.ms||G.sso.google),'Sign in with Microsoft / Google','Administrator Centre → Sign in with Microsoft / Google – the screen gives the exact address to register.',true,'adminc');
+ add('Sign-in',G.scim,'Automatic user set-up','Users, logins & roles → 🔄 Automatic user set-up. Only if your company uses Entra ID, Google Workspace or Okta.',true,'scim');
+ if(G.provider)add('Selling',G.stripe.key&&G.stripe.webhook,'Card payments (Stripe)',G.stripe.key&&!G.stripe.webhook?'Almost – add <code>STRIPE_WEBHOOK_SECRET</code>.':'Provider Console → Card payments shows the 4 steps.',true,'pvpay');
+ return L}
+function vGolive(){const T='🚀 Go-live checklist';if(!isAdm())return `<h1>${T}</h1><div class="note">Only owners and administrators can see this.</div>`;if(GL===null){glLoad();return `<h1>${T}</h1><div class="empty"><span class="spin"></span></div>`}
+ if(GL.preview)return `<h1>${T}</h1><div class="note">Open your live site to check it – this version inside Claude has no server settings.</div>`;if(GL.err)return `<h1>${T}</h1><div class="note">${esc(GL.err)}</div>`;
+ const L=items(GL);const need=L.filter(x=>!x.opt);const done=need.filter(x=>x.ok).length;const pct=Math.round(done/need.length*100);let grp='';
+ return `<h1>${T}</h1><div class="sub">This site checked itself just now. Keys and passwords are never shown – only whether each one is there.</div>
+ <div class="card mt" style="border-left:6px solid ${pct===100?'#16a34a':'#f59e0b'}"><div class="row" style="align-items:center;gap:10px"><b class="grow">${pct===100?'🟢 Ready – everything essential is switched on':'🟠 '+done+' of '+need.length+' essentials done'}</b><button class="btn sm" data-act="glRe">↻ Check again</button></div>
+ <div style="height:10px;background:var(--line);border-radius:6px;margin-top:8px;overflow:hidden"><div style="height:100%;width:${pct}%;background:${pct===100?'#16a34a':'#f59e0b'}"></div></div></div>
+ ${L.map(x=>{const h=x.grp!==grp?`<h2 class="mt">${esc(x.grp)}</h2>`:'';grp=x.grp;return h+`<div class="card mt" style="border-left:6px solid ${x.ok?'#16a34a':x.opt?'#cbd5e1':'#f59e0b'}"><div class="row" style="gap:8px;align-items:center;flex-wrap:wrap"><b class="grow">${x.ok?'✅':x.opt?'⚪':'🟠'} ${esc(x.t)}${x.opt&&!x.ok?' <span class="small" style="color:var(--mute)">(optional)</span>':''}</b>${x.go?`<button class="btn sm" data-act="nav" data-v="${x.go}">Open →</button>`:''}</div>${x.ok&&!/^Working|^Going|^Running|^Photos|^\d/.test(x.how)?'':`<div class="small mt">${x.how}</div>`}</div>`}).join('')}
+ <div style="height:90px"></div>`}
+SEC_ADD.push(['golive','🚀','Go-live checklist – what’s switched on and what isn’t']);Object.assign(SEC_V,{golive:'Ownership Centre'});Object.assign(VIEW_MOD,{golive:'__admin'});Object.assign(PARENT,{golive:'home'});Object.assign(APPS,{golive:['🚀','Go-live checklist']});
+{const _m=sideMod;sideMod=function(v){if(v==='golive')return '__admin';return _m.apply(this,arguments)}}
+{const _h=vHome;vHome=function(){if(S.view==='golive')return vGolive();return _h.apply(this,arguments)}}
+/* a small reminder for owners & administrators on the Administrator Centre until the essentials are done */
+{const _a=vAdminc;vAdminc=function(){const h=_a.apply(this,arguments);if(!isAdm()||!GL||GL.err||GL.preview){if(GL===null&&isAdm())glLoad();return h}const need=items(GL).filter(x=>!x.opt);const left=need.filter(x=>!x.ok).length;if(!left)return h;const i=h.indexOf('</h1>');const b=`<div class="card mt" style="border-left:6px solid #f59e0b"><div class="row" style="gap:8px;align-items:center"><b class="grow">🚀 ${left} essential${left===1?'':'s'} still to switch on</b><button class="btn sm pri" data-act="nav" data-v="golive">Go-live checklist →</button></div></div>`;return i<0?h:h.slice(0,i+5)+b+h.slice(i+5)}}
+H.glRe=()=>{GL=null;glLoad();render(true)};
+window.GLX={items,get G(){return GL}};
+}catch(e){console.error('golive',e)}})();
+</script>
+
 </body>
 </html>
