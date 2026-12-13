@@ -21269,5 +21269,27 @@ window.GLX={items,get G(){return GL}};
 }catch(e){console.error('golive',e)}})();
 </script>
 
+<script>
+/* ===================== MENU SCROLL FIX (Dec 2026)
+   The dimmed layer behind an open menu sat ON TOP of the menu when the menu tucks away while you work,
+   so taps, swipes and the mouse wheel never reached it. The menu now always sits above that layer and scrolls
+   on its own on every device (iPad and iPhone Safari included); the page underneath stays still while it is open. */
+(function(){try{
+const st=document.createElement('style');st.textContent=`
+aside#side.open,body.sidehide aside#side.open,body.sidehide.sidepeek aside#side{z-index:660!important}
+aside#side{overscroll-behavior:contain;-webkit-overflow-scrolling:touch;touch-action:pan-y}
+aside#side.open,body.sidehide aside#side{overflow-y:auto!important;max-height:100vh;max-height:100dvh}
+aside#side.open{height:100vh;height:100dvh}
+body.sidehide aside#side{height:calc(100vh - var(--hdrH,64px));height:calc(100dvh - var(--hdrH,64px))}
+html.sidelock,html.sidelock body{overflow:hidden!important;overscroll-behavior:none}`;
+document.head.appendChild(st);
+const lock=()=>{const s=document.getElementById('side');document.documentElement.classList.toggle('sidelock',!!(s&&s.classList.contains('open')))};
+{const _o=openSide;openSide=function(){const r=_o.apply(this,arguments);lock();return r}}
+{const _c=closeSide;closeSide=function(){const r=_c.apply(this,arguments);lock();return r}}
+/* any other code that opens or closes the menu */
+const s=document.getElementById('side');if(s&&window.MutationObserver)new MutationObserver(lock).observe(s,{attributes:true,attributeFilter:['class']});
+}catch(e){console.error('sidefix',e)}})();
+</script>
+
 </body>
 </html>
