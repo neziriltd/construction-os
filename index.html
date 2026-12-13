@@ -21291,5 +21291,30 @@ const s=document.getElementById('side');if(s&&window.MutationObserver)new Mutati
 }catch(e){console.error('sidefix',e)}})();
 </script>
 
+<script>
+/* ===================== MENU SCROLL – SAFETY NETS FOR iPad / iPhone SAFARI (13 Dec 2026)
+   1. If a swipe on the menu doesn't move it, the menu follows the finger itself (with a gentle glide when you let go).
+   2. While a finger is on the menu, updates to the menu wait until you let go, so Safari never loses the swipe.
+   3. The menu shows its build date at the bottom, so anyone can see they have the newest version. */
+(function(){try{
+const BUILD='13 Dec 2026 · menu 3';
+const side=document.getElementById('side');if(!side)return;
+let busy=false,pend=false,relT=0;
+{const _r=renderSide;renderSide=function(){if(busy){pend=true;return}const top=side.scrollTop;const r=_r.apply(this,arguments);if(top&&side.scrollTop!==top)side.scrollTop=top;stamp();return r}}
+const release=()=>{clearTimeout(relT);relT=setTimeout(()=>{busy=false;if(pend){pend=false;try{renderSide()}catch(e){}}},700)};
+/* finger-follow fallback */
+let y0=0,t0=0,st0=0,last=0,lastT=0,vel=0,manual=false,moves=0,glide=0;
+side.addEventListener('touchstart',e=>{if(e.touches.length!==1)return;busy=true;clearTimeout(relT);cancelAnimationFrame(glide);y0=last=e.touches[0].clientY;t0=lastT=performance.now();st0=side.scrollTop;manual=false;moves=0;vel=0},{passive:true});
+side.addEventListener('touchmove',e=>{if(e.touches.length!==1)return;const y=e.touches[0].clientY,now=performance.now();moves++;const dy=y-y0;
+ if(!manual&&moves>=3&&Math.abs(dy)>12&&Math.abs(side.scrollTop-st0)<2&&side.scrollHeight>side.clientHeight+4)manual=true;
+ if(manual){side.scrollTop=st0-dy;const dt=Math.max(1,now-lastT);vel=(last-y)/dt}last=y;lastT=now},{passive:true});
+side.addEventListener('touchend',()=>{release();if(!manual)return;let v=vel*16;const step=()=>{if(Math.abs(v)<0.5)return;side.scrollTop+=v;v*=0.94;glide=requestAnimationFrame(step)};glide=requestAnimationFrame(step)},{passive:true});
+side.addEventListener('touchcancel',release,{passive:true});
+/* build stamp */
+function stamp(){if(side.querySelector('#sideBuild'))return;const d=document.createElement('div');d.id='sideBuild';d.textContent='Construction-OS · '+BUILD;d.style.cssText='font:500 11px Barlow,system-ui,sans-serif;opacity:.45;text-align:center;padding:14px 6px 6px';side.appendChild(d)}
+stamp();window.SIDEX={BUILD,get manual(){return manual}};
+}catch(e){console.error('sidefix2',e)}})();
+</script>
+
 </body>
 </html>
