@@ -38,6 +38,7 @@ Buildings · infrastructure · roads · rail · airports · ports · utilities �
 | Email alerts | Approval requests, daily check-up summary, welcome emails; company and personal switches | ✅ Live (needs RESEND_API_KEY + MAIL_FROM, or a connected mailbox) |
 | Off-site backups | Full copy every day to R2, kept 30 days, download any day | ✅ Live (needs an R2 bucket bound as BACKUP or DRIVE) |
 | Checks before going live | GitHub runs all 12 regression checks on every change and only then publishes to main | ✅ Live |
+| Handover sheets | 17 internal and external handover sheets (trade to trade, shift, staff, plant, temporary works, keys, practical completion, subcontractor, homeowner, adoption and more) with Yes/No/N/A checks, photos, video, links, QR codes, both signatures, outstanding items to actions, and an areas board | ✅ Live |
 | C-OS CRM™ | Customers, website, adverts | 🟡 Partial |
 | C-OS AI™ | AI assistant, AI writer, AI review, AI translation, AI workflows | ✅ Live (needs `ANTHROPIC_API_KEY`) |
 | C-OS Knowledge™ | 203+ laws, schemes, safe methods, substances, company standards and lessons learned – AI writes from them with references | ✅ Live |
