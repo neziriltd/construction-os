@@ -25,8 +25,8 @@ Buildings · infrastructure · roads · rail · airports · ports · utilities �
 | C-OS Planning™ | Programme, RACI | 🟡 Partial |
 | C-OS Procurement & Marketplace™ | Customer & supplier portal, supplier sign-up, shop | 🟡 Partial |
 | C-OS Facilities & Assets™ | Planned maintenance, NFC tags, locations | 🟡 Partial |
-| C-OS BIM™ / Digital Twin™ | IFC model viewer, CDE, VR walkthroughs | 🟡 Partial |
-| C-OS CAD™ | 2D drafting in real millimetres – layers, snaps, typed lengths, dimensions, templates, AI sketch; DXF import/export for AutoCAD; scaled PDF with title block | ✅ Live |
+| C-OS BIM™ / Digital Twin™ | IFC, GLB, OBJ, STL viewer: display modes, 10 views, model tree & find, notes, section planes / box / picked face, explode, measure (distance, angle, coordinates, face area, gap, area / volume / centre of gravity), colour, move, walk-through with minimap, STL / OBJ / GLB export; CDE; VR walkthroughs | ✅ Live (live digital-twin sensors 🔜) |
+| C-OS CAD™ | 2D drafting in real millimetres – layers, snaps, typed lengths, dimensions, rotate, scale, mirror, offset, array, trim, extend, corner, hatch, polygon, ellipse, area, blocks, templates, AI sketch; plan to 3D (walls, slabs, chambers); DXF import/export for AutoCAD; scaled PDF with title block | ✅ Live |
 | Drawing reader | Reads title block, rooms, tags, levels and scale from PDF drawings; with AI also issues, quantities and RFIs | ✅ Live |
 | Sign in with Microsoft / Google | Single sign-on for the platform, set up by administrators in the app | ✅ Live (needs your app codes) |
 | Automatic user set-up (SCIM 2.0) | Microsoft Entra ID, Google or Okta add, update and suspend logins; counts towards the plan | ✅ Live (needs a token from User Management) |
@@ -39,6 +39,11 @@ Buildings · infrastructure · roads · rail · airports · ports · utilities �
 | Off-site backups | Full copy every day to R2, kept 30 days, download any day | ✅ Live (needs an R2 bucket bound as BACKUP or DRIVE) |
 | Checks before going live | GitHub runs all 12 regression checks on every change and only then publishes to main | ✅ Live |
 | Handover sheets | 17 internal and external handover sheets (trade to trade, shift, staff, plant, temporary works, keys, practical completion, subcontractor, homeowner, adoption and more) with Yes/No/N/A checks, photos, video, links, QR codes, both signatures, outstanding items to actions, and an areas board | ✅ Live |
+| Drawing mark-up (Bluebeam-style) | Line, ellipse, callout, hyperlink, radius, perimeter, polylength, angle, volume, polygon, notes, attachments; tool chest; layers; markups list with status and replies (Excel / CSV); compare revisions | ✅ Live |
+| C-OS Docs Review | Drop files, folders or ZIPs (nested) of any type; packs grouped by folder; instant contents check (In pack / Gap, scanned pages, duplicates, expired dates); AI review per pack with suggested status, Query / Gap notes, observations with evidence and actions for both parties; common observations and designer points; project requirements as criteria; Word / Excel / PDF export; Docs Review register with 14-step status engine; response letter approved by a manager before issue. Every mark-up can now be deleted (eraser, Move-mode tap, delete-all, Undo) | ✅ Live (AI needs the AI key switched on) |
+| Take-off, AI take-off & 3D ground models | Measured take-off against a rates library, bill of quantities to Excel, count by text, AI take-off (review before adding), spot levels, site grid, existing / proposed / build-up surfaces, cut & fill, LandXML and 3D DXF for excavator and dozer GPS (Trimble, Leica, Topcon) | ✅ Live (AI take-off needs an AI key; models must be checked by an engineer or surveyor before machine use) |
+| Plant in 3D | 15 machines and logistics items (excavators, mini digger, dozer, tractor, roller, dumper, loader, tipper, telehandler, mobile and tower crane, piling rig, grader, cabin, fencing) on any model or an empty site, with tail-swing and exclusion-zone rings | ✅ Live (typical sizes – planning only) |
+| Sales, lettings, stage gates & funders | Plot & unit sales, tenancies & rent roll, project stage gates, funder & investor drawdowns – as registers | 🟡 Partial (registers; no dashboards yet) |
 | C-OS CRM™ | Customers, website, adverts | 🟡 Partial |
 | C-OS AI™ | AI assistant, AI writer, AI review, AI translation, AI workflows | ✅ Live (needs `ANTHROPIC_API_KEY`) |
 | C-OS Knowledge™ | 203+ laws, schemes, safe methods, substances, company standards and lessons learned – AI writes from them with references | ✅ Live |
