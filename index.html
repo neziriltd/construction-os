@@ -22440,5 +22440,45 @@ window.DRX={drQuick,drGroup,drAdd,drRun,drAI,drExport,drToRegister,drRespText,dr
 }catch(e){console.error('docs review',e)}})();
 </script>
 
+<script>
+/* ===================== ⬆ DRIVE UPLOADS – folders, ZIPs, very large files, progress (18 Dec 2026)
+   • Upload a whole folder (keeps its sub-folders) from the button or by dragging it onto C-OS Drive.
+   • Unpack a ZIP file into a folder (nested ZIPs too) from the file's sheet.
+   • Very large files are sent in parts with automatic retries; if the connection drops, choosing the same file again carries on where it stopped (server edition).
+   • A progress bar shows each file, and any file that could not be stored is named – nothing is skipped silently. ===================== */
+(()=>{try{
+const UP={on:false,cur:'',done:0,total:0,files:0,n:0};
+function upBar(){let b=document.getElementById('cosUpBar');if(!UP.on){if(b)b.remove();return}if(!b){b=document.createElement('div');b.id='cosUpBar';b.setAttribute('role','status');b.style.cssText='position:fixed;left:50%;transform:translateX(-50%);bottom:84px;z-index:9999;background:#0f172a;color:#fff;border-radius:14px;padding:10px 14px;min-width:260px;max-width:92vw;box-shadow:0 8px 24px rgba(0,0,0,.3);font-size:13px';document.body.appendChild(b)}
+ const pct=UP.total?Math.round(UP.done/UP.total*100):0;b.innerHTML=`<div style="display:flex;gap:8px;align-items:center"><span class="spin"></span><b style="flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">⬆ ${esc(UP.cur||'Uploading')}</b><span>${UP.n}/${UP.files}</span></div><div style="height:6px;background:#334155;border-radius:4px;margin-top:6px;overflow:hidden"><div style="height:100%;width:${pct}%;background:#f59e0b"></div></div><div style="opacity:.75;margin-top:3px">${UP.total?fmtSize(UP.done)+' of '+fmtSize(UP.total)+' · '+pct+'%':''}</div>`}
+window.addEventListener('cos-upload',e=>{const d=e.detail||{};UP.cur=d.name||UP.cur;UP.done=d.done||0;UP.total=d.total||0;upBar()});
+/* wrap fUpload: progress bar + honest report of anything not stored */
+{const _f=fUpload;fUpload=async function(files,folderId){const L=[...(files||[])];UP.on=true;UP.files=L.length;UP.n=0;upBar();
+ const before=new Set(Object.keys(SESSION_FILES||{}));const _cap=cap;let failed=[];
+ try{cap=async n=>{const a=await _cap(n);if(n!=='assets'||!a)return a;return Object.assign({},a,{upload:async(file,o)=>{UP.n++;UP.cur=file.name;UP.done=0;UP.total=file.size||0;upBar();try{return await a.upload(file,o)}catch(e){failed.push(file.name+(e&&e.message?' – '+e.message:''));throw e}}})};
+  return await _f.apply(this,arguments)}finally{cap=_cap;UP.on=false;upBar();if(failed.length)setTimeout(()=>sheet(`<h3>⚠ ${failed.length} file(s) not stored on the server</h3><div class="sub">They are kept on this device for this session only. Check your connection or storage plan and upload them again – large files carry on where they stopped.</div><ul>${failed.map(f=>`<li>${esc(f)}</li>`).join('')}</ul><div class="sbtns"><button class="btn pri" data-act="closeSheet">OK</button></div>`),400)}}}
+/* folder tree upload */
+async function upTree(list,target){const root=Store.folders[target];if(!root){toast('Open a folder first');return}const map={'':target};
+ const kids=pid=>Object.values(Store.folders).filter(f=>f.parent===pid&&!f.deleted);
+ const ensure=async dir=>{if(map[dir])return map[dir];const a=dir.split('/');const name=a.pop();const par=await ensure(a.join('/'));const ex=kids(par).find(f=>f.name===name);if(ex)return map[dir]=ex.id;const id=uid();await Store.put('folders',{id,name:name.slice(0,120),parent:par,scope:root.scope||'company',at:Date.now(),updatedAt:Date.now(),by:me()});return map[dir]=id};
+ const G={};for(const x of list){const a=x.path.split('/');a.pop();const dir=a.filter(Boolean).join('/');(G[dir]=G[dir]||[]).push(x.file)}
+ let n=0;for(const dir of Object.keys(G).sort()){const fid=await ensure(dir);await fUpload(G[dir],fid);n+=G[dir].length}render(true);toast('🗂 '+n+' file(s) in '+Object.keys(G).length+' folder(s) uploaded')}
+async function walkItems(items){const acc=[];const walk=async(en,base)=>{if(en.isFile){const f=await new Promise((r,j)=>en.file(r,j));acc.push({file:f,path:base+f.name})}else if(en.isDirectory){const rd=en.createReader();let b;do{b=await new Promise((r,j)=>rd.readEntries(r,j));for(const c of b)await walk(c,base+en.name+'/')}while(b.length)}};
+ for(const it of items){const en=it.webkitGetAsEntry&&it.webkitGetAsEntry();if(en)await walk(en,'')}return acc}
+/* button: upload a folder */
+{const _r=render;render=function(){const x=_r.apply(this,arguments);try{const u=document.querySelector('#f_up');if(u&&!document.getElementById('f_updir')){const lab=u.closest('label');lab&&lab.insertAdjacentHTML('afterend','<label class="btn" title="Upload a whole folder with its sub-folders"><input type="file" id="f_updir" webkitdirectory multiple hidden>🗂 Folder upload</label>')}}catch(e){}return x}}
+document.addEventListener('change',async e=>{const t=e.target;if(!t||t.id!=='f_updir'||!t.files.length)return;const L=[...t.files].map(f=>({file:f,path:f.webkitRelativePath||f.name}));t.value='';if(!S.ffolder){toast('Open a folder first, then upload');return}await upTree(L,S.ffolder)});
+/* dragging folders onto C-OS Drive (files keep working as before) */
+document.addEventListener('drop',async e=>{if(S.view!=='files'||!e.dataTransfer||!e.dataTransfer.items)return;const its=[...e.dataTransfer.items];const hasDir=its.some(it=>{const en=it.webkitGetAsEntry&&it.webkitGetAsEntry();return en&&en.isDirectory});if(!hasDir)return;
+ e.preventDefault();e.stopImmediatePropagation();$$('.dragover,.dropping').forEach(x=>x.classList.remove('dragover','dropping'));const r=e.target.closest&&e.target.closest('[data-drop-folder]');const target=(r&&r.dataset.dropFolder)||S.ffolder;if(!target){toast('Open a folder, then drop the folder onto it');return}
+ const L=await walkItems(its);await upTree(L,target)},true);
+/* unpack a ZIP into a folder */
+H.fUnzip=async t=>{const f=Store.files[t.dataset.id];if(!f)return;let b=null;try{b=await fBlob(f)}catch(e){}if(!b){toast('This file is not available on this device');return}closeSheet();UP.on=true;UP.cur='Unpacking '+f.name;UP.files=1;UP.n=0;upBar();
+ try{const Z=await getJSZip();const list=[];const un=async(blob,pre,depth)=>{const z=await Z.loadAsync(blob);for(const e of Object.values(z.files)){if(e.dir||/(^|\/)(__MACOSX|\.DS_Store|Thumbs\.db)/.test(e.name))continue;const bb=await e.async('blob');const nm=e.name.split('/').pop();if(/\.zip$/i.test(nm)&&depth<3)await un(bb,pre+e.name.replace(/\.zip$/i,'')+'/',depth+1);else list.push({file:new File([bb],nm,{type:/\.pdf$/i.test(nm)?'application/pdf':/\.png$/i.test(nm)?'image/png':/\.jpe?g$/i.test(nm)?'image/jpeg':''}),path:pre+e.name})}};
+  await un(b,f.name.replace(/\.zip$/i,'')+'/',0);UP.on=false;upBar();if(!list.length){toast('The ZIP is empty');return}await upTree(list,f.folderId)}catch(e){UP.on=false;upBar();toast('Could not open this ZIP – '+(e.message||e))}};
+{const _fs=fileSheet;fileSheet=function(f){const r=_fs.apply(this,arguments);try{if(/\.zip$/i.test(f.name||'')){const b=$('#sheet .sbtns');b&&b.insertAdjacentHTML('afterbegin',`<button class="btn" data-act="fUnzip" data-id="${esc(f.id)}">📦 Unpack into folders</button>`)}}catch(e){}return r}}
+window.UPX={upTree,walkItems};
+}catch(e){console.error('drive uploads',e)}})();
+</script>
+
 </body>
 </html>

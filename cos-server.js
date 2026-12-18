@@ -196,7 +196,16 @@
     search: async q => { if (!PEOPLE.length) await loadPeople(); return PEOPLE.filter(m => !q || String(m.name).toLowerCase().includes(String(q).toLowerCase())).map(m => ({ id: m.id, name: m.name })); } };
 
   /* ---------- files on the server ---------- */
-  const assets = { upload: async (file, o) => { const r = await fetch('/api/blob', { method: 'POST', credentials: 'same-origin', headers: { 'x-type': (o && o.type) || file.type || 'application/octet-stream' }, body: file }); const j = await r.json().catch(() => ({})); if (!r.ok) throw { code: r.status === 403 ? 'not_granted' : r.status === 413 ? 'too_large' : 'failed', message: j.error }; return { id: j.id }; },
+  const upOne = async (body, type) => { let last; for (let a = 0; a < 4; a++) { try { const r = await fetch('/api/blob', { method: 'POST', credentials: 'same-origin', headers: { 'x-type': type }, body }); const j = await r.json().catch(() => ({})); if (r.ok) return j; last = { code: r.status === 403 ? 'not_granted' : r.status === 413 ? 'too_large' : r.status === 402 ? 'subscription' : 'failed', message: j.error }; if (r.status < 500 && r.status !== 429) throw last; } catch (e) { if (e && e.code && e.code !== 'failed') throw e; last = last || { code: 'failed', message: 'Connection lost' }; } await new Promise(z => setTimeout(z, 1500 * (a + 1))); } throw last; };
+  const upEv = (name, done, total) => { try { window.dispatchEvent(new CustomEvent('cos-upload', { detail: { name, done, total } })); } catch (e) {} };
+  const PART = 48 * 1048576;
+  const assets = { upload: async (file, o) => { const type = (o && o.type) || file.type || 'application/octet-stream'; const size = file.size || 0;
+      if (size <= 90 * 1048576) { upEv(file.name, 0, size); const j = await upOne(file, type); upEv(file.name, size, size); return { id: j.id }; }
+      /* large file: sent in parts, each kept if the connection drops – choosing the same file again carries on where it stopped */
+      const key = 'cosUp:' + (file.name || '') + ':' + size + ':' + (file.lastModified || 0); let done = []; try { done = JSON.parse(localStorage.getItem(key) || '[]'); } catch (e) {}
+      const n = Math.ceil(size / PART); for (let i = 0; i < n; i++) { if (done[i]) { upEv(file.name, Math.min(size, (i + 1) * PART), size); continue; } const j = await upOne(file.slice(i * PART, Math.min(size, (i + 1) * PART)), 'application/octet-stream'); done[i] = j.id; try { localStorage.setItem(key, JSON.stringify(done)); } catch (e) {} upEv(file.name, Math.min(size, (i + 1) * PART), size); }
+      const r = await fetch('/api/blob/join', { method: 'POST', credentials: 'same-origin', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ parts: done, size, type }) }); const j = await r.json().catch(() => ({})); if (!r.ok) { try { localStorage.removeItem(key); } catch (e) {} throw { code: r.status === 413 ? 'too_large' : 'failed', message: j.error }; }
+      try { localStorage.removeItem(key); } catch (e) {} return { id: j.id }; },
     delete: async id => { await fetch('/api/blob/' + encodeURIComponent(id), { method: 'DELETE', credentials: 'same-origin' }); return true; }, url: id => '/_blob/' + id };
   const downloads = { save: async ({ filename, data }) => { const b = data instanceof Blob ? data : new Blob([data]); const u = URL.createObjectURL(b); const a = document.createElement('a'); a.href = u; a.download = filename || 'download'; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(u), 4000); return true; } };
 
