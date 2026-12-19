@@ -22,13 +22,13 @@ Status words follow the specification: Not researched · Planned · In developme
 | G-2 | National grid transformations (OSTN15 British National Grid, Irish ITM, RD New, LV95…) using official grids | Planned | — |
 | G-3 | Standards register per project: edition, national annex, local amendments, revision history, change alerts, comparison | Planned | Needs the owner's licensed standards subscriptions for any text |
 | G-4 | Jurisdiction-aware HSEQ: local templates and terms (OSHA, WHS, EU directives) instead of UK COSHH/CDM where the project is abroad | Planned | — |
-| G-5 | CAD command coverage: POINT, XLINE, RAY, DONUT, MLINE, REVCLOUD, DIVIDE, MEASURE, LENGTHEN, OVERKILL, PEDIT, MATCHPROP, layer commands, DIM family, MLEADER, TABLE, ATTDEF, XREF, PUBLISH/PLOT | Planned | Register shows each as 🔜 |
+| G-5 | CAD commands: POINT, XLINE, RAY, DONUT, REVCLOUD, DIVIDE, MEASURE, LENGTHEN, OVERKILL, PEDIT, MATCHPROP, DRAWORDER, REVERSE, DIMANGULAR, DIMRADIUS, DIMDIAMETER, CENTERMARK, MLEADER, LIST, ID, UNITS, PURGE, LAYISO/LAYUNISO/LAYOFF/LAYON/LAYFRZ/LAYTHW/LAYLOCK/LAYULK/LAYMRG/LAYDEL, DXF POINT in and out, ⌨ Commands palette (76 of 140 benchmark commands). Still planned: MLINE, GRADIENT, BOUNDARY, REGION, DIMBASELINE/CONTINUE, TABLE, FIELD, ATTDEF/ATTEDIT, XREF, PUBLISH, PLOT, UCS, VPORTS. Limits: XLINE/RAY drawn 1 km, DONUT not filled, LAYFRZ acts like LAYOFF (no viewports) | Deployed (part) | `tests/cad4_test.js` |
 | G-6 | 3D solids (BOX…CHAMFEREDGE) in the 3D workspace | Planned | — |
 | G-7 | Bluebeam-style review: markup status, grouping, filtering, summaries, custom columns, tool sets, overlay compare | In development – select, move, recolour, edit, hide, list and bulk delete done (`tests/mk_test.js`) | — |
 | G-8 | Measurement legends and material quantities (concrete, excavation, reinforcement, formwork, pipe, cable, door/window counts) linked to take-off | In development – take-off items, AI take-off, BoQ exist | — |
 | G-9 | BCF and IDS for the clash log and model checking | Planned | — |
 | G-10 | Structural, geotechnical, civil and MEP calculation engines | Requires professional approval – each engine needs a named standard, validated method and a competent checker before use | — |
-| G-11 | Right-to-left interface (Arabic, Hebrew), local number and date formats everywhere | Planned | — |
+| G-11 | Right-to-left interface (Arabic, Hebrew, Persian, Pashto, Urdu, Yiddish) | Existing – page direction flips with the language | — |
 | G-12 | Regional hosting and data residency | Requires owner's hosting choices (Cloudflare locations) | — |
 | G-13 | Split engineering core into Digital-OS | Planned – after G-1…G-9 | — |
 
