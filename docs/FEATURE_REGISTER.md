@@ -11,7 +11,7 @@ It follows the owner's Final Master Implementation Directive (December 2026) and
 - ⛔ **Blocked** – needs something only the owner can do (a key, an account, an approval).
 - A button on screen is not a feature. Nothing is marked ✅ until it is tested and deployed.
 
-**How releases go out** – every change runs a secret scan and 20 automated checks (12 regression + 8 feature tests) locally (`tests/run.sh`), is pushed to
+**How releases go out** – every change runs a secret scan and 21 automated checks (12 regression + 9 feature tests) locally (`tests/run.sh`), is pushed to
 `staging`, GitHub Actions runs the same checks and only then publishes to `main`, which both
 Cloudflare Pages sites build from. Each site is checked separately after every release.
 
@@ -37,7 +37,7 @@ Last updated: 19 December 2026. Security: `tests/secrets.sh` scans every commit 
 | AI with provider backup | 🟡 | Built; **AI key is switched off on both Cloudflare projects** (⛔ owner) |
 | Third-party connections (Microsoft 365, Google, OneDrive) | 🟡 | Sign-in and OneDrive import built; need the owner's app codes (⛔) |
 | Offline outbox (changes saved on the device first, then synced) | ✅ | IndexedDB `outbox`, sync status, `core_test` |
-| Conflict handling on sync | 🟡 | Server detects version conflicts; side-by-side keep-both screen is task **O-02** |
+| Conflict handling on sync | ✅ | Each change carries the version it was edited from (kept in the offline outbox); the server refuses to overwrite a newer version; “Sync conflicts” compares side by side: keep mine, keep theirs, keep both; `cf_test` |
 | Knowledge base with sources | ✅ | C-OS Knowledge, 203+ references used by AI with citations |
 | Performance monitoring | 🟡 | Sentry-lite errors; no timing dashboard yet. Task **U-02** |
 
@@ -144,7 +144,6 @@ Last updated: 19 December 2026. Security: `tests/secrets.sh` scans every commit 
 
 | Task | What | Acceptance criteria |
 |---|---|---|
-| **O-02** | Conflict screen | Two offline edits of the same record keep both versions and let the user choose; nothing overwritten silently; test |
 | **D-01** | OCR for scanned PDFs / photos | Scanned page becomes searchable text; Docs Review reads it; test with a scanned page |
 | **D-02** | Drive check-out / check-in | A checked-out file can't be overwritten by others; check-in adds a version; test |
 | **D-03** | Retention and legal hold | Files on hold can't be deleted; retention rules shown; test |

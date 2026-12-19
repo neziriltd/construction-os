@@ -22652,5 +22652,44 @@ window.VCX={vcView,vcSync};
 }catch(e){console.error('view cube',e)}})();
 </script>
 
+<script>
+/* ===================== 🔀 SYNC CONFLICTS – nothing is overwritten silently (19 Dec 2026)
+   Every saved change carries the version it was edited from (kept in the offline outbox, so it survives closing the app).
+   If someone else changed the same record in the meantime, the server keeps their version and sends it back; your version is kept
+   on this device and listed under “Sync conflicts”, where you compare them side by side and choose: keep mine, keep theirs, or keep both. ===================== */
+(()=>{try{
+const PB=new Map();const CK='cos_conflicts';
+const CF=()=>LS.get(CK,[])||[];const CFset=L=>{LS.set(CK,L);updBadge()};
+/* the version each pending change was edited from */
+{const _p=Store.put;Store.put=function(col,obj){try{if(this.mode==='db'&&obj&&obj.id){const path=col+'/'+obj.id;const old=(this[col]||{})[obj.id];if(!OUT.has(path)&&!PB.has(path))PB.set(path,old?(+old.updatedAt||0):0);if(old&&+obj.updatedAt===+old.updatedAt||!obj.updatedAt){obj=Object.assign({},obj,{updatedAt:Date.now()})}}}catch(e){}return _p.call(this,col,obj)}}
+{const _w=dbWrite;dbWrite=function(path,op,data){const r=_w.apply(this,arguments);try{const e=OUT.get(path);if(e&&PB.has(path)){e.base=PB.get(path);outSave(e)}}catch(x){}return r}}
+/* restore bases after a restart */
+(async()=>{for(let i=0;i<40&&!OUT.size;i++)await new Promise(r=>setTimeout(r,250));OUT.forEach((e,p)=>{if(e.base!==undefined&&!PB.has(p))PB.set(p,e.base)})})();
+/* send the base with the change; on a conflict keep both versions */
+function wrapRef(ref,p){const _s=ref.set;ref.set=async function(d,o){const base=PB.get(p);try{const r=await _s.call(this,d,Object.assign({},o||{},base?{base}:{}));const e=OUT.get(p);if(e&&e.data!==d&&d&&d.updatedAt)PB.set(p,+d.updatedAt);else PB.delete(p);return r}
+  catch(err){if(err&&err.code==='conflict'){const L=CF().filter(c=>c.path!==p);L.push({id:uid(),path:p,mine:d,theirs:err.current||null,at:Date.now(),by:me()});CFset(L);PB.delete(p);
+    const [col,id]=p.split('/');if(p.split('/').length===2&&Store[col]&&typeof Store[col]==='object'&&err.current){Store[col]=Object.assign({},Store[col],{[id]:err.current});try{changed()}catch(x){}}
+    try{toast('🔀 Someone else changed “'+cfTitle(d)+'” – both versions are kept. Open Sync conflicts to choose.')}catch(x){}return true}throw err}};return ref}
+{const tryWrap=()=>{if(!Store.db||Store.db.__cf)return false;const _d=Store.db.doc.bind(Store.db);Store.db.doc=p=>wrapRef(_d(p),p);Store.db.__cf=1;return true};if(!tryWrap()){const t=setInterval(()=>{if(tryWrap())clearInterval(t)},500)}}
+const cfTitle=o=>{o=o||{};const v=o.v||{};return String(v.title||o.title||o.name||o.ref||o.id||'item').slice(0,80)};
+/* screen */
+function flat(o,pre,out){out=out||{};Object.entries(o||{}).forEach(([k,v])=>{if(/^(updatedAt|log|hist)$/.test(k)&&!pre)return;const key=pre?pre+'.'+k:k;if(v&&typeof v==='object'&&!Array.isArray(v)&&Object.keys(v).length<40)flat(v,key,out);else out[key]=Array.isArray(v)?JSON.stringify(v).slice(0,300):String(v==null?'':v).slice(0,300)});return out}
+function cfSheet(){const L=CF();sheet(`<h3>🔀 Sync conflicts (${L.length})</h3><div class="sub">These records were changed by someone else while you were editing (often while one of you was offline). Nothing has been overwritten. Choose what to keep.</div>
+ ${L.length?L.map(c=>{const a=flat(c.mine),b=flat(c.theirs);const keys=[...new Set([...Object.keys(a),...Object.keys(b)])].filter(k=>a[k]!==b[k]);
+  return `<div class="card mt"><b>${esc(cfTitle(c.mine))}</b> <span class="sub small">${esc(c.path.split('/')[0])} · ${fmtDT(c.at)}${c.theirs&&c.theirs.by?' · theirs by '+esc(c.theirs.by):''}</span>
+  <div style="overflow:auto"><table class="tbl mt" style="font-size:12.5px"><tr><th>Field</th><th>My version</th><th>Their version</th></tr>${keys.slice(0,40).map(k=>`<tr><td>${esc(k)}</td><td style="background:rgba(245,158,11,.12)">${esc(a[k]||'—')}</td><td style="background:rgba(59,130,246,.10)">${esc(b[k]||'—')}</td></tr>`).join('')||'<tr><td colspan="3">Only the time stamps differ.</td></tr>'}</table></div>
+  <div class="row mt" style="gap:6px;flex-wrap:wrap"><button class="btn sm pri" data-act="cfMine" data-id="${c.id}">Keep mine</button><button class="btn sm" data-act="cfTheirs" data-id="${c.id}">Keep theirs</button>${c.path.split('/').length===2?`<button class="btn sm" data-act="cfBoth" data-id="${c.id}">Keep both (mine as a copy)</button>`:''}</div></div>`}).join(''):'<div class="empty mt">No conflicts. Everything is in sync.</div>'}<div class="sbtns"><button class="btn" data-act="closeSheet">Close</button></div>`)}
+const take=id=>{const L=CF();const c=L.find(x=>x.id===id);CFset(L.filter(x=>x.id!==id));return c};
+Object.assign(H,{cfOpen:()=>cfSheet(),
+ cfMine:t=>{const c=take(t.dataset.id);if(!c)return;const d=Object.assign({},c.mine,{updatedAt:Date.now()});PB.set(c.path,c.theirs?+c.theirs.updatedAt||0:0);const [col,id]=c.path.split('/');if(c.path.split('/').length===2&&Store[col]&&typeof Store[col]==='object'){Store[col]=Object.assign({},Store[col],{[id]:d});try{changed()}catch(x){}}dbWrite(c.path,'set',d);toast('Kept your version');cfSheet()},
+ cfTheirs:t=>{const c=take(t.dataset.id);if(!c)return;toast('Kept their version');cfSheet()},
+ cfBoth:t=>{const c=take(t.dataset.id);if(!c)return;const [col]=c.path.split('/');const nid=uid();const d=Object.assign({},c.mine,{id:nid,updatedAt:Date.now()});if(d.v&&d.v.title)d.v=Object.assign({},d.v,{title:d.v.title+' (my version)'});else if(d.title)d.title+=' (my version)';else if(d.name)d.name+=' (my version)';if(d.ref)d.ref=d.ref+'-B';Store.put(col,d);toast('Both kept – yours saved as a copy');cfSheet()}});
+/* badge on the sync status + a menu entry */
+function updBadge(){try{const n=CF().length;let b=document.getElementById('cfBadge');if(!n){if(b)b.remove();return}if(!b){b=document.createElement('button');b.id='cfBadge';b.className='btn sm';b.dataset.act='cfOpen';b.style.cssText='position:fixed;right:12px;top:62px;z-index:9998;background:#b45309;color:#fff;border:0;border-radius:10px;padding:6px 10px;box-shadow:0 4px 12px rgba(0,0,0,.25)';document.body.appendChild(b)}b.textContent='🔀 '+n+' sync conflict'+(n>1?'s':'')}catch(e){}}
+setTimeout(updBadge,1500);window.addEventListener('storage',e=>{if(e.key&&e.key.includes(CK))updBadge()});
+window.CFX={PB,CF,cfSheet};
+}catch(e){console.error('sync conflicts',e)}})();
+</script>
+
 </body>
 </html>
