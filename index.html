@@ -22801,7 +22801,7 @@ window.TPX={tpCost,tpSheet};
 const OCR={w:null,p:null};
 const base=()=>new URL('libs/ocr/',location.href).href;
 async function ocrWorker(){if(OCR.w)return OCR.w;if(OCR.p)return OCR.p;OCR.p=(async()=>{const T=await loadLib('ocr/tesseract.min.js',()=>window.Tesseract);const b=base();
-  const w=await T.createWorker('eng',1,{workerPath:b+'worker.min.js',corePath:b,langPath:b,gzip:true,cacheMethod:'none',logger:()=>{}});OCR.w=w;return w})();try{return await OCR.p}catch(e){OCR.p=null;throw e}}
+  const w=await T.createWorker('eng',1,{workerPath:b+'worker-cos.js',workerBlobURL:false,corePath:b,langPath:b,gzip:true,cacheMethod:'none',logger:()=>{}});OCR.w=w;return w})();try{return await OCR.p}catch(e){OCR.p=null;throw e}}
 async function ocrImage(src){const w=await ocrWorker();const r=await w.recognize(src);return String((r&&r.data&&r.data.text)||'').replace(/[ \t]+/g,' ').trim()}
 async function pdfPageCanvas(pdf,n,scale){const pg=await pdf.getPage(n);const vp=pg.getViewport({scale:scale||2});const c=document.createElement('canvas');const k=Math.min(1,4000/Math.max(vp.width,vp.height));c.width=Math.round(vp.width*k);c.height=Math.round(vp.height*k);await pg.render({canvasContext:c.getContext('2d'),viewport:pg.getViewport({scale:(scale||2)*k})}).promise;return c}
 /* text of any file; scanned pages and images read by OCR. onp(msg) reports progress. */
