@@ -22614,5 +22614,43 @@ window.HOX={hoRows,HO_PACKS,sim};
 }catch(e){console.error('handover ai',e)}})();
 </script>
 
+<script>
+/* ===================== 🧊 3D VIEW CUBE (19 Dec 2026)
+   A cube in the corner of the 3D viewer turns with the model. Tap a face (top, bottom, front, back, left, right), an edge or a corner
+   to look from that side; ⌂ fits the whole model. Uses the viewer's own camera, so section planes, notes and measurements are kept. ===================== */
+(()=>{try{
+const S3=68;const N={F:[0,0,1],B:[0,0,-1],R:[1,0,0],L:[-1,0,0],T:[0,1,0],D:[0,-1,0]};
+const NAME={F:'Front',B:'Back',R:'Right',L:'Left',T:'Top',D:'Bottom'};
+const FT={F:`translateZ(${S3/2}px)`,B:`rotateY(180deg) translateZ(${S3/2}px)`,R:`rotateY(90deg) translateZ(${S3/2}px)`,L:`rotateY(-90deg) translateZ(${S3/2}px)`,T:`rotateX(90deg) translateZ(${S3/2}px)`,D:`rotateX(-90deg) translateZ(${S3/2}px)`};
+const add=(...k)=>k.reduce((a,x)=>a.map((v,i)=>v+N[x][i]),[0,0,0]);
+const EDGES=[['T','F'],['T','B'],['T','R'],['T','L'],['D','F'],['D','B'],['D','R'],['D','L'],['F','R'],['F','L'],['B','R'],['B','L']];
+const CORN=[['T','F','R'],['T','F','L'],['T','B','R'],['T','B','L'],['D','F','R'],['D','F','L'],['D','B','R'],['D','B','L']];
+const css=v=>`translate3d(${v[0]*S3/2}px,${-v[1]*S3/2}px,${v[2]*S3/2}px)`;
+function vcView(d){if(!(typeof BIM!=='undefined'&&BIM)||!BIM.THREE)return;const k='vc_'+d.join('_');B3D[k]=[d[0],d[1]||.001,d[2]];b3View(k);vcSync(true)}
+function vcBuild(){const W=document.getElementById('bimW');if(!W||document.getElementById('vcube'))return;
+ const face=k=>`<div class="vcF" data-act="vcGo" data-d="${N[k].join(',')}" title="${NAME[k]}" style="transform:${FT[k]}">${NAME[k]}</div>`;
+ const edge=e=>{const d=add(...e);return `<div class="vcE" data-act="vcGo" data-d="${d.join(',')}" title="${e.map(x=>NAME[x]).join(' / ')}" style="transform:${css(d)}"></div>`};
+ const corn=c=>{const d=add(...c);return `<div class="vcC" data-act="vcGo" data-d="${d.join(',')}" title="${c.map(x=>NAME[x]).join(' / ')}" style="transform:${css(d)}"></div>`};
+ W.insertAdjacentHTML('beforeend',`<div id="vcube" aria-label="View cube"><div class="vcS"><div class="vcR" id="vcR">${Object.keys(N).map(face).join('')}${EDGES.map(edge).join('')}${CORN.map(corn).join('')}</div></div><button class="vcH" data-act="vcHome" title="Fit the whole model">⌂</button></div>`)}
+function vcSync(force){const r=document.getElementById('vcR');if(!r||!(typeof BIM!=='undefined'&&BIM)||!BIM.cam)return;const c=BIM.cam;c.updateMatrixWorld();const e=c.matrixWorldInverse.elements;
+ const m=`matrix3d(${e[0]},${-e[1]},${e[2]},0,${-e[4]},${e[5]},${-e[6]},0,${e[8]},${-e[9]},${e[10]},0,0,0,0,1)`;if(force||r.dataset.m!==m){r.style.transform='translateZ(-70px) '+m;r.dataset.m=m}}
+let raf=0;function loop(){raf=0;if(!document.getElementById('bimW')||!(typeof BIM!=='undefined'&&BIM))return;vcBuild();vcSync();raf=requestAnimationFrame(loop)}
+const st=document.createElement('style');st.textContent=`#vcube{position:absolute;top:56px;right:10px;width:${S3+30}px;height:${S3+44}px;z-index:6;user-select:none}
+#vcube .vcS{width:${S3+30}px;height:${S3+30}px;perspective:600px;display:flex;align-items:center;justify-content:center}
+#vcube .vcR{position:relative;width:${S3}px;height:${S3}px;transform-style:preserve-3d}
+#vcube .vcF{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font:700 11px system-ui;color:#0f172a;background:rgba(241,245,249,.93);border:1px solid #94a3b8;cursor:pointer;backface-visibility:hidden}
+#vcube .vcF:hover{background:#fde68a}
+#vcube .vcE,#vcube .vcC{position:absolute;left:50%;top:50%;width:12px;height:12px;margin:-6px 0 0 -6px;border-radius:50%;background:rgba(245,158,11,.0);cursor:pointer}
+#vcube .vcC{width:13px;height:13px;margin:-6.5px 0 0 -6.5px}
+#vcube .vcE:hover,#vcube .vcC:hover{background:#f59e0b}
+#vcube .vcH{display:block;margin:2px auto 0;border:1px solid #94a3b8;background:#fff;border-radius:8px;font-size:13px;padding:1px 9px;cursor:pointer}
+@media (prefers-color-scheme:dark){#vcube .vcF{background:rgba(30,41,59,.92);color:#e2e8f0}#vcube .vcH{background:#1e293b;color:#e2e8f0}}`;document.head.appendChild(st);
+Object.assign(H,{vcGo:t=>vcView(t.dataset.d.split(',').map(Number)),vcHome:()=>{try{bimFit()}catch(e){}vcSync(true)}});
+{const _o=H.bimOpen;if(_o)H.bimOpen=async function(){const r=await _o.apply(this,arguments);setTimeout(()=>{if(!raf)loop()},300);return r}}
+{const _r=render;render=function(){const x=_r.apply(this,arguments);try{if(document.getElementById('bimW')&&(typeof BIM!=='undefined'&&BIM)&&!raf)setTimeout(()=>{if(!raf)loop()},200)}catch(e){}return x}}
+window.VCX={vcView,vcSync};
+}catch(e){console.error('view cube',e)}})();
+</script>
+
 </body>
 </html>

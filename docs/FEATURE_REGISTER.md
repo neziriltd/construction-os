@@ -11,7 +11,7 @@ It follows the owner's Final Master Implementation Directive (December 2026) and
 - ⛔ **Blocked** – needs something only the owner can do (a key, an account, an approval).
 - A button on screen is not a feature. Nothing is marked ✅ until it is tested and deployed.
 
-**How releases go out** – every change runs a secret scan and 19 automated checks (12 regression + 7 feature tests) locally (`tests/run.sh`), is pushed to
+**How releases go out** – every change runs a secret scan and 20 automated checks (12 regression + 8 feature tests) locally (`tests/run.sh`), is pushed to
 `staging`, GitHub Actions runs the same checks and only then publishes to `main`, which both
 Cloudflare Pages sites build from. Each site is checked separately after every release.
 
@@ -100,7 +100,7 @@ Last updated: 19 December 2026. Security: `tests/secrets.sh` scans every commit 
 | Export STL / OBJ / GLB | ✅ | |
 | Plant in 3D with slew and reach rings, logistics planner | ✅ | |
 | Ground models for machine control (LandXML / 3D DXF) | ✅ | Take-off block |
-| View cube | 🔜 | Task **B-01** |
+| View cube | ✅ | Faces, 12 edges, 8 corners and ⌂ fit; turns with the model while orbiting; `vc_test` |
 | Clash detection between models, BCF, COBie, 4D/5D | 🔜 | Tasks **B-02 … B-05** |
 
 ## 7. Take-off and procurement
@@ -144,7 +144,6 @@ Last updated: 19 December 2026. Security: `tests/secrets.sh` scans every commit 
 
 | Task | What | Acceptance criteria |
 |---|---|---|
-| **B-01** | BIM view cube | Clicking a face / edge / corner sets the view; stays in sync while orbiting; test |
 | **O-02** | Conflict screen | Two offline edits of the same record keep both versions and let the user choose; nothing overwritten silently; test |
 | **D-01** | OCR for scanned PDFs / photos | Scanned page becomes searchable text; Docs Review reads it; test with a scanned page |
 | **D-02** | Drive check-out / check-in | A checked-out file can't be overwritten by others; check-in adds a version; test |
