@@ -22691,5 +22691,47 @@ window.CFX={PB,CF,cfSheet};
 }catch(e){console.error('sync conflicts',e)}})();
 </script>
 
+<script>
+/* ===================== 🔒 DRIVE CHECK-OUT, LEGAL HOLD & RETENTION (19 Dec 2026)
+   • Check out a file so nobody else can change it; check it in with a new version (or release it). Administrators can release a forgotten check-out.
+   • Legal hold (managers): the file and all its versions cannot be deleted until the hold is released. Hold a whole folder in one go.
+   • Retention date (managers): the file cannot be deleted before that date.
+   The server enforces all three; this screen explains them. ===================== */
+(()=>{try{
+const isMe=L=>!!L&&(window.COS_ME&&L.uid?L.uid===window.COS_ME.id:(L.by===me()||!L.by));const today=()=>new Date().toISOString().slice(0,10);
+const kept=f=>f&&(f.hold||(f.retainUntil&&f.retainUntil>today()));
+const canMgr=()=>{const r=String(myRole()||'');return r==='Admin'||/manager|director|admin/i.test(r)};
+async function putF(f,ch,msg){const o=Object.assign(clone(f),ch,{updatedAt:Date.now()});const ok=await Store.put('files',o);if(ok!==false&&msg)toast(msg);return o}
+{const _fs=fileSheet;fileSheet=function(f){const r=_fs.apply(this,arguments);try{const L=f.lock;const h=$('#sheet h3');const st=[];
+ if(L)st.push(`<div class="note" style="border-left:4px solid #d97706">🔒 Checked out by <b>${esc(L.by||'someone')}</b> · ${fmtDT(L.at)}${isMe(L)?' – only you can change it until you check it in.':' – you can view it, but not change it.'}</div>`);
+ if(f.hold)st.push(`<div class="note" style="border-left:4px solid #7c3aed">⚖ <b>Legal hold</b> – this file and its versions cannot be deleted.</div>`);
+ if(f.retainUntil)st.push(`<div class="note" style="border-left:4px solid #0369a1">🗄 Keep until <b>${esc(fmtD(f.retainUntil))}</b>${f.retainUntil>today()?' – it cannot be deleted before then.':' (date passed).'}</div>`);
+ h&&st.length&&h.insertAdjacentHTML('afterend',st.join(''));
+ const b=$('#sheet .sbtns');if(b){const B=[];
+  if(!L)B.push(`<button class="btn" data-act="dlOut" data-id="${esc(f.id)}" title="Stop others changing it while you work on it">🔒 Check out</button>`);
+  else if(isMe(L))B.push(`<label class="btn pri" title="Upload your new version and release the file">🔓 Check in new version<input type="file" id="dl_ci" data-id="${esc(f.id)}" hidden></label><button class="btn" data-act="dlRel" data-id="${esc(f.id)}">Release without changes</button>`);
+  else if(String(myRole())==='Admin')B.push(`<button class="btn" data-act="dlRel" data-id="${esc(f.id)}">Release check-out (admin)</button>`);
+  if(canMgr())B.push(`<button class="btn" data-act="dlHold" data-id="${esc(f.id)}">${f.hold?'⚖ Release legal hold':'⚖ Legal hold'}</button><button class="btn" data-act="dlKeep" data-id="${esc(f.id)}">🗄 Keep until…</button>`);
+  b.insertAdjacentHTML('afterbegin',B.join(''))}
+ if(L&&!isMe(L))$$('#sheet [data-act=fDel],#sheet [data-act=fRename],#sheet #f_ver').forEach(e=>{const l=e.closest('label')||e;l.style.opacity=.45;l.style.pointerEvents='none';l.title='Checked out by '+(L.by||'someone')});
+ if(kept(f))$$('#sheet [data-act=fDel]').forEach(e=>{e.style.opacity=.45;e.style.pointerEvents='none';e.title=f.hold?'On legal hold':'Kept until '+f.retainUntil})}catch(e){}return r}}
+Object.assign(H,{
+ dlOut:async t=>{const f=Store.files[t.dataset.id];if(!f)return;const o=await putF(f,{lock:{by:me(),at:Date.now()}},'🔒 Checked out – others can view it but not change it');closeSheet();fileSheet(o)},
+ dlRel:async t=>{const f=Store.files[t.dataset.id];if(!f)return;const o=await putF(f,{lock:null},'🔓 Released');closeSheet();fileSheet(o)},
+ dlHold:async t=>{const f=Store.files[t.dataset.id];if(!f)return;if(!canMgr()){toast('Only managers and administrators can set legal holds');return}const on=!f.hold;if(!confirm(on?'Place a legal hold on “'+f.name+'”? It cannot be deleted until the hold is released.':'Release the legal hold on “'+f.name+'”?'))return;const o=await putF(f,{hold:on},on?'⚖ Legal hold placed':'Legal hold released');closeSheet();fileSheet(o)},
+ dlKeep:t=>{const f=Store.files[t.dataset.id];if(!f)return;sheet(`<h3>🗄 Keep until</h3><div class="sub">“${esc(f.name)}” cannot be deleted before this date. Leave empty to remove the date.</div><input class="in mt" type="date" id="dl_kd" value="${esc(f.retainUntil||'')}"><div class="sbtns"><button class="btn" data-act="closeSheet">Cancel</button><button class="btn pri" data-act="dlKeepOK" data-id="${esc(f.id)}">Save</button></div>`)},
+ dlKeepOK:async t=>{const f=Store.files[t.dataset.id];if(!f)return;const v=$('#dl_kd').value;const o=await putF(f,{retainUntil:v||null},v?'🗄 Kept until '+fmtD(v):'Retention date removed');closeSheet();fileSheet(o)},
+ dlHoldFolder:async t=>{const id=t.dataset.id;if(!canMgr()){toast('Only managers and administrators can set legal holds');return}const kids=fid=>Object.values(Store.folders).filter(x=>x.parent===fid).flatMap(x=>[x.id,...kids(x.id)]);const ids=new Set([id,...kids(id)]);const L=Object.values(Store.files).filter(f=>ids.has(f.folderId)&&!f.hold);if(!L.length){toast('Every file here is already on hold');return}if(!confirm('Place a legal hold on '+L.length+' file(s) in this folder?'))return;for(const f of L)await putF(f,{hold:true});toast('⚖ '+L.length+' file(s) on legal hold')}});
+document.addEventListener('change',async e=>{const t=e.target;if(!t||t.id!=='dl_ci'||!t.files[0])return;const f=Store.files[t.dataset.id];if(!f)return;const file=new File([t.files[0]],f.name,{type:t.files[0].type});t.value='';closeSheet();await fUpload([file],f.folderId);const cur=Store.files[f.id]||f;await putF(cur,{lock:null},'🔓 Checked in – new version saved and the file released')});
+/* guard deletes and uploads in the screen too */
+{const _d=H.fDel;H.fDel=function(t){const isF=t.dataset.k==='f';if(!isF){const f=Store.files[t.dataset.id];if(kept(f)){toast(f.hold?'⚖ On legal hold – it cannot be deleted':'🗄 Kept until '+fmtD(f.retainUntil));return}if(f&&f.lock&&!isMe(f.lock)){toast('🔒 Checked out by '+(f.lock.by||'someone'));return}}
+ else{const kids=fid=>Object.values(Store.folders).filter(x=>x.parent===fid).flatMap(x=>[x.id,...kids(x.id)]);const ids=new Set([t.dataset.id,...kids(t.dataset.id)]);const n=Object.values(Store.files).filter(f=>ids.has(f.folderId)&&(kept(f)||f.lock&&!isMe(f.lock))).length;if(n){toast(n+' file(s) in this folder are on hold, kept until a date, or checked out – the folder cannot be deleted');return}}return _d.apply(this,arguments)}}
+{const _u=fUpload;fUpload=async function(files,folderId){const L=[...(files||[])];const blocked=L.filter(f=>{const ex=Object.values(Store.files).find(x=>x.folderId===folderId&&x.name===f.name&&!x.deleted);return ex&&ex.lock&&!isMe(ex.lock)});if(blocked.length)toast('🔒 '+blocked.map(f=>f.name).join(', ')+' is checked out by someone else – not changed');const ok=L.filter(f=>!blocked.includes(f));if(!ok.length)return;return _u.call(this,ok,folderId)}}
+{const _r=render;render=function(){const x=_r.apply(this,arguments);try{if(S.view==='files'&&S.ffolder&&canMgr()&&!document.getElementById('dl_hf')){const bar=$('.fbar');bar&&bar.insertAdjacentHTML('beforeend',`<button class="btn" id="dl_hf" data-act="dlHoldFolder" data-id="${esc(S.ffolder)}" title="Place a legal hold on every file in this folder">⚖ Hold folder</button>`)}
+ $$('#main [data-id]').forEach(el=>{const f=Store.files[el.dataset.id];if(!f||el.querySelector('.dlB'))return;const t=el.querySelector('.t');if(!t)return;const s=(f.lock?'🔒':'')+(f.hold?'⚖':'')+(f.retainUntil&&f.retainUntil>today()?'🗄':'');if(s)t.insertAdjacentHTML('beforeend',` <span class="dlB" title="${f.lock?'Checked out by '+esc(f.lock.by||''):''}${f.hold?' Legal hold':''}">${s}</span>`)})}catch(e){}return x}}
+window.DLX={kept,isMe};
+}catch(e){console.error('drive locks',e)}})();
+</script>
+
 </body>
 </html>

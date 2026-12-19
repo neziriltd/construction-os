@@ -11,7 +11,7 @@ It follows the owner's Final Master Implementation Directive (December 2026) and
 - ⛔ **Blocked** – needs something only the owner can do (a key, an account, an approval).
 - A button on screen is not a feature. Nothing is marked ✅ until it is tested and deployed.
 
-**How releases go out** – every change runs a secret scan and 21 automated checks (12 regression + 9 feature tests) locally (`tests/run.sh`), is pushed to
+**How releases go out** – every change runs a secret scan and 22 automated checks (12 regression + 10 feature tests) locally (`tests/run.sh`), is pushed to
 `staging`, GitHub Actions runs the same checks and only then publishes to `main`, which both
 Cloudflare Pages sites build from. Each site is checked separately after every release.
 
@@ -65,8 +65,8 @@ Last updated: 19 December 2026. Security: `tests/secrets.sh` scans every commit 
 | Secure links, QR codes | ✅ | |
 | Document Intelligence (classify, extract dates, refs) | ✅ | |
 | OCR of scanned pages | 🟡 | Drawing reader reads text layers; scanned pages need OCR. Task **D-01** |
-| Check-in / check-out and file locking | 🟡 | Locking exists on records; Drive check-out screen is task **D-02** |
-| Legal hold and retention rules | 🔜 | Task **D-03** |
+| Check-in / check-out and file locking | ✅ | Check out, check in with a new version, release; admin release; enforced by the server; `lk_test` |
+| Legal hold and retention rules | ✅ | Legal hold per file or whole folder, keep-until dates, hold log; only managers change them; no deletion or version removal; enforced by the server; `lk_test` |
 | Personal drive | 🔜 | Task **D-04** |
 
 ## 4. C-OS CAD™
@@ -145,8 +145,6 @@ Last updated: 19 December 2026. Security: `tests/secrets.sh` scans every commit 
 | Task | What | Acceptance criteria |
 |---|---|---|
 | **D-01** | OCR for scanned PDFs / photos | Scanned page becomes searchable text; Docs Review reads it; test with a scanned page |
-| **D-02** | Drive check-out / check-in | A checked-out file can't be overwritten by others; check-in adds a version; test |
-| **D-03** | Retention and legal hold | Files on hold can't be deleted; retention rules shown; test |
 | **T-01** | Take-off to requisition, approval, PO | Requisition needs approval before a PO is created; test |
 | **M-01** | Slope, wall area, cut-outs, custom formulas | Values match hand calculation on a test drawing |
 | **U-01** | Speed baseline | Start-up time and key screens measured and recorded in this file |
