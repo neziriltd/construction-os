@@ -11,7 +11,7 @@ It follows the owner's Final Master Implementation Directive (December 2026) and
 - ⛔ **Blocked** – needs something only the owner can do (a key, an account, an approval).
 - A button on screen is not a feature. Nothing is marked ✅ until it is tested and deployed.
 
-**How releases go out** – every change runs a secret scan and 22 automated checks (12 regression + 10 feature tests) locally (`tests/run.sh`), is pushed to
+**How releases go out** – every change runs a secret scan and 23 automated checks (12 regression + 11 feature tests) locally (`tests/run.sh`), is pushed to
 `staging`, GitHub Actions runs the same checks and only then publishes to `main`, which both
 Cloudflare Pages sites build from. Each site is checked separately after every release.
 
@@ -108,9 +108,9 @@ Last updated: 19 December 2026. Security: `tests/secrets.sh` scans every commit 
 | Item | Status | Gap / task |
 |---|---|---|
 | Measured and AI take-off with rates, BoQ to Excel | ✅ | |
-| Purchase orders, deliveries, goods received | 🟡 | Exist as registers / procurement screens |
-| Take-off → requisition → approval → PO link | 🔜 | Task **T-01** (never auto-purchases) |
-| Inventory | 🔜 | Task **T-02** |
+| Purchase orders, deliveries, goods received | ✅ | Goods received in parts, delivery records, PO closes when complete; `tp_test` |
+| Take-off → requisition → approval → PO link | ✅ | Waste allowance, drawing-by-drawing trace, manager approval and PO approval enforced by the server, cost committed on approval and actual on delivery; never auto-purchases; `tp_test` |
+| Inventory | 🟡 | Stock is updated from goods received; issuing stock to work areas is task **T-02** |
 
 ## 8. C-OS Docs Review™ and Handover AI™
 
@@ -145,7 +145,7 @@ Last updated: 19 December 2026. Security: `tests/secrets.sh` scans every commit 
 | Task | What | Acceptance criteria |
 |---|---|---|
 | **D-01** | OCR for scanned PDFs / photos | Scanned page becomes searchable text; Docs Review reads it; test with a scanned page |
-| **T-01** | Take-off to requisition, approval, PO | Requisition needs approval before a PO is created; test |
+| **T-02** | Issue stock to work areas | Issued quantity reduces stock and is costed to the area; re-order alert at the minimum level; test |
 | **M-01** | Slope, wall area, cut-outs, custom formulas | Values match hand calculation on a test drawing |
 | **U-01** | Speed baseline | Start-up time and key screens measured and recorded in this file |
 | **S-01** | Health endpoint and failed-job queue | `/api/health` reports DB, storage, AI; failed jobs listed and retryable |

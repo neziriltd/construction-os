@@ -22733,5 +22733,62 @@ window.DLX={kept,isMe};
 }catch(e){console.error('drive locks',e)}})();
 </script>
 
+<script>
+/* ===================== 🛒 TAKE-OFF → PROCUREMENT (19 Dec 2026)
+   Take-off quantities → material requests (with waste allowance, needed-by date and a record of which drawings each quantity came from)
+   → manager approval → purchase order (its own approval) → goods received → stock and project cost (committed on approval, actual on delivery).
+   The server refuses approvals by anyone below manager and refuses ordering or sending before approval. Nothing is bought automatically. ===================== */
+(()=>{try{
+const N=v=>Math.round((+v||0)*100)/100;const canMgr=()=>{const r=String(myRole()||'');return r==='Admin'||/manager|director|admin/i.test(r)};
+async function nextRef(t,pre){const n=Object.values(Store.reg).filter(y=>y.type===t&&y.ref).map(y=>parseInt(String(y.ref).split('-')[1])||0);return pre+'-'+String((n.length?Math.max(...n):0)+1).padStart(3,'0')}
+function tpSheet(){const R=QT_R;if(!R||!R.by.length){toast('No measured quantities yet – measure on drawings first');return}
+ sheet(`<h3>🛒 Request materials from the take-off</h3><div class="sub">Tick the items to order. Quantities come from the drawings; add a waste allowance if you need one. Each request goes to a manager for approval – nothing is ordered automatically.</div>
+ <div class="row mt" style="gap:8px;flex-wrap:wrap"><div><label class="lb">Waste allowance %</label><input class="in" id="tp_w" type="number" value="5" style="width:90px"></div><div><label class="lb">Needed on site by</label><input class="in" id="tp_d" type="date"></div><div class="grow"><label class="lb">Supplier (optional)</label><input class="in" id="tp_s"></div></div>
+ <div style="max-height:46vh;overflow:auto" class="mt"><table class="tbl" style="font-size:13px"><tr><th></th><th>Item</th><th>Measured</th><th>Order qty</th><th>Rate</th></tr>${R.by.map((g,i)=>`<tr><td><input type="checkbox" data-tpi="${i}" checked></td><td><b>${esc(g.q.n)}</b><div class="sub small">${esc(Object.entries(g.dr).map(([d,v])=>d+': '+N(v)).join(' · '))}</div></td><td>${N(g.v)} ${esc(g.q.unit||'')}</td><td><input class="in" style="width:96px" data-tpq="${i}" value="${N(g.v)}"></td><td>${g.q.rate?'£'+N(g.q.rate):'—'}</td></tr>`).join('')}</table></div>
+ <div class="sbtns"><button class="btn" data-act="closeSheet">Cancel</button><button class="btn pri" data-act="tpGo">Send for approval</button></div>`);
+ document.getElementById('tp_w').oninput=e=>{const w=+e.target.value||0;R.by.forEach((g,i)=>{const q=document.querySelector(`[data-tpq="${i}"]`);if(q)q.value=N(g.v*(1+w/100))})};document.getElementById('tp_w').oninput({target:document.getElementById('tp_w')})}
+Object.assign(H,{
+ tpOpen:()=>tpSheet(),
+ tpGo:async()=>{const R=QT_R;const w=+$('#tp_w').value||0,need=$('#tp_d').value,sup=$('#tp_s').value.trim();const pid=activeP()!=='all'?activeP():Store.c().projects[0].id;let c=0;const ids=[];
+  for(const [i,g] of R.by.entries()){const cb=document.querySelector(`[data-tpi="${i}"]`);if(!cb||!cb.checked)continue;const qty=N(document.querySelector(`[data-tpq="${i}"]`).value);if(!(qty>0))continue;
+   const x={id:uid(),type:'matreq',ref:await nextRef('matreq','MR'),status:'Requested',projectId:pid,createdAt:Date.now(),updatedAt:Date.now(),by:me(),
+    v:{title:g.q.n,qty:qty+' '+(g.q.unit||''),need,by:me(),notes:'From take-off: '+N(g.v)+' '+(g.q.unit||'')+' measured'+(w?' + '+w+'% waste':'')+(sup?' · suggested supplier '+sup:'')},
+    mk:{qty,unit:g.q.unit||'',price:+g.q.rate||0,supplier:sup},trace:{src:'takeoff',item:g.q.n,cat:g.q.cat||'',measured:N(g.v),waste:w,drawings:g.dr,at:R.at}};await Store.put('reg',x);ids.push(x.ref);c++}
+  closeSheet();toast(c?'🛒 '+c+' material request(s) sent for approval: '+ids.slice(0,4).join(', ')+(ids.length>4?'…':''):'Nothing ticked');
+  if(c)try{await Store.put('notices',{id:'n_'+uid(),title:'🛒 '+c+' material request(s) to approve',body:'Raised from the take-off by '+me()+'. Approve them in Material Requests.',urgent:false,projectId:pid,by:'🛒 Procurement',at:Date.now()})}catch(e){}},
+ tpApprove:async t=>{const x=Store.reg[t.dataset.id];if(!x)return;if(!canMgr()){toast('Only a manager or administrator can approve');return}const y=clone(x);y.status='Approved';y.updatedAt=Date.now();y.log=(y.log||[]).concat([{at:Date.now(),by:me(),t:'Approved'}]);await Store.put('reg',y);closeSheet();toast('✅ Approved');regSheet(x.type,x.id)},
+ tpReject:async t=>{const x=Store.reg[t.dataset.id];if(!x)return;if(!canMgr()){toast('Only a manager or administrator can reject');return}const why=prompt('Reason for rejecting?')||'';const y=clone(x);y.status=x.type==='po'?'Cancelled':'Rejected';y.updatedAt=Date.now();y.log=(y.log||[]).concat([{at:Date.now(),by:me(),t:'Rejected'+(why?': '+why:'')}]);await Store.put('reg',y);closeSheet();toast('Rejected')},
+ tpPO:async t=>{const L=(t.dataset.ids||t.dataset.id).split(',').map(id=>Store.reg[id]).filter(Boolean);if(L.some(x=>x.status!=='Approved')){toast('Only approved requests can become a purchase order');return}
+  const sup=(L.find(x=>x.mk&&x.mk.supplier)||{mk:{}}).mk.supplier||'To be chosen';const lines=L.map(x=>({title:x.v.title,qty:(x.mk||{}).qty||parseFloat(x.v.qty)||0,unit:(x.mk||{}).unit||'',price:(x.mk||{}).price||0,req:x.ref}));const val=N(lines.reduce((a,l)=>a+l.qty*l.price,0));
+  const po={id:uid(),type:'po',ref:await nextRef('po','PO'),status:'Awaiting approval',projectId:L[0].projectId,createdAt:Date.now(),updatedAt:Date.now(),by:me(),v:{title:lines[0].title+(lines.length>1?' + '+(lines.length-1)+' more':''),supplier:sup,value:String(val),code:'',need:L.map(x=>x.v.need).filter(Boolean).sort()[0]||'',notes:''},lines,reqs:L.map(x=>x.id),log:[{at:Date.now(),by:me(),t:'Created from '+L.map(x=>x.ref).join(', ')}]};
+  await Store.put('reg',po);for(const x of L){const y=clone(x);y.status='Ordered';y.v=Object.assign({},y.v,{po:po.ref});y.updatedAt=Date.now();await Store.put('reg',y)}closeSheet();toast('🧾 '+po.ref+' created – it needs approval before it is sent');regSheet('po',po.id)},
+ tpGRN:t=>{const x=Store.reg[t.dataset.id];if(!x)return;const L=x.lines&&x.lines.length?x.lines:[{title:x.v.title,qty:1,unit:'',price:+x.v.value||0}];
+  sheet(`<h3>🚚 Goods received – ${esc(x.ref)}</h3><div class="sub">Enter what arrived. Stock and the project's actual cost are updated; the order closes when everything has arrived.</div><label class="lb">Delivery note no.</label><input class="in" id="gr_dn"><table class="tbl mt" style="font-size:13px"><tr><th>Item</th><th>Ordered</th><th>Already received</th><th>Received now</th></tr>${L.map((l,i)=>{const got=N((x.grn||[]).reduce((a,g)=>a+(+((g.q||{})[i])||0),0));return `<tr><td>${esc(l.title)}</td><td>${N(l.qty)} ${esc(l.unit||'')}</td><td>${got}</td><td><input class="in" style="width:90px" data-grq="${i}" value="${N(Math.max(0,(+l.qty||0)-got))}"></td></tr>`}).join('')}</table>
+  <div class="sbtns"><button class="btn" data-act="closeSheet">Cancel</button><button class="btn pri" data-act="tpGRNok" data-id="${esc(x.id)}">Record delivery</button></div>`)},
+ tpGRNok:async t=>{const x=Store.reg[t.dataset.id];if(!x)return;if(!['Approved','Sent to supplier','Part delivered'].includes(x.status)){toast('Only approved orders can be received');return}const L=x.lines&&x.lines.length?x.lines:[{title:x.v.title,qty:1,unit:'',price:+x.v.value||0}];
+  const q={};$$('[data-grq]').forEach(e=>{const v=N(e.value);if(v>0)q[e.dataset.grq]=v});if(!Object.keys(q).length){toast('Enter what arrived');return}const dn=$('#gr_dn').value.trim();
+  const y=clone(x);y.grn=(y.grn||[]).concat([{at:Date.now(),by:me(),dn,q}]);const got=i=>y.grn.reduce((a,g)=>a+(+((g.q||{})[i])||0),0);const all=L.every((l,i)=>got(i)>=(+l.qty||0)-1e-9);y.status=all?'Delivered':'Part delivered';y.updatedAt=Date.now();y.log=(y.log||[]).concat([{at:Date.now(),by:me(),t:'Goods received'+(dn?' – DN '+dn:'')}]);await Store.put('reg',y);
+  await Store.put('reg',{id:uid(),type:'deliv',ref:await nextRef('deliv','DN'),status:all?'Accepted':'Part accepted',projectId:x.projectId,createdAt:Date.now(),updatedAt:Date.now(),by:me(),v:{date:todayISO(),supplier:x.v.supplier,dn,title:Object.entries(q).map(([i,v])=>v+' '+(L[i].unit||'')+' '+L[i].title).join('\n'),po:x.ref,by:me()}});
+  for(const [i,v] of Object.entries(q)){const l=L[i];const st=Object.values(Store.reg).find(s=>s.type==='stock'&&s.projectId===x.projectId&&(s.v.title||'').toLowerCase()===String(l.title).toLowerCase());if(st){const s=clone(st);s.v=Object.assign({},s.v,{qty:String(N((+s.v.qty||0)+v))});s.status='In stock';s.updatedAt=Date.now();await Store.put('reg',s)}else await Store.put('reg',{id:uid(),type:'stock',ref:await nextRef('stock','ST'),status:'In stock',projectId:x.projectId,createdAt:Date.now(),updatedAt:Date.now(),by:me(),v:{title:l.title,qty:String(v),unit:l.unit||'',value:String(l.price||''),loc:'Site'}})}
+  const val=N(Object.entries(q).reduce((a,[i,v])=>a+v*(+L[i].price||0),0));if(val)await tpCost(x,0,val);
+  for(const rid of (x.reqs||[]))if(all&&Store.reg[rid]){const r=clone(Store.reg[rid]);r.status='Delivered';r.updatedAt=Date.now();await Store.put('reg',r)}
+  closeSheet();toast('🚚 Delivery recorded – stock and actual cost updated'+(all?' · order complete':''))}
+});
+/* project cost: committed when a PO is approved, actual when goods arrive */
+async function tpCost(x,commit,actual){const code=x.v.code||'MAT';let c=Object.values(Store.cost||{}).find(k=>k.projectId===x.projectId&&(k.code||'')===code);c=c?clone(c):{id:uid(),projectId:x.projectId,code,desc:code==='MAT'?'Materials (from purchase orders)':code,budget:0,committed:0,actual:0,forecast:0};c.committed=N((+c.committed||0)+commit);c.actual=N((+c.actual||0)+actual);c.updatedAt=Date.now();await Store.put('cost',c)}
+{const _p=Store.put;let busy=false;Store.put=async function(col,obj){const prev=col==='reg'&&obj&&obj.type==='po'?Store.reg[obj.id]:null;const r=await _p.apply(this,arguments);try{if(!busy&&col==='reg'&&obj&&obj.type==='po'&&obj.status==='Approved'&&(!prev||prev.status!=='Approved')&&!obj.committed){busy=true;const y=Object.assign({},Store.reg[obj.id],{committed:+obj.v.value||0});await _p.call(this,'reg',y);await tpCost(obj,+obj.v.value||0,0);busy=false}}catch(e){busy=false}return r}}
+/* buttons */
+{const _r=render;render=function(){const x=_r.apply(this,arguments);try{if(S.view==='takeoff'&&!document.getElementById('tp_btn')){const h=$('#main h1');h&&h.parentElement&&h.parentElement.insertAdjacentHTML('beforeend','<button class="btn pri" id="tp_btn" data-act="tpOpen">🛒 Request materials</button>')}}catch(e){}return x}}
+{const _rs=regSheet;regSheet=function(t,id){const r=_rs.apply(this,arguments);try{const x=id&&Store.reg[id];const b=$('#sheet .sbtns');if(!x||!b)return r;const B=[];
+ if((t==='matreq'&&x.status==='Requested')||(t==='po'&&['Draft','Awaiting approval'].includes(x.status)))B.push(canMgr()?`<button class="btn pri" data-act="tpApprove" data-id="${esc(id)}">✅ Approve</button><button class="btn" data-act="tpReject" data-id="${esc(id)}">Reject</button>`:'<span class="sub small">Waiting for a manager to approve</span>');
+ if(t==='matreq'&&x.status==='Approved'){const sib=Object.values(Store.reg).filter(y=>y.type==='matreq'&&y.status==='Approved'&&y.projectId===x.projectId);B.push(`<button class="btn pri" data-act="tpPO" data-ids="${esc(sib.map(y=>y.id).join(','))}">🧾 Purchase order${sib.length>1?' for '+sib.length+' approved requests':''}</button>`)}
+ if(t==='po'&&['Approved','Sent to supplier','Part delivered'].includes(x.status))B.push(`<button class="btn" data-act="tpGRN" data-id="${esc(id)}">🚚 Goods received</button>`);
+ b.insertAdjacentHTML('afterbegin',B.join(''));
+ if(x.trace){const h=$('#sheet h3');h&&h.insertAdjacentHTML('afterend',`<div class="note small">📐 From the take-off: ${esc(x.trace.measured)} measured${x.trace.waste?' + '+esc(x.trace.waste)+'% waste':''} · ${esc(Object.entries(x.trace.drawings||{}).map(([d,v])=>d+': '+N(v)).join(' · '))}</div>`)}
+ if(x.approvedBy){const h=$('#sheet h3');h&&h.insertAdjacentHTML('afterend',`<div class="sub small">✅ Approved by ${esc(x.approvedBy)} · ${fmtDT(x.approvedAt)}</div>`)}}catch(e){}return r}}
+window.TPX={tpCost,tpSheet};
+}catch(e){console.error('takeoff procurement',e)}})();
+</script>
+
 </body>
 </html>
