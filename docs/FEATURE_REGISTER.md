@@ -64,7 +64,7 @@ Last updated: 19 December 2026. Security: `tests/secrets.sh` scans every commit 
 | Select many, ZIP & share many, archive / restore | ✅ | Drive part 2 |
 | Secure links, QR codes | ✅ | |
 | Document Intelligence (classify, extract dates, refs) | ✅ | |
-| OCR of scanned pages | 🟡 | Drawing reader reads text layers; scanned pages need OCR. Task **D-01** |
+| OCR of scanned pages and photos | ✅ | Read on the device (Tesseract, English), offline once loaded; Drive “Read text (OCR)”, text index after upload, search inside files; Docs Review reads scanned pages before the AI review; `ocr_test` |
 | Check-in / check-out and file locking | ✅ | Check out, check in with a new version, release; admin release; enforced by the server; `lk_test` |
 | Legal hold and retention rules | ✅ | Legal hold per file or whole folder, keep-until dates, hold log; only managers change them; no deletion or version removal; enforced by the server; `lk_test` |
 | Personal drive | 🔜 | Task **D-04** |
@@ -144,7 +144,6 @@ Last updated: 19 December 2026. Security: `tests/secrets.sh` scans every commit 
 
 | Task | What | Acceptance criteria |
 |---|---|---|
-| **D-01** | OCR for scanned PDFs / photos | Scanned page becomes searchable text; Docs Review reads it; test with a scanned page |
 | **T-02** | Issue stock to work areas | Issued quantity reduces stock and is costed to the area; re-order alert at the minimum level; test |
 | **M-01** | Slope, wall area, cut-outs, custom formulas | Values match hand calculation on a test drawing |
 | **U-01** | Speed baseline | Start-up time and key screens measured and recorded in this file |

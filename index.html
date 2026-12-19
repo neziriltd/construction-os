@@ -2741,7 +2741,7 @@ function vFiles(){const sc=FILE_SCOPE();if(!folders(sc).length){seedFolders(sc).
  const cur=S.ffolder&&Store.folders[S.ffolder]&&(Store.folders[S.ffolder].scope||'company')===sc?Store.folders[S.ffolder]:null;if(cur&&!folderOK(cur)){S.ffolder=null;return vFiles()}
  const q=(S.fq||'').toLowerCase();const filt=S.ftype||'all';const sort=S.fsort||'name';
  let F=q?folders(sc).filter(f=>f.name.toLowerCase().includes(q)):folders(sc).filter(f=>(f.parent||null)===(cur?cur.id:null));F=F.filter(folderOK);
- let L=q?Object.values(Store.files).filter(f=>(f.scope||'company')===sc&&f.name.toLowerCase().includes(q)&&folderOK(Store.folders[f.folderId])):(cur?filesIn(cur.id):[]);
+ let L=q?Object.values(Store.files).filter(f=>(f.scope||'company')===sc&&(f.name.toLowerCase().includes(q)||(f.txt||'').toLowerCase().includes(q))&&folderOK(Store.folders[f.folderId])):(cur?filesIn(cur.id):[]);
  if(filt!=='all'){F=filt==='folder'?F:[];L=filt==='folder'?[]:L.filter(f=>fType(f.name,fileLatest(f).type)[0]===filt)}
  const cmp=(a,b,ka,kb)=>sort==='date'?(kb-ka):sort==='size'?(kb-ka):a.localeCompare(b,undefined,{numeric:true,sensitivity:'base'});
  F.sort((a,b)=>cmp(a.name,b.name,a.at||0,b.at||0));if(sort==='size')F.sort((a,b)=>folderSize(b.id)-folderSize(a.id));L.sort((a,b)=>sort==='size'?(fileLatest(b).size||0)-(fileLatest(a).size||0):sort==='date'?(b.updatedAt||b.at||0)-(a.updatedAt||a.at||0):a.name.localeCompare(b.name,undefined,{numeric:true,sensitivity:'base'}));
@@ -22305,6 +22305,7 @@ const fsz=n=>n>1e9?(n/1e9).toFixed(1)+' GB':n>1e6?(n/1e6).toFixed(1)+' MB':Math.
 const hash=s=>{let h=0;for(let i=0;i<s.length;i+=7)h=(h*31+s.charCodeAt(i))|0;return h+':'+s.length};
 /* ---------- reading files (on this device) ---------- */
 async function drRead(file){const n=(file.name||'').toLowerCase();const t=file.type||'';const out={text:'',pages:0,scanned:0};
+ if(window.OCRX&&DRV.ocr!==false&&(t==='application/pdf'||/\.pdf$/.test(n)||/^image\//.test(t)||/\.(jpe?g|png|webp|bmp|tiff?)$/.test(n))){try{const r=await OCRX.fileText(file,file.name,{onp:m=>{const e=document.getElementById('dr_prog');if(e)e.textContent=m}});return {text:r.text,pages:r.pages,scanned:r.scanned,ocr:r.ocr,image:!r.text&&/^image\//.test(t)}}catch(e){}}
  try{if(t==='application/pdf'||/\.pdf$/.test(n)){const L=await loadPdfJs();const pdf=await L.getDocument({data:new Uint8Array(await file.arrayBuffer()),isEvalSupported:false}).promise;out.pages=pdf.numPages;const parts=[];
    for(let p=1;p<=pdf.numPages;p++){const tc=await (await pdf.getPage(p)).getTextContent();const s=tc.items.map(i=>i.str).join(' ').replace(/\s+/g,' ').trim();if(s.length<25)out.scanned++;parts.push('[p.'+p+'] '+s)}out.text=parts.join('\n');return out}
   if(/\.docx$/.test(n)){const M=await getMammoth();out.text=(await M.extractRawText({arrayBuffer:await file.arrayBuffer()})).value;return out}
@@ -22329,7 +22330,7 @@ function drGroup(D){const keyOf=p=>p.includes('/')?p.split('/')[0]:'';const tops
 /* ---------- instant first pass ---------- */
 function drQuick(p){const els=drEls(p);const all=p.files.map(f=>f.path+'\n'+(f.text||'').slice(0,60000));p.auto=[];
  els.forEach(e=>{const hit=p.files.filter((f,i)=>e.re.test(all[i]));p.strip[e.k]=p.strip[e.k]&&p.strip[e.k].ai?p.strip[e.k]:{s:hit.length?'in':'gap',note:hit.length?hit.slice(0,3).map(f=>f.name).join(', '):'Not found in the pack',files:hit.map(f=>f.name)}});
- const sc=p.files.filter(f=>f.scanned);if(sc.length)p.auto.push({text:sc.length+' file(s) have scanned pages with no readable text ('+sc.slice(0,4).map(f=>f.name+(f.pages?' – '+f.scanned+' of '+f.pages+' pages':'')).join('; ')+'). These need checking by eye or re-issuing as searchable PDFs.',sev:'low',auto:1});
+ const oc=p.files.reduce((a,f)=>a+(f.ocr||0),0);if(oc)p.auto.push({text:oc+' scanned page(s) or photo(s) were read by OCR – check figures in them against the original.',sev:'low',auto:1});const sc=p.files.filter(f=>f.scanned);if(sc.length)p.auto.push({text:sc.length+' file(s) have scanned pages with no readable text ('+sc.slice(0,4).map(f=>f.name+(f.pages?' – '+f.scanned+' of '+f.pages+' pages':'')).join('; ')+'). These need checking by eye or re-issuing as searchable PDFs.',sev:'low',auto:1});
  const seen={};p.files.forEach(f=>{const h=f.text&&f.text.trim().length>20?hash(f.text):f.name+'|'+f.size;if(seen[h])p.auto.push({text:'Duplicate file: '+f.path+' matches '+seen[h]+'.',sev:'low',auto:1});else seen[h]=f.path});
  const now=Date.now();p.files.forEach(f=>{const re=/(valid (?:to|until)|expir(?:y|es|ing)(?: date)?|next (?:inspection|examination|test) due)[:\s]*(\d{1,2})[\/.\-](\d{1,2})[\/.\-](\d{2,4})/ig;let m;while((m=re.exec(f.text||''))){const y=+m[4]<100?2000+ +m[4]:+m[4];const d=new Date(y,+m[3]-1,+m[2]);if(d<now){p.auto.push({text:'Date passed in '+f.name+': “'+m[0].slice(0,60)+'”. Check the certificate or record was valid when the work was done, and add the current one.',sev:'medium',auto:1});break}}});
  p.files.filter(f=>f.err).forEach(f=>p.auto.push({text:'Could not read '+f.name+' ('+f.err.slice(0,80)+').',sev:'low',auto:1}))}
@@ -22378,7 +22379,7 @@ function vDocsReview(){if(!DRV.packs.length&&!DRV.loaded){DRV.loaded=1;drLoadLS(
   <div class="sub small mt" id="dr_prog">${DRV.busy?'<span class="spin"></span> Reading…':P.length?`${P.length} pack(s) · ${files} file(s) · ${fsz(bytes)}`:''}</div></div>
  <div class="row mt" style="gap:8px;flex-wrap:wrap"><div style="flex:1 1 220px"><label class="lb">Type of pack</label><select class="in" id="dr_type">${Object.entries(T).map(([k,t])=>`<option value="${k}"${DRV.type===k?' selected':''}>${esc(t.n)}</option>`).join('')}</select></div>
   <div style="flex:1 1 160px"><label class="lb">Submitted by</label><input class="in" id="dr_sub" value="${esc(DRV.sub)}"></div><div style="flex:1 1 160px"><label class="lb">Reviewed for</label><input class="in" id="dr_cli" value="${esc(DRV.cli)}"></div></div>
- <label class="row mt small" style="gap:6px"><input type="checkbox" id="dr_one"${DRV.one?' checked':''}> Treat everything I drop as one pack</label>
+ <label class="row mt small" style="gap:6px"><input type="checkbox" id="dr_one"${DRV.one?' checked':''}> Treat everything I drop as one pack</label><label class="row small" style="gap:6px"><input type="checkbox" id="dr_ocr"${DRV.ocr===false?'':' checked'}> Read scanned pages and photos (OCR, on this device)</label>
  <details class="mt"><summary><b>Project requirements & instructions</b> <span class="sub small">(optional – specification, drawings notes, ITP, contract clauses; used as acceptance criteria)</span></summary>
   <div class="row mt" style="gap:8px;flex-wrap:wrap"><label class="btn sm">📘 Add requirement files<input type="file" id="dr_req" multiple hidden></label>${DRV.req.map((f,i)=>`<span class="chip">${esc(f.name)} <a data-act="drReqDel" data-i="${i}">✕</a></span>`).join('')}</div>
   <textarea class="in mt" id="dr_ins" rows="2" placeholder="e.g. Concrete to E10/132 (SR mix), cubes to C32/40; all records signed by the client on their own login">${esc(DRV.ins)}</textarea>
@@ -22423,6 +22424,7 @@ document.addEventListener('change',e=>{const t=e.target;if(!t||!t.id)return;
  if(t.id==='dr_in'||t.id==='dr_dir'||t.id==='dr_req'){const L=[...t.files].map(f=>({file:f,path:f.webkitRelativePath||f.name}));t.value='';drRead2();drAdd(L,t.id==='dr_req'?'req':'')}
  else if(t.id==='dr_type'){DRV.type=t.value;DRV.packs.forEach(p=>{if(p.ai!=='done'){p.type=t.value;p.strip={};drQuick(p)}});render()}
  else if(t.id==='dr_one')DRV.one=t.checked;
+ else if(t.id==='dr_ocr')DRV.ocr=t.checked;
  else if(t.dataset&&t.dataset.drst){const p=DRV.packs.find(x=>x.id===t.dataset.drst);if(p){p.status=t.value;p.statusBy=me();drSaveLS();render()}}});
 document.addEventListener('dragover',e=>{if(e.target.closest&&e.target.closest('#dr_drop')){e.preventDefault();e.target.closest('#dr_drop').style.background='rgba(245,158,11,.18)'}});
 document.addEventListener('dragleave',e=>{const d=e.target.closest&&e.target.closest('#dr_drop');if(d)d.style.background='rgba(245,158,11,.06)'});
@@ -22788,6 +22790,47 @@ async function tpCost(x,commit,actual){const code=x.v.code||'MAT';let c=Object.v
  if(x.approvedBy){const h=$('#sheet h3');h&&h.insertAdjacentHTML('afterend',`<div class="sub small">✅ Approved by ${esc(x.approvedBy)} · ${fmtDT(x.approvedAt)}</div>`)}}catch(e){}return r}}
 window.TPX={tpCost,tpSheet};
 }catch(e){console.error('takeoff procurement',e)}})();
+</script>
+
+<script>
+/* ===================== 🔤 OCR & SEARCHABLE TEXT (19 Dec 2026)
+   • Reads scanned PDF pages and photos on this device (Tesseract, English) – works offline once loaded, nothing is sent away.
+   • C-OS Drive: “Read text (OCR)” on a file, text index built after upload, and Drive search finds words inside files.
+   • Docs Review: scanned pages and photos in a pack are read before the review, so the AI can check them. ===================== */
+(()=>{try{
+const OCR={w:null,p:null};
+const base=()=>new URL('libs/ocr/',location.href).href;
+async function ocrWorker(){if(OCR.w)return OCR.w;if(OCR.p)return OCR.p;OCR.p=(async()=>{const T=await loadLib('ocr/tesseract.min.js',()=>window.Tesseract);const b=base();
+  const w=await T.createWorker('eng',1,{workerPath:b+'worker.min.js',corePath:b,langPath:b,gzip:true,cacheMethod:'none',logger:()=>{}});OCR.w=w;return w})();try{return await OCR.p}catch(e){OCR.p=null;throw e}}
+async function ocrImage(src){const w=await ocrWorker();const r=await w.recognize(src);return String((r&&r.data&&r.data.text)||'').replace(/[ \t]+/g,' ').trim()}
+async function pdfPageCanvas(pdf,n,scale){const pg=await pdf.getPage(n);const vp=pg.getViewport({scale:scale||2});const c=document.createElement('canvas');const k=Math.min(1,4000/Math.max(vp.width,vp.height));c.width=Math.round(vp.width*k);c.height=Math.round(vp.height*k);await pg.render({canvasContext:c.getContext('2d'),viewport:pg.getViewport({scale:(scale||2)*k})}).promise;return c}
+/* text of any file; scanned pages and images read by OCR. onp(msg) reports progress. */
+async function fileText(blob,name,opt){opt=opt||{};const n=String(name||'').toLowerCase();const t=blob.type||'';const out={text:'',pages:0,ocr:0,scanned:0};const maxO=opt.maxOcr==null?60:opt.maxOcr;
+ if(t==='application/pdf'||/\.pdf$/.test(n)){const L=await loadPdfJs();const pdf=await L.getDocument({data:new Uint8Array(await blob.arrayBuffer()),isEvalSupported:false}).promise;out.pages=pdf.numPages;const parts=[];
+  for(let p=1;p<=pdf.numPages;p++){const tc=await (await pdf.getPage(p)).getTextContent();let s=tc.items.map(i=>i.str).join(' ').replace(/\s+/g,' ').trim();
+   if(s.length<25&&opt.ocr!==false){if(out.ocr<maxO){try{opt.onp&&opt.onp('Reading scanned page '+p+' of '+pdf.numPages+' – '+name);const o=await ocrImage(await pdfPageCanvas(pdf,p,2));if(o.length>=8){s='[OCR] '+o;out.ocr++}else out.scanned++}catch(e){out.scanned++}}else out.scanned++}else if(s.length<25)out.scanned++;
+   parts.push('[p.'+p+'] '+s)}out.text=parts.join('\n');return out}
+ if(/^image\//.test(t)||/\.(jpe?g|png|webp|bmp|gif|tiff?)$/.test(n)){if(opt.ocr===false){out.scanned=1;return out}try{opt.onp&&opt.onp('Reading photo – '+name);const o=await ocrImage(blob);out.text=o?'[OCR] '+o:'';out.ocr=o?1:0;out.scanned=o?0:1}catch(e){out.scanned=1}return out}
+ if(/\.docx$/.test(n)){const M=await getMammoth();out.text=(await M.extractRawText({arrayBuffer:await blob.arrayBuffer()})).value;return out}
+ if(/\.(xlsx|xlsm|xls|csv|ods)$/.test(n)){const X=await getXLSX();const wb=X.read(new Uint8Array(await blob.arrayBuffer()),{type:'array'});out.text=wb.SheetNames.map(k=>X.utils.sheet_to_csv(wb.Sheets[k])).join('\n');return out}
+ if(/^text\/|\.(txt|eml|html?|md|json|xml|log|rtf)$/.test(t+' '+n)){out.text=(await blob.text()).replace(/<[^>]+>/g,' ');return out}return out}
+window.OCRX={ocrImage,fileText,ocrWorker,pdfPageCanvas};
+/* ---------- C-OS Drive: text index + OCR ---------- */
+const TXT_MAX=20000;
+async function indexFile(f,ocr,onp){const b=await fBlob(f).catch(()=>null);if(!b)throw new Error('This file is not available on this device');const r=await fileText(b,f.name,{ocr,onp});const y=clone(Store.files[f.id]||f);
+ y.txt=String(r.text||'').replace(/\[p\.\d+\] ?/g,' ').replace(/\[OCR\] ?/g,'').replace(/\s+/g,' ').trim().slice(0,TXT_MAX);y.txtAt=Date.now();y.txtOcr=r.ocr||0;y.needOcr=!ocr&&r.scanned>0;await Store.put('files',y);return r}
+H.fOcr=async t=>{const f=Store.files[t.dataset.id];if(!f)return;closeSheet();const bar=m=>{let b=document.getElementById('ocrBar');if(!m){b&&b.remove();return}if(!b){b=document.createElement('div');b.id='ocrBar';b.setAttribute('role','status');b.style.cssText='position:fixed;left:50%;transform:translateX(-50%);bottom:84px;z-index:9999;background:#0f172a;color:#fff;border-radius:14px;padding:10px 14px;font-size:13px;max-width:92vw';document.body.appendChild(b)}b.innerHTML='<span class="spin"></span> 🔤 '+esc(m)};
+ bar('Loading the text reader…');try{const r=await indexFile(f,true,bar);bar('');const y=Store.files[f.id];
+  sheet(`<h3>🔤 Text in ${esc(f.name)}</h3><div class="sub">${r.pages?r.pages+' page(s) · ':''}${r.ocr?r.ocr+' read by OCR · ':''}${y.txt.length} characters${r.scanned?' · '+r.scanned+' page(s) could not be read':''}. Drive search now finds words inside this file.</div><textarea class="in mt" rows="12" readonly>${esc(y.txt.slice(0,8000))}</textarea><div class="sbtns"><button class="btn" data-act="closeSheet">Close</button><button class="btn pri" data-act="fOcrCopy" data-id="${esc(f.id)}">📋 Copy text</button></div>`)}
+ catch(e){bar('');toast('Could not read the text – '+(e.message||e))}};
+H.fOcrCopy=t=>{const f=Store.files[t.dataset.id];f&&copyText(f.txt||'','Copied')};
+{const _fs=fileSheet;fileSheet=function(f){const r=_fs.apply(this,arguments);try{if(/\.(pdf|jpe?g|png|webp|bmp|tiff?|docx|xlsx|csv|txt)$/i.test(f.name||'')){const b=$('#sheet .sbtns');b&&b.insertAdjacentHTML('afterbegin',`<button class="btn" data-act="fOcr" data-id="${esc(f.id)}" title="Read the words in this file, scanned pages and photos too">🔤 ${f.txtAt?'Read text again':'Read text (OCR)'}</button>`)}
+ if(f.txtAt){const h=$('#sheet h3');h&&h.insertAdjacentHTML('afterend',`<div class="sub small">🔤 Searchable text${f.txtOcr?' (OCR on '+f.txtOcr+' page(s))':''} · ${fmtDT(f.txtAt)}${f.needOcr?' · has scanned pages – use “Read text (OCR)”':''}</div>`)}}catch(e){}return r}}
+/* index new uploads in the background (text layers only – OCR is on request, it takes longer) */
+const QUEUE=[];let busy=false;async function pump(){if(busy)return;busy=true;try{while(QUEUE.length){const id=QUEUE.shift();const f=Store.files[id];if(!f||f.txtAt)continue;const v=fileLatest(f);if((v.size||0)>60e6)continue;try{await indexFile(f,false)}catch(e){}await new Promise(r=>setTimeout(r,50))}}finally{busy=false}}
+{const _u=fUpload;fUpload=async function(){const before=new Set(Object.keys(Store.files));const r=await _u.apply(this,arguments);try{Object.keys(Store.files).filter(k=>!before.has(k)).forEach(k=>QUEUE.push(k));setTimeout(pump,300)}catch(e){}return r}}
+window.OCRX.indexFile=indexFile;window.OCRX.pump=()=>pump();
+}catch(e){console.error('ocr',e)}})();
 </script>
 
 </body>
