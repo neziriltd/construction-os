@@ -82,7 +82,7 @@ One menu section, **C-OS Engineering**, with exactly 8 apps. These tools moved i
 | Grid | ✅ | `cadlist` |  |
 | Polar tracking | ✅ | `cadlist` | POLAR – snaps to the angle step within 5° |
 | Orthogonal mode | ✅ | `cadlist` |  |
-| Coordinate systems | 🟡 | `global` | World coordinates and the WGS84 ↔ UTM converter; no user coordinate systems (UCS) yet |
+| Coordinate systems | 🟡 | `global` | World coordinates, WGS84 ↔ UTM and OS National Grid; no user coordinate systems (UCS) yet |
 | Distance | ✅ | `cadlist` |  |
 | Area | ✅ | `cadlist` |  |
 | Angle | ✅ | `cadlist` | Angular dimension |
@@ -92,7 +92,7 @@ One menu section, **C-OS Engineering**, with exactly 8 apps. These tools moved i
 | Unit conversion | ✅ | `global` |  |
 | Drawing scale | ✅ | `cadlist` | Print to scale on any paper size |
 | Georeferencing | 🔜 |  |  |
-| Coordinate transformations | 🟡 | `global` | WGS84 ↔ UTM; national grids (e.g. OSTN15) next |
+| Coordinate transformations | 🟡 | `global` | WGS84 ↔ UTM, and GPS ↔ OS National Grid (OSTN15) for Great Britain; other national grids planned |
 
 ### Drawing management
 
@@ -471,9 +471,9 @@ Surveying, ground models, earthworks, drainage and infrastructure records.
 | GNSS data | 🔜 |  |  |
 | Total station data | 🔜 |  |  |
 | Control points | 🔜 |  |  |
-| Coordinates | ✅ | `global` | WGS84 latitude/longitude ↔ UTM |
+| Coordinates | ✅ | `global` | Latitude/longitude ↔ UTM and OS National Grid, with grid references |
 | Local grids | 🔜 |  |  |
-| Datum transformations | 🟡 | `global` | WGS84 ↔ UTM; OSTN15 and other national grids next |
+| Datum transformations | 🟡 | `global` | GPS ↔ OS National Grid with ODN heights (OSTN15/OSGM15) for Great Britain; other countries planned |
 | Setting out | 🔜 |  |  |
 | As-built surveys | 🔜 |  |  |
 
