@@ -22870,8 +22870,8 @@ window.OCRX.indexFile=indexFile;window.OCRX.pump=()=>pump();
 (()=>{try{
 const PT=window.PT={files:[],tool:'',out:null,sel:new Set(),pick:null,boxes:{},order:null,cmp:null};
 const getPL=()=>loadLib('pdf-lib.min.js',()=>window.PDFLib);
-const TOOLS=[['merge','🧩','Merge','Join several PDFs into one'],['split','✂️','Split','Cut into parts by page ranges'],['extract','📤','Extract pages','Keep only the pages you pick'],['remove','🗑','Remove pages','Delete pages you pick'],['organise','🗂','Organise','Reorder, turn and delete pages'],['rotate','🔄','Rotate','Turn pages 90°, 180° or 270°'],['number','🔢','Page numbers','Add page numbers'],['water','💧','Watermark','Add text such as DRAFT or CONFIDENTIAL'],['crop','🔲','Crop','Trim the page margins'],['text','🅰️','Add text','Type text anywhere on a page'],['sign','✍️','Sign','Draw your signature on a page'],['redact','⬛','Redact','Black out and remove information'],['form','📋','Fill form','Fill in PDF form fields'],['compare','🆚','Compare','Show what changed between two PDFs'],['excel','📗','PDF to Excel','Tables and text into a spreadsheet'],['ppt','📙','PDF to PowerPoint','One slide per page'],['md','#️⃣','PDF to Markdown','Text with page headings'],['scan','📷','Scan to PDF','Photos or camera into a PDF'],['repair','🩹','Repair','Rebuild a damaged PDF'],['sum','✦','AI summary','Key points and actions'],['trans','🌍','AI translate','Translate the text'],['conv','🔄','Convert & compress','Word, Excel, pictures, smaller PDF']];
-const NEEDS={merge:2,compare:2,scan:0};
+const TOOLS=[['merge','🧩','Merge','Join several PDFs into one'],['split','✂️','Split','Cut into parts by page ranges'],['extract','📤','Extract pages','Keep only the pages you pick'],['remove','🗑','Remove pages','Delete pages you pick'],['organise','🗂','Organise','Reorder, turn and delete pages'],['rotate','🔄','Rotate','Turn pages 90°, 180° or 270°'],['number','🔢','Page numbers','Add page numbers'],['water','💧','Watermark','Add text such as DRAFT or CONFIDENTIAL'],['crop','🔲','Crop','Trim the page margins'],['text','🅰️','Add text','Type text anywhere on a page'],['sign','✍️','Sign','Draw your signature on a page'],['redact','⬛','Redact','Black out and remove information'],['form','📋','Fill form','Fill in PDF form fields'],['compare','🆚','Compare','Show what changed between two PDFs'],['excel','📗','PDF to Excel','Tables and text into a spreadsheet'],['ppt','📙','PDF to PowerPoint','One slide per page'],['md','#️⃣','PDF to Markdown','Text with page headings'],['scan','📷','Scan to PDF','Photos or camera into a PDF'],['repair','🩹','Repair','Rebuild a damaged PDF'],['sum','✦','AI summary','Key points and actions'],['trans','🌍','AI translate','Translate the text'],['conv','🔄','Convert & compress','Word, Excel, pictures, smaller PDF'],['word','📘','PDF to Word','Editable Word file with the text'],['img','🖼','PDF to pictures','Every page as a JPG or PNG'],['new','➕','Create new PDF','Blank or typed pages, any paper size'],['measure','📏','Measure & take off','Scale, lengths, areas, counts and take-off'],['share','📤','Share','WhatsApp, email, Teams, a link or any app']];
+const NEEDS={merge:2,compare:2,scan:0,new:0,share:0};
 const bytes=async f=>new Uint8Array(f.buf);
 function ranges(str,total){const out=[];String(str||'').split(/[,;]+/).map(s=>s.trim()).filter(Boolean).forEach(s=>{const m=s.match(/^(\d*)\s*-\s*(\d*)$/);if(m){let a=+(m[1]||1),b=+(m[2]||total);if(a>b)[a,b]=[b,a];for(let i=a;i<=Math.min(b,total);i++)if(i>=1)out.push(i)}else if(/^\d+$/.test(s)&&+s>=1&&+s<=total)out.push(+s)});return [...new Set(out)]}
 async function info(f){try{const L=await loadPdfJs();const d=await L.getDocument({data:new Uint8Array(f.buf.slice(0)),isEvalSupported:false}).promise;f.pages=d.numPages}catch(e){f.pages=0;f.bad=1}}
@@ -22884,6 +22884,17 @@ async function thumbs(f,scale){const L=await loadPdfJs();const d=await L.getDocu
 async function pageText(f){const L=await loadPdfJs();const d=await L.getDocument({data:new Uint8Array(f.buf.slice(0)),isEvalSupported:false}).promise;const out=[];for(let p=1;p<=d.numPages;p++){const tc=await (await d.getPage(p)).getTextContent();out.push(tc.items)}return {doc:d,items:out}}
 /* ---------- the tools ---------- */
 const RUN={
+ word:async o=>{const f=one();const T=await pageText(f);const bl=[{t:'h',v:baseName(f.name)}];T.items.forEach((its,k)=>{let line='',lastY=null;const lines=[];its.forEach(t=>{const y=Math.round(t.transform[5]);if(lastY!==null&&Math.abs(y-lastY)>2){if(line.trim())lines.push(line.trim());line=''}line+=(line&&!line.endsWith(' ')?' ':'')+t.str;lastY=y});if(line.trim())lines.push(line.trim());bl.push({t:'h',v:'Page '+(k+1)});lines.forEach(l=>bl.push({t:'p',v:l}))});
+  if(bl.length<=1+T.items.length)throw new Error('No text found – for scanned pages use PDF to Markdown with OCR first');return [{name:baseName(f.name)+'.docx',blob:await docxBuild(baseName(f.name),bl)}]},
+ img:async o=>{const f=one();const L=await loadPdfJs();const d=await L.getDocument({data:new Uint8Array(f.buf.slice(0)),isEvalSupported:false}).promise;const fmt=o.fmt==='png'?'png':'jpeg';const sc=(+o.dpi||150)/72;const g=o.r?ranges(o.r,d.numPages):[...Array(Math.min(d.numPages,300)).keys()].map(i=>i+1);const out=[];
+  for(const p of g){ptMsg('Page '+p+' of '+d.numPages+'…');const pg=await d.getPage(p);const vp=pg.getViewport({scale:sc});const c=document.createElement('canvas');c.width=Math.min(9000,vp.width);c.height=Math.min(9000,vp.height);const x=c.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,c.width,c.height);await pg.render({canvasContext:x,viewport:vp}).promise;out.push({name:baseName(f.name)+'-p'+p+'.'+(fmt==='png'?'png':'jpg'),blob:await new Promise(r=>c.toBlob(r,'image/'+fmt,.9))})}return out},
+ new:async o=>{const P=await getPL();const d=await P.PDFDocument.create();const sz={A4:[595.28,841.89],A3:[841.89,1190.55],A5:[419.53,595.28],Letter:[612,792]}[o.size]||[595.28,841.89];const [W,Hh]=o.orient==='land'?[sz[1],sz[0]]:sz;const font=await d.embedFont(P.StandardFonts.Helvetica),bold=await d.embedFont(P.StandardFonts.HelveticaBold);
+  const clean=s=>String(s||'').replace(/[\u2018\u2019]/g,"'").replace(/[\u201c\u201d]/g,'"').replace(/[\u2013\u2014]/g,'-').replace(/[^\x20-\x7e\xa0-\xff\n]/g,'?');const m=50,fs=+o.fs||11,lh=fs*1.35;const wrap=t=>{const out=[];clean(t).split('\n').forEach(par=>{let ln='';par.split(/\s+/).forEach(w=>{const tt=ln?ln+' '+w:w;if(font.widthOfTextAtSize(tt,fs)>W-2*m&&ln){out.push(ln);ln=w}else ln=tt});out.push(ln)});return out};
+  const lines=o.t?wrap(o.t):[];let pg=null,y=0;const np=()=>{pg=d.addPage([W,Hh]);y=Hh-m};np();if(o.title){pg.drawText(clean(o.title).slice(0,120),{x:m,y:y-18,size:18,font:bold});y-=40}
+  lines.forEach(l=>{if(y<m+lh)np();pg.drawText(l,{x:m,y:y-fs,size:fs,font});y-=lh});const extra=Math.max(0,(+o.pages||1)-d.getPageCount());for(let i=0;i<extra;i++)d.addPage([W,Hh]);
+  return [{name:(clean(o.title)||'New document').replace(/[\\/:*?"<>|]/g,'').slice(0,60)+'.pdf',blob:pdfBlob(await d.save())}]},
+ measure:async o=>{const f=one();const file=new File([f.buf],f.name,{type:'application/pdf'});go('drawings');setTimeout(()=>{if(typeof dwBatchSheet==='function'){window.DW_OPEN_AFTER=1;dwBatchSheet([file])}},350);return null},
+ share:async o=>{if(!PT.files.length)throw new Error('Choose the PDF(s) to share');const L=PT.files.map(f=>({name:f.name,blob:pdfBlob(f.buf)}));if(L.length===1){outSheet(L[0].name,L[0].blob);return L}const all=L.map(x=>new File([x.blob],x.name,{type:'application/pdf'}));try{if(navigator.canShare&&navigator.canShare({files:all})){await navigator.share({files:all,title:'PDFs'});return L}}catch(e){if(e&&e.name==='AbortError')return L}toast('Pick one file below and tap 📤 Share');return L},
  merge:async o=>{const P=await getPL();const doc=await P.PDFDocument.create();for(const f of PT.files){const s=await P.PDFDocument.load(await bytes(f),{ignoreEncryption:true});(await doc.copyPages(s,s.getPageIndices())).forEach(p=>doc.addPage(p))}return [{name:baseName(one().name)+'-merged.pdf',blob:pdfBlob(await doc.save())}]},
  split:async o=>{const P=await getPL();const f=one();const s=await P.PDFDocument.load(await bytes(f),{ignoreEncryption:true});const n=s.getPageCount();let groups=[];
   if(o.mode==='every'){const k=Math.max(1,+o.every||1);for(let i=1;i<=n;i+=k)groups.push(Array.from({length:Math.min(k,n-i+1)},(_,j)=>i+j))}else groups=String(o.r||'').split(/;|\n/).map(x=>ranges(x,n)).filter(g=>g.length);
@@ -22939,6 +22950,11 @@ const optsHTML=t=>{const f=one();const n=f&&f.pages||0;switch(t){
  case 'crop':return `<div class="sub small">Margins to trim, in millimetres.</div><div class="row" style="gap:8px">${[['t','Top'],['b','Bottom'],['l','Left'],['r2','Right']].map(([k,l])=>`<div><label class="lb">${l}</label><input class="in" type="number" data-pto="${k}" value="10" style="width:80px"></div>`).join('')}</div>`;
  case 'text':return `<label class="lb">Text</label><textarea class="in" data-pto="t" rows="2">Checked on site</textarea><label class="lb">Size</label><input class="in" type="number" data-pto="size" value="12" style="width:80px"><div class="sub small mt">Tap the page below where the text starts.</div>${pageHTML()}`;
  case 'sign':return `<label class="lb">Draw your signature</label><canvas id="pt_sig" width="600" height="200" style="width:100%;max-width:420px;height:140px;border:1px dashed var(--line,#cbd5e1);border-radius:8px;background:#fff;touch-action:none"></canvas><div class="row" style="gap:8px"><button class="btn sm" data-act="ptSigClear">Clear</button><input class="in" data-pto="name" placeholder="Name under the signature (optional)" value="${esc(me()||'')}"><div><label class="lb">Width %</label><input class="in" type="number" data-pto="w" value="22" style="width:70px"></div></div><div class="sub small mt">Tap the page where the signature goes.</div>${pageHTML()}`;
+ case 'img':return `<div class="row" style="gap:8px"><div><label class="lb">Type</label><select class="in" data-pto="fmt"><option value="jpg">JPG (smaller)</option><option value="png">PNG (sharper)</option></select></div><div><label class="lb">Quality</label><select class="in" data-pto="dpi"><option value="96">Screen (96 dpi)</option><option value="150" selected>Print (150 dpi)</option><option value="300">High (300 dpi)</option></select></div></div><label class="lb">Pages (blank = all of ${n})</label><input class="in" data-pto="r" placeholder="e.g. 1-3, 7">`;
+ case 'new':return `<label class="lb">Title</label><input class="in" data-pto="title" placeholder="e.g. Site instruction 014"><label class="lb">Text (optional)</label><textarea class="in" data-pto="t" rows="5" placeholder="Type or paste the content – it flows onto as many pages as needed"></textarea><div class="row" style="gap:8px;flex-wrap:wrap"><div><label class="lb">Paper</label><select class="in" data-pto="size"><option>A4</option><option>A3</option><option>A5</option><option>Letter</option></select></div><div><label class="lb">Orientation</label><select class="in" data-pto="orient"><option value="port">Portrait</option><option value="land">Landscape</option></select></div><div><label class="lb">Pages at least</label><input class="in" type="number" min="1" max="200" data-pto="pages" value="1" style="width:90px"></div><div><label class="lb">Text size</label><input class="in" type="number" min="6" max="40" data-pto="fs" value="11" style="width:80px"></div></div><div class="sub small mt">Plain typed text in Latin letters. For headings, tables and pictures write it in ✏️ Docs and save as PDF.</div>`;
+ case 'measure':return `<div class="sub">Opens the PDF as a drawing: set the scale (📐), then measure lengths, areas, perimeters, volumes and counts, mark up, and add everything to the 📦 take-off and bill of quantities.</div>`;
+ case 'share':return `<div class="sub">Send the PDF with the share menu (WhatsApp, email, Teams, AirDrop…), a secure link, or save it to C-OS Drive.</div>`;
+ case 'word':return `<div class="sub">The text of every page goes into an editable Word file. Scanned pages have no text – read them with OCR first (PDF to Markdown with OCR).</div>`;
  case 'redact':return `<div class="sub small">Drag boxes over names, prices or anything to hide. Pages with boxes are rebuilt as pictures so the hidden text is removed, not just covered.</div>${pageHTML(1)}`;
  case 'form':return PT.fields?(PT.fields.length?PT.fields.map(x=>`<label class="lb">${esc(x.n)}</label>${x.t==='cb'?`<input type="checkbox" data-ptf="${esc(x.n)}"${x.v?' checked':''}>`:x.o?`<select class="in" data-ptf="${esc(x.n)}"><option></option>${x.o.map(v=>`<option${v===x.v?' selected':''}>${esc(v)}</option>`).join('')}</select>`:`<input class="in" data-ptf="${esc(x.n)}" value="${esc(x.v||'')}">`}`).join('')+`<label class="row small mt" style="gap:6px"><input type="checkbox" data-pto="flat"> Lock the answers (flatten)</label>`:'<div class="note">This PDF has no fillable fields. Use “Add text” to type on it instead.</div>'):'<span class="spin"></span>';
  case 'scan':return `<label class="row small" style="gap:6px"><input type="checkbox" data-pto="bw" checked> Clean up as a black-and-white document</label><label class="row small" style="gap:6px"><input type="checkbox" data-pto="ocr" checked> Read the text so it can be searched</label><label class="lb">File name</label><input class="in" data-pto="name" value="scan-${todayISO()}">`;
@@ -22951,7 +22967,7 @@ async function bigPage(n){const f=one();if(!f)return;PT.bigN=n;try{const L=await
 function vPdfTools(){const T=TOOLS.find(x=>x[0]===PT.tool);
  if(!T)return `<div class="card"><h2 style="margin:0">📕 PDF Tools</h2><div class="sub">Everything runs on this device – nothing is uploaded. Results download or save into C-OS Drive.</div>
   <div class="cvg mt" style="display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px">${TOOLS.map(([k,i,n,d])=>`<button class="card" data-act="ptTool" data-t="${k}" style="text-align:left;padding:12px;margin:0;cursor:pointer"><div style="font-size:24px">${i}</div><b>${esc(n)}</b><div class="sub small">${esc(d)}</div></button>`).join('')}</div>
-  <div class="sub small mt">Password protection, unlocking and PDF/A archiving are not built yet.</div></div>`;
+  <div class="sub small mt">Password protection, unlocking and PDF/A archiving are not built yet. Word, Excel, PowerPoint and pictures to PDF are in 🔄 Convert.</div></div>`;
  const need=NEEDS[T[0]]!=null?NEEDS[T[0]]:1;const ok=T[0]==='scan'?PT.files.length>0:PT.files.length>=need&&PT.files.every(f=>!f.bad);
  return `<div class="card"><div class="row"><button class="btn sm" data-act="ptBack">← All tools</button><h2 class="grow" style="margin:0 0 0 8px">${T[1]} ${esc(T[2])}</h2></div><div class="sub">${esc(T[3])}</div>
  <div id="pt_drop" class="mt" style="border:2px dashed var(--acc,#f59e0b);border-radius:12px;padding:14px;text-align:center"><label class="btn pri">${T[0]==='scan'?'📷 Take or choose photos':'📄 Choose PDF'+(need>1?'s':'')}<input type="file" id="pt_in" ${T[0]==='scan'?'accept="image/*" capture="environment"':'accept="application/pdf,.pdf"'} ${need!==1?'multiple':''} hidden></label> <button class="btn" data-act="ptDrive">📁 From C-OS Drive</button><div class="sub small mt">or drop files here</div></div>
@@ -22960,7 +22976,7 @@ function vPdfTools(){const T=TOOLS.find(x=>x[0]===PT.tool);
  ${ok&&T[0]==='conv'?`<div class="row mt"><button class="btn pri" data-act="ptConv">🔄 Open convert options</button></div>`:''}
  ${PT.cmp&&T[0]==='compare'?`<div class="mt"><b>Changes</b>${PT.cmp.filter(r=>r.added.length||r.removed.length).map(r=>`<div class="mt small"><b>Page ${r.page}</b>${r.removed.map(t=>`<div style="background:#fee2e2;padding:2px 6px">− ${esc(t)}</div>`).join('')}${r.added.map(t=>`<div style="background:#dcfce7;padding:2px 6px">+ ${esc(t)}</div>`).join('')}</div>`).join('')||'<div class="sub">No text differences found.</div>'}</div>`:''}
  ${PT.sumTxt&&T[0]==='sum'?`<div class="note mt" style="white-space:pre-wrap">${esc(PT.sumTxt)}</div>`:''}
- ${PT.out?`<div class="card mt" style="background:var(--card2,#f8fafc)"><b>✓ Ready</b>${PT.out.map((o,i)=>`<div class="item"><span>📄</span><div class="grow" data-notr>${esc(o.name)}<div class="sub small">${fmtSize(o.blob.size)}</div></div><button class="btn sm" data-act="ptDl" data-i="${i}">⬇ Download</button></div>`).join('')}<div class="row mt" style="gap:8px">${PT.out.length>1?'<button class="btn" data-act="ptZip">🗜 Download all (ZIP)</button>':''}<select class="in" id="pt_fold" style="width:auto">${drvFolders()}</select><button class="btn" data-act="ptSave">📁 Save to C-OS Drive</button></div></div>`:''}</div>`}
+ ${PT.out?`<div class="card mt" style="background:var(--card2,#f8fafc)"><b>✓ Ready</b>${PT.out.map((o,i)=>`<div class="item"><span>📄</span><div class="grow" data-notr>${esc(o.name)}<div class="sub small">${fmtSize(o.blob.size)}</div></div><button class="btn sm" data-act="ptDl" data-i="${i}">⬇ Download</button><button class="btn sm" data-act="ptShare" data-i="${i}">📤 Share</button>${/\.pdf$/i.test(o.name)?`<button class="btn sm" data-act="ptAgain" data-i="${i}" title="Use this result in another tool">↪ Use in another tool</button>`:''}</div>`).join('')}<div class="row mt" style="gap:8px">${PT.out.length>1?'<button class="btn" data-act="ptZip">🗜 Download all (ZIP)</button>':''}<select class="in" id="pt_fold" style="width:auto">${drvFolders()}</select><button class="btn" data-act="ptSave">📁 Save to C-OS Drive</button></div></div>`:''}</div>`}
 function orgHTML(){const f=one();if(!PT.thumbs){thumbs(f,.22).then(t=>{PT.thumbs=t;PT.order=t.map((_,i)=>({i,rot:0,del:false}));render()}).catch(()=>{});return '<div class="mt"><span class="spin"></span> Making page previews…</div>'}
  return `<div class="mt" style="display:grid;grid-template-columns:repeat(auto-fill,minmax(110px,1fr));gap:8px">${PT.order.map((o,k)=>`<div style="border:1px solid var(--line,#e2e8f0);border-radius:8px;padding:4px;text-align:center;${o.del?'opacity:.35':''}"><img src="${PT.thumbs[o.i]}" style="max-width:100%;max-height:120px;transform:rotate(${o.rot}deg)"><div class="small">p.${o.i+1}</div><div class="row" style="justify-content:center;gap:2px"><button class="btn sm" data-act="ptOrg" data-k="${k}" data-a="l"${k?'':' disabled'}>◀</button><button class="btn sm" data-act="ptOrg" data-k="${k}" data-a="r">⟳</button><button class="btn sm" data-act="ptOrg" data-k="${k}" data-a="d">${o.del?'↺':'✕'}</button><button class="btn sm" data-act="ptOrg" data-k="${k}" data-a="n"${k<PT.order.length-1?'':' disabled'}>▶</button></div></div>`).join('')}</div>`}
 function drvFolders(){const F=Object.values(Store.folders).filter(f=>!f.deleted&&(f.scope||'company')==='company'&&(typeof folderOK!=='function'||folderOK(f)));const path=f=>{const a=[];let x=f,n=0;while(x&&n++<20){a.unshift(x.name);x=x.parent?Store.folders[x.parent]:null}return a.join(' / ')};return F.map(f=>[f.id,path(f)]).sort((a,b)=>a[1].localeCompare(b[1])).slice(0,400).map(([id,p])=>`<option value="${id}"${id===S.ffolder?' selected':''}>${esc(p)}</option>`).join('')}
@@ -22973,7 +22989,9 @@ Object.assign(H,{
  ptOrg:t=>{const k=+t.dataset.k,a=t.dataset.a;const O=PT.order;if(a==='l')[O[k-1],O[k]]=[O[k],O[k-1]];else if(a==='n')[O[k+1],O[k]]=[O[k],O[k+1]];else if(a==='r')O[k].rot=(O[k].rot+90)%360;else O[k].del=!O[k].del;render()},
  ptPg:t=>{const n=(PT.bigN||1)+ +t.dataset.d;PT.big=null;bigPage(n)},ptBoxUndo:()=>{const L=PT.boxes[PT.bigN];L&&L.pop();render()},
  ptSigClear:()=>{const c=$('#pt_sig');PT.sig=null;if(c){c.getContext('2d').clearRect(0,0,c.width,c.height);delete c.dataset.ink}},
- ptRun:async()=>{const T=PT.tool;const o=readOpts();ptMsg('Working…');try{const out=await RUN[T](o);ptMsg('');outFiles(out)}catch(e){ptMsg('');toast((e&&e.message)||String(e));if(e&&e.code==='not_granted')toast('AI is not switched on for this account')}},
+ ptShare:t=>{const o=PT.out[+t.dataset.i];if(o)outSheet(o.name,o.blob)},
+ ptAgain:async t=>{const o=PT.out[+t.dataset.i];if(!o)return;const buf=await o.blob.arrayBuffer();PT.files=[];PT.tool='';PT.out=null;render();await addFiles([new File([buf],o.name,{type:'application/pdf'})]);toast('↪ '+o.name+' is ready – pick the next tool')},
+ ptRun:async()=>{const T=PT.tool;const o=readOpts();ptMsg('Working…');try{const out=await RUN[T](o);ptMsg('');if(out)outFiles(out)}catch(e){ptMsg('');toast((e&&e.message)||String(e));if(e&&e.code==='not_granted')toast('AI is not switched on for this account')}},
  ptDl:t=>{const o=PT.out[+t.dataset.i];download(o.name,o.blob,o.blob.type)},
  ptZip:async()=>{const Z=await getJSZip();const z=new Z();PT.out.forEach(o=>z.file(o.name,o.blob));const b=await z.generateAsync({type:'blob'});download('pdf-tools-'+todayISO()+'.zip',b,'application/zip')},
  ptSave:async()=>{const fid=$('#pt_fold')&&$('#pt_fold').value;if(!fid){toast('Pick a folder');return}const before=new Set(Object.keys(Store.files));await fUpload(PT.out.map(o=>new File([o.blob],o.name,{type:o.blob.type})),fid);
@@ -23005,6 +23023,212 @@ SEC_ADD.push(['pdftools','📕','PDF Tools – merge, split, organise, sign, red
 {const _h=vHome;vHome=function(){if(S.view==='pdftools')return vPdfTools();return _h.apply(this,arguments)}}
 window.PTX={RUN,ranges,addFiles,loadFields};
 }catch(e){console.error('pdf tools',e)}})();
+</script>
+
+<script>
+/* ===================== ✏️ MARKUPS – SELECT, EDIT, MOVE, DELETE, UNDO/REDO, LIST; TAKE-OFF ON THE TOOLBAR; 3D MODEL LIST (19 Dec 2026) */
+(function(){try{
+ const NM={hl:'Highlight',pen:'Pen',len:'Length',area:'Area',pin:'Task pin',text:'Text',sig:'Signature',arrow:'Arrow',rect:'Box',cloud:'Cloud',count:'Count',stamp:'Stamp',line:'Line',ellipse:'Ellipse',callout:'Callout',hlink:'Hyperlink',radius:'Radius',perim:'Perimeter',plen:'Polylength',angle:'Angle',vol:'Volume',poly:'Polyline',polygon:'Polygon',note:'Sticky note',attach:'File attachment'};
+ const nm=i=>NM[i.t]||i.t;
+ if(!TOOLS.some(x=>x[0]==='sel')){const i=TOOLS.findIndex(x=>x[0]==='pan');TOOLS.splice(i+1,0,['sel','👆','Select'])}
+ if(!TOOLS.some(x=>x[0]==='qtot')){const i=TOOLS.findIndex(x=>x[0]==='sel');TOOLS.splice(i+1,0,['qtot','📦','Take-off'])}
+ DV.redo=DV.redo||[];DV.hide=DV.hide||{};
+ const val=i=>{try{if(i.t==='len'||i.t==='plen'||i.t==='perim')return ' · '+fmtM(unitsLen(i.pts));if(i.t==='area'||i.t==='polygon'||i.t==='vol')return ' · '+fmtM2(unitsArea(i.pts));if(i.t==='text'||i.t==='note')return ' · “'+String(i.txt||'').slice(0,40)+'”'}catch(e){}return ''};
+ /* save one markup as it is (same id and author) */
+ function dvPut(it){DV.items=Object.assign({},DV.items,{[it.id]:it});dvDraw();dvCtx();if(Store.mode==='db'){dbWrite('drawings/'+DV.id+'/items/'+it.id,'set',it)}else LS.set('mk_'+DV.id,DV.items)}
+ function hitAt(x,y){const th=18/DV.z;let best=null,bd=1e9;const u=Math.max(DV.W,DV.H)/1000;
+  Object.values(DV.items).filter(i=>i.page===DV.page&&!DV.hide[i.id]).forEach(i=>{const p=i.pts||[];let d=1e9;
+   if(i.t==='text'||i.t==='sig'){const [bx,by,bw,bh]=i.t==='sig'?p:[p[0],p[1]-(i.s||20),i.w||100,(i.h||24)];if(x>=bx&&x<=bx+bw&&y>=by-4&&y<=by+bh+4)d=0;else d=Math.hypot(x-p[0],y-p[1])}
+   else if(p.length===2)d=Math.hypot(p[0]-x,p[1]-y);
+   else if(['rect','cloud','ellipse','hlink'].includes(i.t)&&p.length===4){const x0=Math.min(p[0],p[2]),x1=Math.max(p[0],p[2]),y0=Math.min(p[1],p[3]),y1=Math.max(p[1],p[3]);d=Math.min(segDist(x,y,x0,y0,x1,y0),segDist(x,y,x1,y0,x1,y1),segDist(x,y,x1,y1,x0,y1),segDist(x,y,x0,y1,x0,y0));if(x>=x0&&x<=x1&&y>=y0&&y<=y1)d=Math.min(d,th*.9)}
+   else{const closed=['area','polygon','perim','vol','rect'].includes(i.t);const pp=closed?p.concat([p[0],p[1]]):p;for(let k=2;k<pp.length;k+=2)d=Math.min(d,segDist(x,y,pp[k-2],pp[k-1],pp[k],pp[k+1]));if(i.t==='hl')d-=u*5;if(closed&&p.length>=6&&inPoly(x,y,p))d=Math.min(d,th*.9)}
+   if(d<bd){bd=d;best=i}});return best&&bd<=th*1.6?best:null}
+ function selSheet(it){DV.sel=it.id;dvDraw();const mine=!it.by||it.by===me()||can('build')||myRole()==='Admin';
+  sheet(`<h3>👆 ${esc(nm(it))}</h3><div class="sub">${esc(it.by||'')}${it.at?' · '+fmtDT(it.at):''}${esc(val(it))} · page ${it.page}</div>
+  ${mine?`<label class="lb">Colour</label><div class="row">${DCOL.map(c=>`<div class="cdot ${c===it.c?'on':''}" style="background:${c}" data-act="mkCol" data-c="${c}"></div>`).join('')}</div>
+  ${it.t==='text'||it.t==='note'?`<label class="lb">Text</label><textarea class="in" id="mk_tx">${esc(it.txt||'')}</textarea><button class="btn sm mt" data-act="mkTxt">✓ Save text</button>`:''}
+  <div class="sbtns" style="flex-wrap:wrap"><button class="btn" data-act="mkMove">✥ Move</button><button class="btn" data-act="mkDup">⧉ Duplicate</button><button class="btn" data-act="mkHide">👁 Hide</button><button class="btn" style="color:#b91c1c" data-act="mkDel">🗑 Delete</button></div>`
+  :'<div class="note mt">Only the person who added it, or a manager, can change it.</div><div class="sbtns"><button class="btn" data-act="closeSheet">Close</button></div>'}`)}
+ DV_TAPX.sel=(x,y)=>{if(DV.moving){const it=DV.items[DV.moving];DV.moving=null;if(!it)return;const n=clone(it);const dx=x-n.pts[0],dy=y-n.pts[1];if(n.t==='sig'){n.pts[0]=r1(n.pts[0]+dx);n.pts[1]=r1(n.pts[1]+dy)}else n.pts=n.pts.map((v,k)=>r1(v+(k%2?dy:dx)));const old=clone(it);dvPut(n);dvMsg&&dvMsg('');toast('✥ Moved','Undo',()=>dvPut(old));return}
+  const it=hitAt(x,y);if(!it){DV.sel=null;dvDraw();toast('Tap on a markup to select it');return}selSheet(it)};
+ const cur=()=>DV.items[DV.sel];
+ Object.assign(H,{
+  mkCol:t=>{const it=cur();if(!it)return;const n=clone(it);n.c=t.dataset.c;dvPut(n);selSheet(n)},
+  mkTxt:()=>{const it=cur();if(!it)return;const v=$('#mk_tx').value.trim();if(!v)return toast('Type some text');const n=clone(it);n.txt=v;if(n.t==='text'){const L=v.split('\n');n.w=Math.max(...L.map(l=>l.length))*(n.s||14)*.6;n.h=L.length*(n.s||14)*1.2+(n.s||14)*.3}dvPut(n);closeSheet();toast('✓ Text saved')},
+  mkMove:()=>{const it=cur();if(!it)return;DV.moving=it.id;closeSheet();DV.tool='sel';dvTools();dvCtx();toast('✥ Tap where it should go')},
+  mkDup:()=>{const it=cur();if(!it)return;const n=clone(it);delete n.id;const u=Math.max(DV.W,DV.H)/60;if(n.t==='sig'){n.pts[0]+=u;n.pts[1]+=u}else n.pts=n.pts.map(v=>r1(v+u));closeSheet();dvAdd(n);toast('⧉ Copy added')},
+  mkHide:()=>{const it=cur();if(!it)return;DV.hide[it.id]=1;DV.sel=null;closeSheet();dvDraw();toast('👁 Hidden on this screen – show it again from 🗂 Markups')},
+  mkDel:()=>{const it=cur();if(!it)return;closeSheet();DV.sel=null;const old=dvRemove(it.id);if(old){DV.redo=[];toast('🗑 Markup deleted','Undo',()=>dvPut(old))}},
+  dvRedo:()=>{const it=DV.redo.pop();if(!it)return;dvPut(it);DV.stack.push(it.id);dvCtx()},
+  dvMk:()=>mkList(),
+  mkScope:t=>{DV.mkAll=t.dataset.v==='all';mkList()},
+  mkRowDel:t=>{const old=dvRemove(t.dataset.id);if(old)toast('🗑 Deleted','Undo',()=>dvPut(old));mkList()},
+  mkRowHide:t=>{const id=t.dataset.id;if(DV.hide[id])delete DV.hide[id];else DV.hide[id]=1;dvDraw();mkList()},
+  mkRowSel:t=>{const it=DV.items[t.dataset.id];if(!it)return;if(it.page!==DV.page)H.dvPage({dataset:{d:String(it.page-DV.page)}});setTimeout(()=>selSheet(it),it.page!==DV.page?600:0)},
+  mkAll:t=>{const on=t.checked;$$('#mk_l input[type=checkbox]').forEach(c=>c.checked=on)},
+  mkBulk:t=>{const k=t.dataset.k;let ids;const L=mkItems();
+   if(k==='sel')ids=$$('#mk_l input[type=checkbox]:checked').map(c=>c.value);else if(k==='mine')ids=L.filter(i=>i.by===me()).map(i=>i.id);else ids=L.map(i=>i.id);
+   if(!ids.length)return toast('Nothing to delete');const what=k==='sel'?ids.length+' selected markup(s)':k==='mine'?'all '+ids.length+' of your markups':'all '+ids.length+' markups';
+   if(!confirm('Delete '+what+(DV.mkAll?' on every page':' on page '+DV.page)+'?'))return;const gone=ids.map(id=>dvRemove(id)).filter(Boolean);toast('🗑 '+gone.length+' deleted','Undo',()=>gone.forEach(dvPut));mkList()},
+  mkShowAll:()=>{DV.hide={};dvDraw();mkList()}});
+ function mkItems(){return Object.values(DV.items).filter(i=>DV.mkAll||i.page===DV.page).sort((a,b)=>(a.page-b.page)||(a.at||0)-(b.at||0))}
+ function mkList(){const L=mkItems();const hid=Object.keys(DV.hide).length;
+  sheet(`<h3>🗂 Markups</h3><div class="seg mt"><button type="button" class="${DV.mkAll?'':'on v-na'}" data-act="mkScope" data-v="page">This page</button><button type="button" class="${DV.mkAll?'on v-na':''}" data-act="mkScope" data-v="all">Every page</button></div>
+  ${L.length?`<label class="row small mt" style="gap:6px"><input type="checkbox" data-act="mkAll"> Select all (${L.length})</label><div class="list" id="mk_l" style="max-height:46vh;overflow:auto">${L.map(i=>`<div class="item"><input type="checkbox" value="${esc(i.id)}"><div class="cdot" style="background:${esc(i.c||'#64748b')};border-color:#e2e8f0;flex:0 0 auto"></div><div class="grow small" data-act="mkRowSel" data-id="${esc(i.id)}" style="cursor:pointer"><b>${esc(nm(i))}</b>${esc(val(i))}<div class="sub">${DV.mkAll?'p'+i.page+' · ':''}${esc(i.by||'')}${i.at?' · '+fmtD(i.at):''}</div></div><button class="btn sm" data-act="mkRowHide" data-id="${esc(i.id)}" title="Show or hide">${DV.hide[i.id]?'🙈':'👁'}</button><button class="btn sm" data-act="mkRowDel" data-id="${esc(i.id)}" title="Delete">🗑</button></div>`).join('')}</div>
+  <div class="row mt" style="gap:6px;flex-wrap:wrap"><button class="btn" data-act="mkBulk" data-k="sel">🗑 Delete selected</button><button class="btn" data-act="mkBulk" data-k="mine">Delete all mine</button><button class="btn" style="color:#b91c1c" data-act="mkBulk" data-k="all">Delete all</button>${hid?`<button class="btn" data-act="mkShowAll">👁 Show ${hid} hidden</button>`:''}</div>`
+  :'<div class="empty mt">No markups here yet.</div>'}
+  <div class="sub small mt">Tip: use 👆 Select on the toolbar to tap a markup and move, recolour, edit, copy or delete it.</div><div class="sbtns"><button class="btn" data-act="closeSheet">Close</button></div>`)}
+ {const _d=dvDraw;dvDraw=function(){const all=DV.items;if(!all||!Object.keys(DV.hide||{}).length&&!DV.sel)return _d.apply(this,arguments);const f={};Object.values(all).forEach(i=>{if(!DV.hide[i.id])f[i.id]=i});DV.items=f;let r;try{r=_d.apply(this,arguments)}finally{DV.items=all}
+  try{const it=DV.sel&&all[DV.sel];const svg=$('#dv_svg');if(it&&svg&&it.page===DV.page&&!DV.hide[it.id]){const p=it.pts||[];let xs=[],ys=[];if(it.t==='sig'){xs=[p[0],p[0]+p[2]];ys=[p[1],p[1]+p[3]]}else if(it.t==='text'){xs=[p[0],p[0]+(it.w||100)];ys=[p[1]-(it.s||14),p[1]+(it.h||20)]}else for(let k=0;k<p.length;k+=2){xs.push(p[k]);ys.push(p[k+1])}
+   const m=10/DV.z,x0=Math.min(...xs)-m,y0=Math.min(...ys)-m,w=Math.max(...xs)-Math.min(...xs)+2*m,h=Math.max(...ys)-Math.min(...ys)+2*m;svg.insertAdjacentHTML('beforeend',`<rect x="${x0}" y="${y0}" width="${w}" height="${h}" fill="none" stroke="#2563eb" stroke-width="${2/DV.z}" stroke-dasharray="${6/DV.z} ${4/DV.z}"/>`)}}catch(e){}return r}}
+ {const _u=H.dvUndo;H.dvUndo=function(){let id=DV.stack.length?DV.stack[DV.stack.length-1]:null;if(!id){const mine=Object.values(DV.items).filter(i=>i.page===DV.page&&(i.by===me()||!i.by)).sort((a,b)=>(b.at||0)-(a.at||0))[0];if(!mine)return toast('Nothing to undo');DV.stack.push(mine.id);id=mine.id}
+  const it=DV.items[id]?clone(DV.items[id]):null;const r=_u.apply(this,arguments);if(it)DV.redo.push(it);dvCtx();return r}}
+ {const _c=dvCtx;dvCtx=function(){const r=_c.apply(this,arguments);try{const c=$('#dv_ctx');if(!c)return r;const has=Object.values(DV.items||{}).some(i=>i.page===DV.page);
+  if(DV.tool==='sel')c.innerHTML=`<span class="small" style="white-space:nowrap">${DV.moving?'Tap where it should go':'Tap a markup to change, move or delete it'}</span><button class="btn" data-act="dvMk">🗂 All markups</button>`;
+  if(has&&!c.querySelector('[data-act=dvUndo]')&&!['pan','cal','pin'].includes(DV.tool))c.insertAdjacentHTML('beforeend','<button class="btn" data-act="dvUndo">↶ Undo</button>');
+  if((DV.redo||[]).length&&!c.querySelector('[data-act=dvRedo]'))c.insertAdjacentHTML('beforeend','<button class="btn" data-act="dvRedo">↷ Redo</button>')}catch(e){}return r}}
+ {const _t=H.dvTool;H.dvTool=function(t){if(t&&t.dataset&&t.dataset.t==='qtot'){if(H.qtoMenu)return H.qtoMenu();return go('takeoff')}if(t&&t.dataset&&t.dataset.t!=='sel'){DV.moving=null;if(DV.sel){DV.sel=null}}return _t.apply(this,arguments)}}
+ {const _t=dvTop;dvTop=function(){const r=_t.apply(this,arguments);try{const n=$('#dv_nm');const bar=n&&n.closest('.dv-top');if(bar&&!bar.querySelector('[data-act=dvMk]')){const s=bar.querySelector('[data-act=dvList]');s&&s.insertAdjacentHTML('beforebegin','<button class="btn sm" data-act="dvMk" title="List, hide or delete markups">🗂 Markups</button>')}}catch(e){}return r}}
+ {const _o=openDrawing;openDrawing=function(){DV.sel=null;DV.moving=null;DV.hide={};DV.redo=[];return _o.apply(this,arguments)}}
+ /* take-off from the drawings list */
+ {const _r=render;render=function(){const x=_r.apply(this,arguments);try{if(S.view==='drawings'&&!document.getElementById('dw_qto')){const h=$('#main h1');h&&h.insertAdjacentHTML('afterend','<div class="row" id="dw_qto" style="gap:8px;flex-wrap:wrap;margin:6px 0"><button class="btn" data-act="sideGo" data-v="takeoff">📦 Take-off – bill of quantities</button><span class="sub small">Open a drawing → 📦 Take-off on the toolbar to measure items, AI take-off, or 3D.</span></div>')}}catch(e){}return x}}
+ /* 3D models: open, rename, download, hide from the list or delete */
+ const bimHid=()=>LS.get('bimHidden',[]);
+ {const _v=vBim;vBim=function(){const hid=bimHid();const files=Store.files;const keep={};let n=0;if(hid.length&&!window.BIMSHOW){Object.keys(files).forEach(k=>{if(hid.includes(k)){keep[k]=files[k];delete files[k];n++}})}
+  let h;try{h=_v.apply(this,arguments)}finally{Object.assign(files,keep)}
+  h=h.replace(/<div class="v" data-act="bimOpen" data-id="([^"]+)">/g,(m,id)=>`<div class="v" data-act="bimOpen" data-id="${id}" style="position:relative"><button class="btn sm" data-act="bimMenu" data-id="${id}" style="position:absolute;top:6px;right:6px;padding:2px 9px" aria-label="Options" title="Rename, download, remove or delete">⋯</button>${window.BIMSHOW&&hid.includes(id.replace(/&amp;/g,'&'))?'<div class="sub small">🙈 hidden</div>':''}`);
+  if(hid.length)h=h.replace(/<h2 class="mt">Models \((\d+)\)<\/h2>/,(m,c)=>`<h2 class="mt">Models (${c})</h2><div class="sub small">${n?n+' removed from this list · ':''}<button class="btn sm" data-act="bimShow">${window.BIMSHOW?'Hide removed ones':'Show removed ones ('+hid.length+')'}</button></div>`);return h}}
+ Object.assign(H,{bimShow:()=>{window.BIMSHOW=!window.BIMSHOW;render(true)},
+  bimMenu:t=>{const f=Store.files[t.dataset.id];if(!f)return;const hid=bimHid().includes(f.id);sheet(`<h3>🧊 ${esc(f.name)}</h3><div class="sbtns" style="flex-direction:column;align-items:stretch;gap:8px">
+   <button class="btn pri" data-act="bimOpen" data-id="${esc(f.id)}">🧊 Open in 3D</button><button class="btn" data-act="bimRen" data-id="${esc(f.id)}">✏️ Rename</button><button class="btn" data-act="fDl" data-id="${esc(f.id)}">⬇ Download</button>
+   <button class="btn" data-act="bimHide" data-id="${esc(f.id)}">${hid?'↩️ Put back in this list':'🙈 Remove from this list (file stays in C-OS Drive)'}</button><button class="btn" style="color:#b91c1c" data-act="bimDel" data-id="${esc(f.id)}">🗑 Delete the file…</button><button class="btn" data-act="closeSheet">Close</button></div>`)},
+  bimRen:async t=>{const f=Store.files[t.dataset.id];if(!f)return;const v=prompt('New name',f.name);if(!v||!v.trim()||v.trim()===f.name)return;const n=clone(f);n.name=v.trim();n.updatedAt=Date.now();await Store.put('files',n);closeSheet();toast('✓ Renamed');render(true)},
+  bimHide:t=>{const id=t.dataset.id;const L=bimHid();const i=L.indexOf(id);if(i>=0)L.splice(i,1);else L.push(id);LS.set('bimHidden',L);closeSheet();toast(i>=0?'↩️ Back in the list':'🙈 Removed from the list – the file is still in C-OS Drive','Undo',()=>{const M=bimHid();const k=M.indexOf(id);if(k>=0)M.splice(k,1);else M.push(id);LS.set('bimHidden',M);render(true)});render(true)},
+  bimDel:t=>{const f=Store.files[t.dataset.id];if(!f)return;closeSheet();fileSheet(f);setTimeout(()=>{const b=document.querySelector('#sheet [data-act=fDel]');if(b){b.scrollIntoView({block:'center'});b.style.outline='3px solid #ef4444'}},120)}});
+ /* PDF Tools → Measure: open the new drawing straight away */
+ {const _g=H.dwBatchGo;H.dwBatchGo=async function(){const before=new Set(Object.keys(Store.drawings));const r=await _g.apply(this,arguments);try{if(window.DW_OPEN_AFTER){window.DW_OPEN_AFTER=0;const nd=Object.values(Store.drawings).find(d=>!before.has(d.id));if(nd)setTimeout(()=>openDrawing(nd.id),200)}}catch(e){}return r}}
+ window.MKX={hitAt,selSheet,mkList,dvPut};
+}catch(e){console.warn('markups',e)}})();
+</script>
+
+<script>
+/* ===================== 🎬 TUTORIALS – a narrated video for every main feature, in any language (19 Dec 2026)
+   Real screenshots of each screen + spoken steps. Voice in any language the device can speak; the words are
+   translated by the AI when another language is chosen (kept on this device so it only happens once).
+   Videos download from the player. "🎬 How to" appears on every screen that has a tutorial. ===================== */
+(function(){try{
+const T=[
+ ['start','home','🏠','Getting started',[
+  ['Your home screen',['Today’s jobs, alerts and shortcuts','Pick the project at the top','Menu ☰ for every app'],'This is your home screen. It shows what needs doing today, any alerts, and shortcuts to the apps you use most. Choose the project at the top, and open the menu to reach every app.'],
+  ['Find anything',['Search box at the top','Type a word, a person or a file','Results from every app'],'Use the search box at the top to find anything: a drawing, a person, a form or a file. Results come from every app at once.'],
+  ['Get help any time',['🎬 How to on every screen','🛟 Support for chat, phone or video','🔊 Read aloud in your language'],'Every screen has a How to button that plays a short video like this one. Support is always one tap away, and the app can read any screen aloud in your language.']]],
+ ['drawings','drawings','📐','Drawings – upload, mark up, measure',[
+  ['Add drawings',['⬆ Add drawings – PDF, images, DWG/DXF','Many at once, with revision','Kept per project'],'Open Drawings and tap Add drawings. Choose one or many PDFs or images, type the revision, and they are kept with the project.'],
+  ['Mark up',['🖍 Highlight, ✏️ Pen, T Text, ✍ Sign','↗ Arrows, ▭ Boxes, ☁ Clouds','Pick a colour first'],'Open a drawing and pick a tool at the bottom. Highlight, draw, type text, sign, or add arrows, boxes and clouds. Choose the colour before you draw.'],
+  ['Change or remove markups',['👆 Select: tap a markup','Move, recolour, edit, copy or 🗑 delete','🗂 Markups: list, hide or delete many','↶ Undo and ↷ Redo'],'To change a markup, choose Select and tap it. You can move it, change its colour, edit its text, copy it or delete it. The Markups button lists every markup so you can hide or delete several at once. Undo and Redo are always there.'],
+  ['Measure',['📐 Set the scale first','📏 Length, ⬠ Area, ① Count','Σ totals by colour'],'Set the scale first with the scale tool, by dragging along a known dimension. Then measure lengths, areas and counts. The totals button adds everything up by colour.'],
+  ['Save and share',['⬇ PDF keeps every markup','Share by link, email or WhatsApp'],'Tap PDF to save the drawing with every markup on it, then share it by link, email or WhatsApp.']]],
+ ['takeoff','takeoff','📦','Take-off – quantities from drawings',[
+  ['Where it is',['On a drawing: 📦 Take-off on the toolbar','Or Apps → Take-off','Drawings page → 📦 Take-off'],'You find take-off in three places: the Take-off button on the drawing toolbar, the Take-off app, and the button at the top of the Drawings page.'],
+  ['Measure items',['Choose an item and rate','Measure on the drawing','Waste added automatically'],'Choose an item from your rates library, like concrete or kerbs, then measure it on the drawing. Waste is added for you.'],
+  ['AI take-off',['🤖 AI reads the drawing','You review every line before it is added'],'AI take-off reads the drawing and suggests quantities. You check every line before anything is added.'],
+  ['Bill of quantities',['Totals for every drawing','⬇ Excel bill of quantities','Send to procurement'],'The take-off adds up every drawing in the project into a bill of quantities. Download it as Excel or send it straight to procurement.']]],
+ ['bim','bim','🧊','3D models',[
+  ['Add a model',['IFC, GLB, OBJ, STL','From Revit: File → Export → IFC'],'Tap Add a model and choose an IFC file, or a GLB, OBJ or STL model. From Revit, export to IFC first.'],
+  ['Look around',['Rotate, zoom, cut through','Tap an element for its details','Measure in 3D'],'Rotate and zoom with your fingers or mouse. Cut through the model, see through walls, tap any element to read its details, and measure.'],
+  ['Tidy the list',['⋯ on a model','Rename, download, remove from list or delete'],'Tap the three dots on a model to rename it, download it, take it off this list, or delete the file.']]],
+ ['cad','cadlist','📐','C-OS CAD – 2D drafting',[
+  ['Open or start a drawing',['Open DXF / DWG exports','Or start a new drawing'],'Open a DXF drawing or start a new one.'],
+  ['Draw',['Line, polyline, circle, arc, text','Dimensions and hatching','Layers and blocks'],'Draw lines, polylines, circles, arcs and text. Add dimensions and hatching, and organise everything in layers and blocks.'],
+  ['Edit',['Move, copy, rotate, scale, mirror','Trim, extend, offset, fillet'],'Move, copy, rotate, scale and mirror. Trim, extend, offset and fillet just like desktop CAD.'],
+  ['Save',['Save as DXF or PDF','Keep it in C-OS Drive'],'Save as DXF or PDF and keep it in C-OS Drive.']]],
+ ['pdf','pdftools','📕','PDF Tools – edit, convert, share',[
+  ['Pick a tool',['Merge, split, extract, organise','Rotate, number, watermark, crop','Sign, redact, fill forms, compare'],'Open PDF Tools and pick what you want to do: merge, split, organise pages, add numbers or a watermark, sign, redact, fill forms or compare two versions.'],
+  ['Convert anything',['PDF to Word, Excel, PowerPoint, pictures','Word, Excel and pictures to PDF','➕ Create a new PDF'],'Convert PDFs to Word, Excel, PowerPoint or pictures, and turn Word, Excel and pictures into PDF. You can also create a brand new PDF.'],
+  ['Measure',['📏 Measure & take off','Opens the PDF as a drawing'],'Measure and take off opens the PDF as a drawing so you can set the scale and measure lengths, areas and counts.'],
+  ['Share',['📤 Share on any result','WhatsApp, email, Teams, a link','↪ Use the result in another tool'],'Every result has a Share button: WhatsApp, email, Teams, a secure link, or any app on your phone. Use in another tool passes the result straight on.']]],
+ ['docrev','docsreview','📑','Docs Review – check any document pack',[
+  ['Drop the pack',['Files, folders or ZIPs of any size','O&M, RAMS, certificates, drawings'],'Drop in files, whole folders or ZIPs of any size: O and M manuals, RAMS, certificates, drawings.'],
+  ['Read the review',['Clear findings per document','Missing items and actions','Scanned pages read by OCR'],'Within moments you get a clear review of every document: what is fine, what is missing and what needs action. Scanned pages are read too.'],
+  ['Handover check',['Required vs received','Missing information listed'],'The Handover tab compares what is required with what was received and lists anything missing.'],
+  ['Send the result',['Word, Excel or PDF report','Response letter after approval'],'Download the review as Word, Excel or PDF, and send a response letter once a manager approves it.']]],
+ ['drive','drive','☁','C-OS Drive – files, photos, videos',[
+  ['Upload',['Files, whole folders or ZIPs','Big files up to 20 GB','Works with a weak signal'],'Upload files, whole folders or ZIPs. Large files are sent in parts and carry on if the signal drops.'],
+  ['Find',['Search inside files','Folders per project'],'Search finds words inside your files, even scanned ones.'],
+  ['Share',['Share by link','Choose who can see a folder'],'Share any file by a secure link, and choose who can see each folder.']]],
+ ['hseq','doclib','🦺','C-OS HSEQ – RAMS, COSHH, permits',[
+  ['Choose a document',['RAMS, COSHH, permits, policies','Hundreds of templates'],'Open HSEQ and choose a document type: RAMS, COSHH, permits, policies and more.'],
+  ['Build with AI',['Describe the job','AI drafts it with your details','You check and sign'],'Describe the job and the AI drafts the document with your company details. You check it and sign it.'],
+  ['Brief the team',['Sign-on on site','Read aloud in any language'],'Brief the team on site: workers sign on their phones, and the document can be read aloud in their language.']]],
+ ['rams','rams','🦺','RAMS builder',[
+  ['Pick the activities',['93+ activities','Hazards and controls filled in'],'Pick the activities and the hazards and controls are filled in for you.'],
+  ['Make it yours',['Add site details and people','Approve and issue'],'Add site details and the people involved, then approve and issue it.']]],
+ ['itp','itp','📋','Inspection & Test Plans',[
+  ['Plan inspections',['Hold and witness points','Who signs each step'],'Set up the inspection and test plan with hold and witness points, and who signs each step.'],
+  ['On site',['Tick, photo, sign','Records saved to the project'],'On site, tick each check, add photos and sign. Everything is saved to the project.']]],
+ ['snags','insp','🔍','Snagging & inspections',[
+  ['Add a snag',['Photo, location, who fixes it','Pin it on a drawing'],'Add a snag with a photo, where it is, and who fixes it. You can pin it on the drawing.'],
+  ['Close it out',['Fixer adds a photo','You approve','Report as PDF'],'The person fixing it adds a photo when done, you approve it, and you can print a report as PDF.']]],
+ ['cde','cde','🗂','Document control (ISO 19650)',[
+  ['Issue documents',['Status and revision','Work in progress → shared → published'],'Issue documents with a status and revision, moving them from work in progress, to shared, to published.'],
+  ['Transmittals',['Send to the team with a record','Everyone sees the latest version'],'Send transmittals with a record, so everyone always works from the latest version.']]],
+ ['handover','handover','🤝','Handover sheets',[
+  ['Create a handover',['Any job, internal or external','Areas, documents, keys'],'Create a handover for any job, listing the areas, documents and keys.'],
+  ['Sign it off',['Both sides sign on screen','PDF for the file'],'Both sides sign on screen and a PDF is kept on file.']]],
+ ['approvals','approvals','✅','Approvals & workflow',[
+  ['Your approvals',['Everything waiting for you','Approve or send back with a comment'],'Approvals shows everything waiting for you. Approve it, or send it back with a comment.'],
+  ['Workflow board',['See where every item is','Overdue items in red'],'The workflow board shows where every item is, with overdue items in red.']]],
+ ['shop','shop','🛒','Marketplace & procurement',[
+  ['Find suppliers and materials',['Search by product or area','Compare prices'],'Search for suppliers and materials and compare prices.'],
+  ['Order',['Raise a purchase order','Track delivery'],'Raise a purchase order and track the delivery.']]],
+ ['office','office','📝','Docs, Sheets & Slides',[
+  ['Write and calculate',['✏️ Docs for letters and reports','📊 Sheets with formulas','🎞 Slides for presentations'],'Write letters and reports in Docs, calculate in Sheets with formulas, and present with Slides.'],
+  ['Open and save Office files',['Word, Excel, PowerPoint in and out','Saved in C-OS Drive'],'Open Word, Excel and PowerPoint files and save them back, all kept in C-OS Drive.']]],
+ ['calcs','calcs','📏','Calculations',[
+  ['Pick a calculation',['Design and site calculations','Concrete, falls, loads and more'],'Pick a design or site calculation, such as concrete volumes, falls or loads.'],
+  ['Save it',['Keep it with the project','Print as PDF'],'Save it with the project or print it as PDF.']]],
+ ['kpi','kpis','🎯','KPIs & reports',[
+  ['See how things are going',['KPI dashboard','Portfolio for several projects'],'The KPI dashboard and the portfolio show how every project is going.'],
+  ['Build your own report',['BI builder','Export to Excel'],'Build your own report with the BI builder and export it to Excel.']]],
+ ['billing','plans','💳','Plan, billing & invoices',[
+  ['Your plan',['See your plan and storage','Pay by card, Apple Pay, Google Pay or Direct Debit'],'See your plan and storage, and pay securely by card, Apple Pay, Google Pay or Direct Debit.'],
+  ['Change or cancel',['🔁 Change plan – the difference is worked out','Cancel at the end of the paid period'],'Change your plan at any time; the difference is worked out for you. The owner can cancel at the end of the paid period.'],
+  ['Invoices',['Invoices with VAT and PDF','⬇ Statement as a spreadsheet'],'Every invoice is listed with VAT and a PDF copy, and you can download a statement as a spreadsheet.']]],
+ ['access','accessctl','🛡','People & permissions',[
+  ['Add people',['Invite by email','Choose their role'],'Invite people by email and choose their role.'],
+  ['Control access',['What each role can see and do','Sign in with Microsoft or Google'],'Control what each role can see and do, and let people sign in with Microsoft or Google.']]],
+ ['backup','backup','🛡','Backup',[
+  ['Make a full copy',['Everything in one file','Keep it safe off site'],'Make a full copy of everything in one file and keep it safe off site.'],
+  ['Restore',['Bring it back if needed'],'If you ever need to, restore from the copy.']]],
+ ['support','support','🛟','Support',[
+  ['Get help',['AI help any time','Chat, phone or video','Tutorials in any language'],'Get help any time from the AI, or by chat, phone or video. Every tutorial plays in your language.']]]
+];
+const LANGOK=()=>(typeof LANGS!=='undefined'?LANGS:[['en','English','English','🇬🇧']]);
+const img=v=>'media/help/'+v+'.jpg';
+const TUTS=T.map(([id,v,ic,t,sc])=>({id,v,ic,t,sc:sc.map(([h,b,say],k)=>({ic,h,b,say,tone:'info',img:k===0||v!=='drawings'?img(v):img(k>=2?'drawing':v)}))}));
+const byView={};TUTS.forEach(x=>{byView[x.v]=byView[x.v]||x});
+let TL=LS.get('tutLang','');
+const langName=c=>{const L=LANGOK().find(x=>x[0]===c);return L?L[1]:'English'};
+async function scenesFor(t,lc){if(!lc||lc==='en')return t.sc;const key='tut:'+t.id+':'+lc;const c=LS.get(key,null);if(c&&c.length===t.sc.length)return c;
+ const src=t.sc.map(s=>({h:s.h,b:s.b,say:s.say}));const j=await aiJSON('Translate this construction software tutorial into '+langName(lc)+'. Keep it plain, short and friendly; keep product names such as Construction-OS, C-OS, PDF, IFC, DXF unchanged; keep emojis. Return {"scenes":[{"h":"","b":[""],"say":""}]} with exactly '+src.length+' scenes in the same order.\n\n'+JSON.stringify(src));
+ const out=(j&&j.scenes||[]).map((s,k)=>Object.assign({},t.sc[k],{h:String(s.h||t.sc[k].h),b:Array.isArray(s.b)?s.b.map(String):t.sc[k].b,say:String(s.say||t.sc[k].say)}));if(out.length!==t.sc.length)throw new Error('The translation came back incomplete');LS.set(key,out);return out}
+async function play(id){const t=TUTS.find(x=>x.id===id);if(!t)return;const lc=TL||((I18N&&I18N.lang&&!I18N.lang.startsWith('x-'))?I18N.lang:'en');let sc=t.sc,lang='English';
+ if(lc!=='en'){toast('🌍 Preparing the '+langName(lc)+' version…');try{sc=await scenesFor(t,lc);lang=langName(lc)}catch(e){toast(e&&e.code?'Translation needs the AI switched on – playing in English':'Could not translate just now – playing in English')}}
+ const cid='tut_'+t.id;Store.courses[cid]={id:cid,title:t.ic+' '+t.t,desc:'',lessons:[],quiz:[],pass:80,video:{scenes:sc,lang},builtin:true};vdPlay(cid)}
+{const _s=vdStop;vdStop=function(remove){const id=VD&&VD.id;const r=_s.apply(this,arguments);try{if(remove&&id&&String(id).startsWith('tut_'))delete Store.courses[id]}catch(e){}return r}}
+function vTutorials(){const L=LANGOK();const cur=TL||((I18N&&I18N.lang&&!I18N.lang.startsWith('x-'))?I18N.lang:'en');
+ return `<h1>🎬 Tutorials</h1><div class="sub">Short narrated videos for every main part of Construction-OS, with real screens. Pick your language – the voice speaks it and the captions are translated. Download any video from the player (⬇ Video).</div>
+ <div class="row mt" style="gap:8px;flex-wrap:wrap;align-items:center"><label class="small">Language</label><select class="in" id="tut_l" style="width:auto">${L.map(x=>`<option value="${esc(x[0])}"${x[0]===cur?' selected':''}>${esc((x[3]||'')+' '+x[2]+(x[2]!==x[1]?' – '+x[1]:''))}</option>`).join('')}</select><span class="sub small">Other languages are translated by the AI the first time, then kept on this device.</span></div>
+ <div class="mt" style="display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:12px">${TUTS.map(t=>`<button class="card" data-act="tutPlay" data-id="${t.id}" style="text-align:left;padding:0;margin:0;overflow:hidden;cursor:pointer"><div style="aspect-ratio:16/9;background:#0f172a url('${img(t.v)}') center/cover;position:relative"><span style="position:absolute;inset:auto 10px 10px auto;background:rgba(0,0,0,.65);color:#fff;border-radius:999px;padding:6px 12px;font-weight:700">▶ ${t.sc.length} steps</span></div><div style="padding:10px 12px"><b>${t.ic} ${esc(t.t)}</b></div></button>`).join('')}</div><div style="height:90px"></div>`}
+Object.assign(H,{tutPlay:t=>play(t.dataset.id),tutHere:()=>{const t=byView[S.view];if(t)play(t.id)}});
+document.addEventListener('change',e=>{if(e.target&&e.target.id==='tut_l'){TL=e.target.value;LS.set('tutLang',TL);toast('🌍 '+langName(TL))}});
+{const _h=vHome;vHome=function(){if(S.view==='tutorials')return vTutorials();return _h.apply(this,arguments)}}
+SEC_ADD.push(['tutorials','🎬','Tutorials – narrated videos for every feature, any language']);Object.assign(SEC_V,{tutorials:'System Settings'});Object.assign(VIEW_MOD,{tutorials:'more'});Object.assign(PARENT,{tutorials:'home'});Object.assign(APPS,{tutorials:['🎬','Tutorials']});
+/* 🎬 How to – on every screen that has a tutorial */
+{const _r=render;render=function(){const x=_r.apply(this,arguments);try{const t=byView[S.view];const h=document.querySelector('#main h1')||document.querySelector('#main h2');if(t&&h&&!h.querySelector('.tut-how')){h.insertAdjacentHTML('beforeend',` <button class="btn sm tut-how" data-act="tutHere" title="Watch a short video about this screen" style="vertical-align:middle;font-size:13px">🎬 How to</button>`)}}catch(e){}return x}}
+{const _t=dvTop;dvTop=function(){const r=_t.apply(this,arguments);try{const bar=document.querySelector('.dv-top');if(bar&&!bar.querySelector('.tut-how')){bar.querySelector('[data-act=dvBack]').insertAdjacentHTML('afterend','<button class="btn sm tut-how" data-act="tutPlay" data-id="drawings" title="How to mark up, measure and take off">🎬</button>')}}catch(e){}return r}}
+window.TUTX={TUTS,play,scenesFor};
+}catch(e){console.warn('tutorials',e)}})();
 </script>
 
 </body>

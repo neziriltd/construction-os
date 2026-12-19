@@ -36,7 +36,7 @@ jobs:
       - name: Duplicate audit (files, views, menus, registers)
         run: node tests/dupes.js > /dev/null
       - name: Run the regression checks
-        run: ./tests/run.sh web_all acc_api core_test web_roles doclib_test nav_test sheq_test rams2_test render_test menu_test dc_test hseq_test dvdel_test dr_test up_test cad2_test cad3_test b3_test ho_test ocr_test pt_test vc_test cf_test lk_test tp_test bill_test dupes_ui
+        run: ./tests/run.sh web_all acc_api core_test web_roles doclib_test nav_test sheq_test rams2_test render_test menu_test dc_test hseq_test dvdel_test dr_test up_test cad2_test cad3_test b3_test ho_test ocr_test pt_test vc_test cf_test lk_test tp_test bill_test dupes_ui mk_test
       - name: Keep screenshots if a check failed
         if: failure()
         uses: actions/upload-artifact@v4
