@@ -38,7 +38,7 @@ jobs:
       - name: Engineering register document matches the app
         run: node tools/eng_register.js && git diff --exit-code docs/ENGINEERING.md
       - name: Run the regression checks
-        run: ./tests/run.sh web_all acc_api core_test web_roles doclib_test nav_test sheq_test rams2_test render_test menu_test dc_test hseq_test dvdel_test dr_test up_test cad2_test cad3_test b3_test ho_test ocr_test pt_test vc_test cf_test lk_test tp_test bill_test dupes_ui mk_test gl_test cad4_test g7_test g8_test cad5_test eng_test cad6_test os_test str_test civ_test
+        run: ./tests/run.sh web_all acc_api core_test web_roles doclib_test nav_test sheq_test rams2_test render_test menu_test dc_test hseq_test dvdel_test dr_test up_test cad2_test cad3_test b3_test ho_test ocr_test pt_test vc_test cf_test lk_test tp_test bill_test dupes_ui mk_test gl_test cad4_test g7_test g8_test cad5_test eng_test cad6_test os_test str_test civ_test mep_test
       - name: Keep screenshots if a check failed
         if: failure()
         uses: actions/upload-artifact@v4
