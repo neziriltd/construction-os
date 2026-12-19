@@ -1,0 +1,121 @@
+// Billing & subscriptions: provider + customer servers, a stand-in for Stripe, signed webhooks.
+// Covers checkout, return-page safety, renewal, failure and retry, 3-D Secure, Direct Debit clearing,
+// upgrade/downgrade with proration, cancel/resume, refunds (owner only), chargebacks, fraud warnings,
+// duplicate events, duplicate charges, forged and stale signatures, VAT setting, currency, revenue report.
+const {execSync,spawn}=require('child_process');const crypto=require('crypto');const path=require('path');
+const D=__dirname,P='http://localhost:8796',C='http://localhost:8797',M='http://localhost:9911',WH='whsec_testsecret123';const R={};const errs=[];
+const ck=(name,cond,info)=>{R[name]=cond?'ok':'FAIL '+(info===undefined?'':JSON.stringify(info).slice(0,160))};
+const jar={};async function api(base,who,p,o){o=o||{};const h={'content-type':'application/json'};if(jar[who])h.cookie=jar[who];const r=await fetch(base+p,{method:o.method||'GET',headers:h,body:o.body?JSON.stringify(o.body):undefined});
+ const sc=r.headers.get('set-cookie');if(sc)jar[who]=sc.split(';')[0];let j={};try{j=await r.json()}catch(e){}return {s:r.status,j}}
+async function login(base,who,l){await api(base,who,'/api/login',{method:'POST',body:{login:l,password:'Secret123'}})}
+const sign=(raw,t)=>{t=t||Math.floor(Date.now()/1000);return 't='+t+',v1='+crypto.createHmac('sha256',WH).update(t+'.'+raw).digest('hex')};
+async function hook(ev,sig){const raw=JSON.stringify(ev);const r=await fetch(P+'/api/stripe/webhook',{method:'POST',headers:{'content-type':'application/json','stripe-signature':sig||sign(raw)},body:raw});let j={};try{j=await r.json()}catch(e){}return {s:r.status,j}}
+const cview=async()=>{await api(C,'c','/api/billing/refresh',{method:'POST',body:{}});return (await api(C,'c','/api/billing')).j};
+const stripeLog=async()=>(await fetch(M+'/log')).json();
+const lic=async id=>((await api(P,'p','/api/licenses')).j.licenses||[]).find(l=>l.id===id);
+(async()=>{let ms;try{
+ try{execSync('pkill -f mock_stripe.js; pkill -f harness.mjs',{stdio:'ignore'})}catch(e){}
+ ms=spawn('node',[path.join(D,'mock_stripe.js')],{stdio:'ignore'});await new Promise(r=>setTimeout(r,800));
+ execSync('bash '+path.join(D,'fresh.sh'),{env:Object.assign({},process.env,{EXTRA:`STRIPE_SECRET_KEY=sk_test_abcdefghijkl STRIPE_WEBHOOK_SECRET=${WH} STRIPE_API_BASE=${M}`}),stdio:'ignore'});
+ await login(P,'p','s@n.co.uk');
+ const cat=(await api(P,'p','/api/catalog')).j.catalog;cat.billing={promoCodes:true,autoTax:true};ck('owner sets VAT and promo codes',(await api(P,'p','/api/catalog',{method:'PUT',body:{catalog:cat}})).j.catalog.billing.autoTax===true);
+ const mk=(await api(P,'p','/api/licenses',{method:'POST',body:{company:'Customer Co Ltd',plan:'small',currency:'EUR',contact:'buyer@example.com'}})).j;const LID=mk.license.id;
+ execSync('bash '+path.join(D,'fresh2.sh'),{env:Object.assign({},process.env,{EXTRA2:`COS_PROVIDER_URL=${P} COS_LICENSE_KEY=${mk.key}`}),stdio:'ignore'});
+ await login(C,'c','a@c.co.uk');
+ ck('customer sees card payments',(await api(C,'c','/api/billing')).j.on===true);
+ // 1. successful card payment (checkout through Stripe, multi-currency, VAT)
+ const co=await api(C,'c','/api/billing/checkout',{method:'POST',body:{plan:'medium',period:'month',returnUrl:'https://customer.example.com/'}});
+ let L=await stripeLog();const cs=L.filter(x=>x.path==='/v1/checkout/sessions').pop()||{body:{}};
+ ck('checkout opens Stripe page',co.s===200&&/^http:\/\/localhost:9911\/pay\//.test(co.j.url||''),co.j);
+ ck('charged in customer currency (EUR)',cs.body['line_items[0][price_data][currency]']==='eur'&&co.j.quote.cur==='EUR',cs.body);
+ ck('VAT worked out by Stripe Tax',cs.body['automatic_tax[enabled]']==='true',cs.body);
+ ck('promotion codes allowed when owner turns them on',cs.body.allow_promotion_codes==='true');
+ ck('no card data touches our servers (hosted page, no payment_method_types forced)',!Object.keys(cs.body).some(k=>/card\[|number|cvc|payment_method_types/.test(k)));
+ ck('checkout sent with idempotency key',/^co-/.test(cs.idem||''),cs.idem);
+ const co2=await api(C,'c','/api/billing/checkout',{method:'POST',body:{plan:'medium',period:'month',returnUrl:'https://customer.example.com/'}});
+ ck('double click gives the same Stripe page (no second session)',co2.j.url===co.j.url,[co.j.url,co2.j.url]);
+ ck('bad return address refused',(await api(C,'c','/api/billing/checkout',{method:'POST',body:{plan:'medium',returnUrl:'javascript:alert(1)'}})).s===400);
+ // never activate from the return page alone
+ const rf=(await api(C,'c','/api/billing/refresh',{method:'POST',body:{}})).j.plan||{};
+ ck('coming back from checkout does NOT activate anything',rf.key==='small'&&!(await lic(LID)).stripeSub,rf.key);
+ // forged / stale signatures
+ const ev1={id:'evt_1',type:'checkout.session.completed',data:{object:{client_reference_id:LID,customer:'cus_1',subscription:'sub_1',payment_status:'paid',metadata:{lid:LID,plan:'medium',period:'month'}}}};
+ ck('forged webhook refused',(await hook(ev1,'t=1,v1=abc')).s===400);
+ ck('old (replayed) webhook refused',(await hook(ev1,sign(JSON.stringify(ev1),Math.floor(Date.now()/1000)-900))).s===400);
+ ck('plan unchanged after forged events',(await lic(LID)).plan==='small');
+ ck('paid webhook accepted',(await hook(ev1)).j.ok===true);
+ let l=await lic(LID);ck('plan active after Stripe confirms',l.plan==='medium'&&l.subStatus==='active'&&l.stripeSub==='sub_1',l);
+ // 13. duplicate delivery
+ const dup=await hook(Object.assign({},ev1,{data:{object:{client_reference_id:LID,metadata:{plan:'enterprise'}}}}));
+ ck('duplicate event ignored',dup.j.duplicate===true&&(await lic(LID)).plan==='medium',dup.j);
+ // 14. duplicate payment prevention
+ const co3=await api(C,'c','/api/billing/checkout',{method:'POST',body:{plan:'medium',period:'month',returnUrl:'https://customer.example.com/'}});
+ ck('second subscription blocked (no double charge)',co3.s===409&&co3.j.code==='already_subscribed',co3);
+ // 6. renewal
+ const end=Math.floor(Date.now()/1000)+40*86400;
+ await hook({id:'evt_2',type:'invoice.paid',data:{object:{id:'in_1',number:'COS-0001',subscription:'sub_1',amount_paid:29990,amount_due:29990,tax:4998,currency:'eur',charge:'ch_1',payment_intent:'pi_1',hosted_invoice_url:'https://invoice.stripe.com/i/1',invoice_pdf:'https://pay.stripe.com/invoice/1/pdf',created:Math.floor(Date.now()/1000),lines:{data:[{period:{end}}]}}}});
+ l=await lic(LID);ck('renewal extends paid-until',Math.abs(l.paidUntil-end*1000)<2000&&l.invoices[0].tax===4998,l.paidUntil);
+ const inv=(await api(C,'c','/api/billing/invoices')).j;ck('company admin sees invoices with VAT and PDF',inv.invoices&&inv.invoices[0].no==='COS-0001'&&/stripe\.com/.test(inv.invoices[0].pdf),inv);
+ // 7–8. failure then retry
+ await hook({id:'evt_3',type:'invoice.payment_failed',data:{object:{id:'in_2',subscription:'sub_1',amount_due:29990,currency:'eur',next_payment_attempt:Math.floor(Date.now()/1000)+3*86400}}});
+ l=await lic(LID);ck('failed payment marks past due',l.subStatus==='past_due'&&l.invoices[0].status==='failed');
+ ck('customer told about failure',(await cview()).status==='past_due');
+ await hook({id:'evt_4',type:'invoice.paid',data:{object:{id:'in_2',subscription:'sub_1',amount_paid:29990,currency:'eur',charge:'ch_2',lines:{data:[{period:{end:end+30*86400}}]}}}});
+ l=await lic(LID);ck('retry succeeds and clears the failure',l.subStatus==='active'&&l.failCount===0&&l.invoices.find(x=>x.id==='in_2').status==='paid');
+ // 16. secure authentication (3-D Secure)
+ await hook({id:'evt_5',type:'invoice.payment_action_required',data:{object:{id:'in_3',subscription:'sub_1',amount_due:29990,currency:'eur',hosted_invoice_url:'https://invoice.stripe.com/i/3'}}});
+ ck('3-D Secure request shown to customer',(await cview()).action==='https://invoice.stripe.com/i/3');
+ // 10. upgrade, 11. downgrade
+ await fetch(M+'/reset');
+ const up=await api(C,'c','/api/billing/change',{method:'POST',body:{plan:'large',period:'month'}});L=await stripeLog();const u=L.find(x=>x.path==='/v1/subscriptions/sub_1'&&x.method==='POST')||{body:{}};
+ ck('upgrade charges the difference now',up.j.upgrade===true&&u.body.proration_behavior==='always_invoice'&&u.body['items[0][id]']==='si_1',[up.j,u.body]);
+ ck('plan waits for Stripe to confirm the upgrade',(await lic(LID)).plan==='medium');
+ await hook({id:'evt_6',type:'customer.subscription.updated',data:{object:{id:'sub_1',status:'active',cancel_at_period_end:false,metadata:{lid:LID,plan:'large',period:'month'}}}});
+ ck('upgrade confirmed by Stripe event',(await lic(LID)).plan==='large');
+ await fetch(M+'/reset');const dn=await api(C,'c','/api/billing/change',{method:'POST',body:{plan:'sole',period:'month'}});L=await stripeLog();const d2=L.find(x=>x.path==='/v1/subscriptions/sub_1'&&x.method==='POST')||{body:{}};
+ ck('downgrade credits the unused part',dn.j.upgrade===false&&d2.body.proration_behavior==='create_prorations',[dn.j,d2.body]);
+ // 9. cancel and reactivate (owner only)
+ await fetch(M+'/reset');ck('owner can cancel at period end',(await api(C,'c','/api/billing/cancel',{method:'POST',body:{}})).j.pending===true&&(await stripeLog()).some(x=>x.body.cancel_at_period_end==='true'));
+ await hook({id:'evt_7',type:'customer.subscription.updated',data:{object:{id:'sub_1',status:'active',cancel_at_period_end:true,metadata:{}}}});
+ ck('cancellation recorded',(await lic(LID)).cancelAtEnd===true&&(await cview()).cancelAtEnd===true);
+ await api(C,'c','/api/billing/resume',{method:'POST',body:{}});await hook({id:'evt_8',type:'customer.subscription.updated',data:{object:{id:'sub_1',status:'active',cancel_at_period_end:false,metadata:{}}}});
+ ck('reactivation recorded',(await lic(LID)).cancelAtEnd===false);
+ // 12. refunds – owner only, idempotent, capped
+ await fetch(M+'/reset');
+ const r1=await api(P,'p','/api/licenses/'+LID+'/refund',{method:'POST',body:{invoice:'in_1',amount:5000,reason:'requested_by_customer'}});L=await stripeLog();const rr=L.find(x=>x.path==='/v1/refunds')||{body:{}};
+ ck('owner refund goes to Stripe with idempotency key',r1.j.ok===true&&rr.body.payment_intent==='pi_1'&&rr.body.amount==='5000'&&/^rf-in_1-5000-0$/.test(rr.idem),[r1.j,rr]);
+ ck('refund over the invoice amount refused',(await api(P,'p','/api/licenses/'+LID+'/refund',{method:'POST',body:{invoice:'in_1',amount:9999999}})).s===400);
+ await hook({id:'evt_9',type:'charge.refunded',data:{object:{id:'ch_1',payment_intent:'pi_1',customer:'cus_1',amount_refunded:5000,currency:'eur'}}});
+ l=await lic(LID);ck('refund recorded on the invoice',l.invoices.find(x=>x.id==='in_1').status==='part_refunded'&&l.invoices.find(x=>x.id==='in_1').refunded===5000);
+ // admin (not owner) cannot refund
+ const np=(await api(P,'p','/api/people',{method:'POST',body:{login:'adm@n.co.uk',name:'Ada',level:'admin'}})).j;
+ await api(P,'a','/api/login',{method:'POST',body:{login:'adm@n.co.uk',password:np.password}});await api(P,'a','/api/password',{method:'POST',body:{password:'Secret123'}});await login(P,'a','adm@n.co.uk');
+ ck('administrator signed in',(await api(P,'a','/api/me')).j.me&&(await api(P,'a','/api/me')).j.me.level==='admin');const ar=await api(P,'a','/api/licenses/'+LID+'/refund',{method:'POST',body:{invoice:'in_1',amount:100}});
+ ck('administrator cannot refund (owner only)',ar.s===403||ar.s===401,ar.s);
+ // chargeback and fraud warning
+ await hook({id:'evt_10',type:'charge.dispute.created',data:{object:{id:'dp_1',charge:'ch_2',amount:29990,currency:'eur',reason:'fraudulent',status:'needs_response',evidence_details:{due_by:Math.floor(Date.now()/1000)+7*86400}}}});
+ await hook({id:'evt_11',type:'radar.early_fraud_warning.created',data:{object:{charge:'ch_2',fraud_type:'unauthorized_use_of_card'}}});
+ // Direct Debit clearing later
+ await hook({id:'evt_12',type:'checkout.session.async_payment_succeeded',data:{object:{client_reference_id:LID,metadata:{lid:LID}}}});
+ l=await lic(LID);ck('chargeback recorded',l.dispute&&l.dispute.status==='needs_response');ck('fraud warning recorded',!!l.fraudWarn);ck('Direct Debit clearing recorded',l.billLog.some(x=>/Bank payment cleared/.test(x.what)));
+ // owner money view
+ const rev=(await api(P,'p','/api/licenses/revenue')).j;const eur=(rev.currencies||[]).find(x=>x.cur==='EUR')||{};
+ ck('revenue report per currency',eur.paid30===59980&&eur.refunded===5000,eur);ck('open chargebacks listed',(rev.disputes||[]).length===1);ck('fraud warnings listed',(rev.fraud||[]).length===1);
+ ck('revenue is owner/admin only',(await api(C,'c','/api/licenses/revenue')).s>=400);
+ // events seen once, stored in the database
+ ck('unknown event types accepted without change',(await hook({id:'evt_13',type:'balance.available',data:{object:{}}})).j.ok===true);
+ ck('provider cannot pay itself',(await api(P,'p','/api/billing/checkout',{method:'POST',body:{}})).s===400);
+ // screens: customer billing card and owner's payments page
+ const {chromium}=require('playwright');const b=await chromium.launch();try{
+  const page=async(base,login,view)=>{const c=await b.newContext({viewport:{width:1280,height:900}});await c.request.post(base+'/api/login',{data:{login,password:'Secret123'}});const pg=await c.newPage();pg.on('pageerror',e=>errs.push(base.slice(-4)+': '+e.message.slice(0,160)));
+   await pg.addInitScript(()=>{try{sessionStorage.setItem('cosSplash','1');localStorage.setItem('cos_bkSnooze',String(Date.now()+864e5));localStorage.setItem('bkLast',String(Date.now()))}catch(e){}});await pg.goto(base+'/');await pg.waitForTimeout(6000);
+   await pg.evaluate(v=>{try{closeSheet()}catch(e){}go(v)},view);await pg.waitForTimeout(3500);return pg};
+  await cview();const cp=await page(C,'a@c.co.uk','plans');const ct=await cp.evaluate(()=>document.body.innerText);
+  ck('screen: customer sees Change plan',/Change plan/.test(ct));ck('screen: customer sees invoices with VAT',/COS-0001/.test(ct)&&/Invoices & statements/.test(ct));ck('screen: owner can cancel',/Cancel at the end of the paid period/.test(ct));
+  const pp=await page(P,'s@n.co.uk','pvpay');await pp.evaluate(()=>{const x=document.querySelector('[data-act="pvInv"]');x&&x.click()});await pp.waitForTimeout(800);const pt=await pp.evaluate(()=>document.body.innerText);
+  ck('screen: owner sees money per currency',/Last 30 days/.test(pt)&&/EUR/.test(pt));ck('screen: owner sees chargebacks',/Chargebacks to answer/.test(pt));ck('screen: owner sees ways to pay',/Apple Pay and Google Pay/.test(pt));
+  ck('screen: owner can refund from the invoice list',await pp.evaluate(()=>!!document.querySelector('[data-act="pvRefund"]')));
+ }finally{await b.close()}
+ R.stripeCalls=(await stripeLog()).length;
+}catch(e){R.EXC=String(e&&e.stack||e).slice(0,400)}finally{try{ms&&ms.kill()}catch(e){}try{execSync("pkill -f 'harness.mjs .* 8797'",{stdio:'ignore'})}catch(e){}}
+R.errs=errs;console.log(JSON.stringify(R,null,1))})();

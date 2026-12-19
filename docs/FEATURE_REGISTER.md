@@ -138,7 +138,11 @@ Last updated: 19 December 2026. Security: `tests/secrets.sh` scans every commit 
 | Workforce (timesheets, leave, training, clock-in, lone worker) | ✅ |
 | Commercial, Planning, Procurement & Marketplace, Facilities & Assets, CRM | 🟡 – see README |
 | Sales, lettings, stage gates, funders | 🟡 – registers only |
-| Marketplace payments, shipping, multi-currency checkout | 🔜 – Task **K-01**; card payments for plans are live via Stripe (needs keys) |
+| C-OS Billing & Subscriptions (plans, checkout, renewals, upgrade/downgrade with proration, cancel/resume, invoices with VAT, CSV statements, failed-payment recovery, 3-D Secure, refunds, chargebacks, fraud warnings, revenue per currency) | ✅ – tested with 52 checks against a Stripe stand-in (`tests/bill_test.js`); goes live when the owner adds Stripe keys. See `docs/AUDIT.md` |
+| Apple Pay, Google Pay, Bacs/SEPA/ACH Direct Debit, PayPal, Klarna | 🟡 – offered by Stripe's hosted page once switched on in Stripe; not testable without the owner's Stripe account |
+| Duplicate audit (files, views, menus, registers, routes, tables, subscriptions, payment events) | ✅ – `tests/dupes.js` + `tests/dupes_ui.js` in CI; 0 duplicates found |
+| Marketplace payments, supplier commission, payouts, shipping | 🔜 – Task **K-01**; needs a Stripe Connect platform account |
+| GoCardless, Clearpay, Open Banking, per-seat / usage billing, credit notes | 🔜 – Task **K-03** |
 
 ---
 
