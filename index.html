@@ -23415,5 +23415,108 @@ window.GLX={CTRY,STD,U,convert,toUTM,fromUTM,CMDREG,FMT,suggestions,locOf};
 }catch(e){console.warn('global',e)}})();
 </script>
 
+<script>
+/* ===================== 🗂 G-7 MARKUP REVIEW – status, comments, groups, filters, summary to Excel/CSV, my tools (19 Dec 2026)
+   Bluebeam-style review workflow, written fresh for C-OS: every markup can carry a status (Open, Accepted, Rejected, Completed,
+   Cancelled), a comment and a group; the markup list filters by page, type, colour, author and status; the summary exports
+   every markup with its measured value and unit; favourite markups are saved as "my tools" and placed with one tap. ===================== */
+(function(){try{
+if(!window.MKX)return;
+const ST=['Open','Accepted','Rejected','Completed','Cancelled'];const STI={Open:'⚪',Accepted:'🟢',Rejected:'🔴',Completed:'✅',Cancelled:'⚫'};
+const NM={hl:'Highlight',pen:'Pen',len:'Length',area:'Area',pin:'Task pin',text:'Text',sig:'Signature',arrow:'Arrow',rect:'Box',cloud:'Cloud',count:'Count',stamp:'Stamp',line:'Line',ellipse:'Ellipse',callout:'Callout',hlink:'Hyperlink',radius:'Radius',perim:'Perimeter',plen:'Polylength',angle:'Angle',vol:'Volume',poly:'Polyline',polygon:'Polygon',note:'Sticky note',attach:'File attachment'};
+const nm=i=>NM[i.t]||i.t;
+const meas=i=>{try{const sc=dvScale();const k=sc?sc.m:1;const u=sc?'':' (drawing units – scale not set)';if(['len','plen','perim'].includes(i.t))return {v:unitsLen(i.pts)*k,u:sc?'m':'units',txt:fmtM(unitsLen(i.pts))+u};if(['area','polygon'].includes(i.t))return {v:unitsArea(i.pts)*k*k,u:sc?'m²':'sq units',txt:fmtM2(unitsArea(i.pts))+u};if(i.t==='vol'&&i.depth!=null){const a=unitsArea(i.pts)*k*k;return {v:a*(i.depth||0),u:'m³',txt:(a*(i.depth||0)).toFixed(3)+' m³'}}if(i.t==='count')return {v:1,u:'each',txt:'1 each'}}catch(e){}return null};
+let F={st:'',t:'',c:'',by:'',g:''};
+const all=()=>Object.values(DV.items||{});
+function filtered(){return all().filter(i=>(DV.mkAll||i.page===DV.page)&&(!F.st||(i.status||'Open')===F.st)&&(!F.t||i.t===F.t)&&(!F.c||i.c===F.c)&&(!F.by||(i.by||'')===F.by)&&(!F.g||(i.grp||'')===F.g)).sort((a,b)=>(a.page-b.page)||(a.at||0)-(b.at||0))}
+const opt=(v,L,lbl)=>`<option value="">${lbl}</option>`+L.map(x=>`<option value="${esc(x[0])}"${x[0]===v?' selected':''}>${esc(x[1])}</option>`).join('');
+function list(){const A=all();const L=filtered();const hid=Object.keys(DV.hide||{}).length;
+ const types=[...new Set(A.map(i=>i.t))].map(t=>[t,NM[t]||t]),cols=[...new Set(A.map(i=>i.c).filter(Boolean))].map(c=>[c,c]),bys=[...new Set(A.map(i=>i.by||''))].filter(Boolean).map(b=>[b,b]),grps=[...new Set(A.map(i=>i.grp).filter(Boolean))].map(g=>[g,g]);
+ const tot={};L.forEach(i=>{const m=meas(i);if(m){const k=nm(i)+'|'+m.u;tot[k]=(tot[k]||0)+m.v}});
+ sheet(`<h3>🗂 Markups</h3><div class="seg mt"><button type="button" class="${DV.mkAll?'':'on v-na'}" data-act="mkScope" data-v="page">This page</button><button type="button" class="${DV.mkAll?'on v-na':''}" data-act="mkScope" data-v="all">Every page</button></div>
+ <div class="row mt" style="gap:6px;flex-wrap:wrap"><select class="in" data-mkf="st" style="width:auto">${opt(F.st,ST.map(s=>[s,STI[s]+' '+s]),'Any status')}</select><select class="in" data-mkf="t" style="width:auto">${opt(F.t,types,'Any type')}</select><select class="in" data-mkf="c" style="width:auto">${opt(F.c,cols,'Any colour')}</select><select class="in" data-mkf="by" style="width:auto">${opt(F.by,bys,'Anyone')}</select>${grps.length?`<select class="in" data-mkf="g" style="width:auto">${opt(F.g,grps,'Any group')}</select>`:''}</div>
+ ${L.length?`<label class="row small mt" style="gap:6px"><input type="checkbox" data-act="mkAll"> Select all (${L.length}${L.length!==A.length?' of '+A.length:''})</label><div class="list" id="mk_l" style="max-height:40vh;overflow:auto">${L.map(i=>{const m=meas(i);return `<div class="item"><input type="checkbox" value="${esc(i.id)}"><div class="cdot" style="background:${esc(i.c||'#64748b')};border-color:#e2e8f0;flex:0 0 auto"></div><div class="grow small" data-act="mkRowSel" data-id="${esc(i.id)}" style="cursor:pointer"><b>${STI[i.status||'Open']} ${esc(nm(i))}</b>${m?' · '+esc(m.txt):''}${i.grp?' · 🔗 '+esc(i.grp):''}${i.cm?`<div>💬 ${esc(i.cm)}</div>`:''}<div class="sub">${DV.mkAll?'p'+i.page+' · ':''}${esc(i.by||'')}${i.at?' · '+fmtD(i.at):''}</div></div><button class="btn sm" data-act="mkRowHide" data-id="${esc(i.id)}" title="Show or hide">${(DV.hide||{})[i.id]?'🙈':'👁'}</button><button class="btn sm" data-act="mkRowDel" data-id="${esc(i.id)}" title="Delete">🗑</button></div>`}).join('')}</div>
+ ${Object.keys(tot).length?`<div class="small mt"><b>Totals shown:</b> ${Object.entries(tot).map(([k,v])=>{const [n,u]=k.split('|');return esc(n)+' '+(Math.round(v*1000)/1000)+' '+esc(u)}).join(' · ')}</div>`:''}
+ <div class="row mt" style="gap:6px;flex-wrap:wrap"><select class="in" id="mk_bs" style="width:auto"><option value="">Set status of selected…</option>${ST.map(s=>`<option>${s}</option>`).join('')}</select><button class="btn" data-act="mkGrp">🔗 Group selected</button><button class="btn" data-act="mkUngrp">Ungroup</button><button class="btn" data-act="mkBulk" data-k="sel">🗑 Delete selected</button><button class="btn" data-act="mkBulk" data-k="mine">Delete all mine</button><button class="btn" style="color:#b91c1c" data-act="mkBulk" data-k="all">Delete all</button>${hid?`<button class="btn" data-act="mkShowAll">👁 Show ${hid} hidden</button>`:''}</div>`
+ :'<div class="empty mt">No markups match.</div>'}
+ <div class="row mt" style="gap:6px;flex-wrap:wrap"><button class="btn" data-act="mkSum" data-k="xlsx">⬇ Summary (Excel)</button><button class="btn" data-act="mkSum" data-k="csv">⬇ Summary (CSV)</button><button class="btn" data-act="mkTools">⭐ My tools</button></div>
+ <div class="sub small mt">Tip: 👆 Select on the toolbar → tap a markup to set its status, comment or group, move, recolour, copy, save it as one of your tools, or delete it.</div><div class="sbtns"><button class="btn" data-act="closeSheet">Close</button></div>`)}
+const ids=()=>$$('#mk_l input[type=checkbox]:checked').map(c=>c.value);
+const putMany=(L,f)=>{L.forEach(id=>{const it=DV.items[id];if(!it)return;const n=clone(it);f(n);MKX.dvPut(n)})};
+function summary(kind){const L=filtered();const d=DV.doc||{};const sc=dvScale();const rows=[['Drawing','Revision','Page','Type','Status','Comment','Group','Colour','Author','Date','Quantity','Unit','Text']].concat(L.map(i=>{const m=meas(i);return [d.name||'',d.rev||'',i.page,nm(i),i.status||'Open',i.cm||'',i.grp||'',i.c||'',i.by||'',i.at?new Date(i.at).toISOString().slice(0,16).replace('T',' '):'',m?Math.round(m.v*1000)/1000:'',m?m.u:'',i.txt||'']}));
+ const base=(String(d.name||'Drawing').replace(/\.[^.]+$/,'')+' – markup summary').replace(/[\\/:*?"<>|]/g,'');
+ if(kind==='csv'){const q=x=>'"'+String(x==null?'':x).replace(/"/g,'""')+'"';download(base+'.csv',new Blob([rows.map(r=>r.map(q).join(',')).join('\r\n')],{type:'text/csv'}),'text/csv');return rows.length-1}
+ return getXLSX().then(X=>{const ws=X.utils.aoa_to_sheet(rows);ws['!cols']=rows[0].map((h,k)=>({wch:[24,8,6,14,11,30,12,9,16,16,10,9,30][k]||12}));const wb=X.utils.book_new();X.utils.book_append_sheet(wb,ws,'Markups');
+  const tot={};L.forEach(i=>{const m=meas(i);if(m){const k=nm(i)+'|'+m.u+'|'+(i.c||'');tot[k]=(tot[k]||0)+m.v}});const t2=[['Type','Colour','Total','Unit']].concat(Object.entries(tot).map(([k,v])=>{const [n,u,c]=k.split('|');return [n,c,Math.round(v*1000)/1000,u]}));X.utils.book_append_sheet(wb,X.utils.aoa_to_sheet(t2),'Totals');
+  if(!sc)X.utils.book_append_sheet(wb,X.utils.aoa_to_sheet([['The scale was not set on this drawing – quantities are in drawing units, not metres.']]),'Note');
+  const b=X.write(wb,{bookType:'xlsx',type:'array'});download(base+'.xlsx',new Blob([b],{type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'}));return rows.length-1})}
+/* my tools: saved markup styles, placed with one tap */
+const tools=()=>LS.get('mkTools',[]);
+function placeTool(k,x,y){const t=tools()[k];if(!t)return;const n=clone(t.it);const dx=x-n.pts[0],dy=y-n.pts[1];if(n.t==='sig'){n.pts[0]=r1(n.pts[0]+dx);n.pts[1]=r1(n.pts[1]+dy)}else n.pts=n.pts.map((v,j)=>r1(v+(j%2?dy:dx)));delete n.id;delete n.status;delete n.cm;delete n.grp;dvAdd(n);toast('⭐ '+t.n+' placed')}
+Object.assign(H,{
+ dvMk:()=>list(),mkScope:t=>{DV.mkAll=t.dataset.v==='all';list()},
+ mkRowDel:t=>{const old=dvRemove(t.dataset.id);if(old)toast('🗑 Deleted','Undo',()=>MKX.dvPut(old));list()},
+ mkRowHide:t=>{const id=t.dataset.id;DV.hide=DV.hide||{};if(DV.hide[id])delete DV.hide[id];else DV.hide[id]=1;dvDraw();list()},
+ mkGrp:()=>{const L=ids();if(L.length<2)return toast('Tick two or more markups');const g=prompt('Group name','Group '+(new Set(all().map(i=>i.grp).filter(Boolean)).size+1));if(!g)return;putMany(L,n=>n.grp=g.trim().slice(0,40));list();toast('🔗 '+L.length+' grouped as “'+g+'”')},
+ mkUngrp:()=>{const L=ids();if(!L.length)return toast('Tick the markups to ungroup');putMany(L,n=>delete n.grp);list()},
+ mkSum:async t=>{try{const n=await summary(t.dataset.k);toast('⬇ Summary of '+n+' markup(s)')}catch(e){toast(e.message||'Could not make the summary')}},
+ mkTools:()=>{const T=tools();sheet(`<h3>⭐ My tools</h3><div class="sub">Markups you saved with their colour and text. Choose one, then tap the drawing to place it.</div>${T.length?`<div class="list mt">${T.map((t,k)=>`<div class="item"><div class="cdot" style="background:${esc(t.it.c||'#64748b')};flex:0 0 auto"></div><b class="grow" data-act="mkToolUse" data-k="${k}" style="cursor:pointer">${esc(t.n)}</b><button class="btn sm" data-act="mkToolDel" data-k="${k}">🗑</button></div>`).join('')}</div>`:'<div class="empty mt">None yet – select a markup and tap ⭐ Save as my tool.</div>'}<div class="sbtns"><button class="btn" data-act="closeSheet">Close</button></div>`)},
+ mkToolUse:t=>{DV.place=+t.dataset.k;closeSheet();H.dvTool({dataset:{t:'sel'}});toast('Tap the drawing to place “'+tools()[DV.place].n+'”')},
+ mkToolDel:t=>{const T=tools();T.splice(+t.dataset.k,1);LS.set('mkTools',T);H.mkTools()},
+ mkSaveTool:()=>{const it=DV.items[DV.sel];if(!it)return;const n=prompt('Name for this tool',(nm(it)+(it.txt?' – '+String(it.txt).slice(0,20):'')));if(!n)return;const T=tools();const c=clone(it);delete c.id;delete c.at;delete c.by;delete c.page;T.unshift({n:n.trim().slice(0,40),it:c});LS.set('mkTools',T.slice(0,60));toast('⭐ Saved to my tools')},
+ mkStatus:t=>{const it=DV.items[DV.sel];if(!it)return;const n=clone(it);n.status=t.value;n.stAt=Date.now();n.stBy=me();MKX.dvPut(n);toast(STI[n.status]+' '+n.status)},
+ mkComment:()=>{const it=DV.items[DV.sel];if(!it)return;const v=($('#mk_cm')||{}).value||'';const n=clone(it);n.cm=v.trim().slice(0,500);MKX.dvPut(n);toast('💬 Comment saved')}});
+document.addEventListener('change',e=>{const k=e.target&&e.target.dataset&&e.target.dataset.mkf;if(k){F[k]=e.target.value;list();return}
+ if(e.target&&e.target.id==='mk_bs'&&e.target.value){const L=ids();if(!L.length){toast('Tick the markups first');e.target.value='';return}const s=e.target.value;putMany(L,n=>{n.status=s;n.stAt=Date.now();n.stBy=me()});list();toast(STI[s]+' '+L.length+' set to '+s)}
+ if(e.target&&e.target.id==='mk_st')H.mkStatus(e.target)});
+/* extra fields on the selected markup, and placing my tools */
+{const _s=DV_TAPX.sel;DV_TAPX.sel=function(x,y){if(DV.place!=null&&!DV.moving){const k=DV.place;DV.place=null;return placeTool(k,x,y)}const r=_s.apply(this,arguments);try{const it=DV.items[DV.sel];const h=document.querySelector('#sheet h3');const b=document.querySelector('#sheet .sbtns');if(it&&h&&/^👆/.test(h.textContent)&&b&&!document.getElementById('mk_st')){
+  b.insertAdjacentHTML('beforebegin',`<div class="row mt" style="gap:8px;align-items:flex-end;flex-wrap:wrap"><div><label class="lb">Status</label><select class="in" id="mk_st" style="width:auto">${ST.map(s=>`<option${(it.status||'Open')===s?' selected':''}>${s}</option>`).join('')}</select></div>${it.grp?`<div class="small">🔗 ${esc(it.grp)}</div>`:''}</div><label class="lb">Comment</label><textarea class="in" id="mk_cm" rows="2" placeholder="e.g. Fall to be checked by the engineer">${esc(it.cm||'')}</textarea><div class="row mt" style="gap:8px"><button class="btn sm" data-act="mkComment">💬 Save comment</button><button class="btn sm" data-act="mkSaveTool">⭐ Save as my tool</button></div>`)}}catch(e){}return r}}
+{const _b=H.mkBulk;H.mkBulk=function(){const r=_b.apply(this,arguments);if(document.querySelector('#sheet #mk_l')||document.querySelector('#sheet h3'))list();return r}}
+{const _a=H.mkShowAll;H.mkShowAll=function(){const r=_a.apply(this,arguments);list();return r}}
+window.MKR={filtered,summary,meas,tools,placeTool,F};
+}catch(e){console.warn('markup review',e)}})();
+</script>
+
+<script>
+/* ===================== 🧮 G-8 MATERIAL QUANTITIES FROM MEASUREMENTS (19 Dec 2026)
+   From any measured area or length on a scaled drawing: concrete, reinforcement, formwork edges, excavation (solid and
+   bulked), sub-base/screed (volume and tonnes), pipe, cable and kerb runs. Every factor is typed by the user (their rate,
+   their density, their allowance) – nothing is assumed – and the formula is shown with units. ===================== */
+(function(){try{
+if(!window.MKX)return;
+const AREA=['area','polygon','vol'],LEN=['len','plen','perim','poly','line'];
+const CALC={
+ concrete:{n:'Concrete slab / base',need:'area',f:[['th','Thickness','mm',''],['waste','Waste allowance','%','']],run:(A,o)=>{const v=A*o.th/1000;const w=v*(1+o.waste/100);return [['Volume',v,'m³',`${r3(A)} m² × ${o.th} mm ÷ 1000`],['Order (with '+o.waste+' % waste)',w,'m³',`${r3(v)} m³ × ${1+o.waste/100}`]]}},
+ rebar:{n:'Reinforcement (by rate)',need:'area',f:[['th','Thickness','mm',''],['rate','Your reinforcement rate','kg/m³','']],run:(A,o)=>{const v=A*o.th/1000;const kg=v*o.rate;return [['Concrete volume',v,'m³',`${r3(A)} m² × ${o.th} mm`],['Reinforcement',kg,'kg',`${r3(v)} m³ × ${o.rate} kg/m³`],['Reinforcement',kg/1000,'t','kg ÷ 1000']]}},
+ formwork:{n:'Edge formwork',need:'area',f:[['th','Depth of edge','mm','']],run:(A,o,P)=>[['Edge formwork',P*o.th/1000,'m²',`perimeter ${r3(P)} m × ${o.th} mm`]]},
+ excav:{n:'Excavation',need:'area',f:[['d','Depth','m',''],['bulk','Bulking factor','%','']],run:(A,o)=>{const v=A*o.d;return [['Solid volume',v,'m³',`${r3(A)} m² × ${o.d} m`],['Loose volume (to cart away)',v*(1+o.bulk/100),'m³',`${r3(v)} m³ × ${1+o.bulk/100}`]]}},
+ subbase:{n:'Sub-base / screed / fill',need:'area',f:[['th','Thickness','mm',''],['rho','Your compacted density','t/m³','']],run:(A,o)=>{const v=A*o.th/1000;return [['Volume',v,'m³',`${r3(A)} m² × ${o.th} mm`],['Weight',v*o.rho,'t',`${r3(v)} m³ × ${o.rho} t/m³`]]}},
+ pipe:{n:'Pipe run',need:'len',f:[['allow','Fittings / laps allowance','%',''],['unit','Pipe length per piece','m','']],run:(L,o)=>{const t=L*(1+o.allow/100);return [['Measured',L,'m','from the drawing'],['With allowance',t,'m',`${r3(L)} m × ${1+o.allow/100}`],['Pieces',Math.ceil(t/o.unit),'no.',`${r3(t)} m ÷ ${o.unit} m, rounded up`]]}},
+ cable:{n:'Cable run',need:'len',f:[['allow','Route allowance (bends, drops)','%',''],['tails','Tails (both ends together)','m','']],run:(L,o)=>{const t=L*(1+o.allow/100)+o.tails;return [['Measured',L,'m','from the drawing'],['Cable to order',t,'m',`${r3(L)} m × ${1+o.allow/100} + ${o.tails} m`]]}},
+ kerb:{n:'Kerbs / edging',need:'len',f:[['unit','Length of one unit','m','']],run:(L,o)=>[['Run',L,'m','from the drawing'],['Units',Math.ceil(L/o.unit),'no.',`${r3(L)} m ÷ ${o.unit} m, rounded up`]]}};
+const r3=v=>Math.round(v*1000)/1000;
+let Q=null;
+function base(it){const sc=dvScale();if(!sc)return {err:'Set the scale first (📐) – without it the measurement is in drawing units, not metres.'};const k=sc.m;if(AREA.includes(it.t))return {kind:'area',A:unitsArea(it.pts)*k*k,P:unitsLen(it.pts.concat(it.pts.slice(0,2)))*k};if(LEN.includes(it.t))return {kind:'len',L:unitsLen(it.pts)*k};return {err:'Quantities work from a measured area or length.'}}
+function qSheet(){const it=DV.items[Q.id];if(!it)return;const b=base(it);if(b.err){sheet(`<h3>🧮 Quantities</h3><div class="note mt">${esc(b.err)}</div><div class="sbtns"><button class="btn" data-act="closeSheet">Close</button></div>`);return}
+ const L=Object.entries(CALC).filter(([,c])=>c.need===b.kind);if(!Q.k||!CALC[Q.k]||CALC[Q.k].need!==b.kind)Q.k=L[0][0];const c=CALC[Q.k];const saved=LS.get('qty:'+Q.k,{});
+ const vals={};let ok=true;c.f.forEach(([k])=>{const v=Q.v[k]!=null?Q.v[k]:saved[k];vals[k]=v;if(v===''||v==null||!isFinite(+v)||+v<0)ok=false});
+ const res=ok?c.run(b.kind==='area'?b.A:b.L,Object.fromEntries(Object.entries(vals).map(([k,v])=>[k,+v])),b.P):null;Q.res=res;
+ sheet(`<h3>🧮 Quantities</h3><div class="sub">${b.kind==='area'?'Area '+r3(b.A)+' m² · perimeter '+r3(b.P)+' m':'Length '+r3(b.L)+' m'} – from the scaled drawing.</div>
+ <label class="lb">Work out</label><select class="in" id="q_k">${L.map(([k,x])=>`<option value="${k}"${k===Q.k?' selected':''}>${esc(x.n)}</option>`).join('')}</select>
+ ${c.f.map(([k,n,u])=>`<label class="lb">${esc(n)} (${esc(u)})</label><input class="in" type="number" step="any" min="0" data-qf="${k}" value="${esc(vals[k]==null?'':vals[k])}" placeholder="your figure">`).join('')}
+ ${res?`<div class="card mt" style="background:var(--card2,#f8fafc)">${res.map(([n,v,u,f])=>`<div class="mrow"><div class="grow"><b>${esc(n)}</b><div class="sub small">${esc(f)}</div></div><b style="font-size:18px">${(u==='no.'?v:r3(v)).toLocaleString()} ${esc(u)}</b></div>`).join('')}</div><div class="sub small">Your figures are kept on this device for next time. Check rates, densities and allowances against your specification.</div>`:'<div class="note mt">Type every figure to see the quantities.</div>'}
+ <div class="sbtns">${res?'<button class="btn" data-act="qNote">💬 Add to the markup comment</button><button class="btn" data-act="qCopy">📋 Copy</button>':''}<button class="btn pri" data-act="closeSheet">Done</button></div>`)}
+const txt=()=>Q&&Q.res?CALC[Q.k].n+': '+Q.res.map(([n,v,u])=>n+' '+(u==='no.'?v:r3(v))+' '+u).join('; '):'';
+Object.assign(H,{qOpen:()=>{if(!DV.sel)return;Q={id:DV.sel,k:null,v:{}};qSheet()},
+ qNote:()=>{const it=DV.items[Q.id];if(!it)return;const n=clone(it);n.cm=((n.cm?n.cm+'\n':'')+txt()).slice(0,500);MKX.dvPut(n);toast('💬 Added to the comment')},
+ qCopy:()=>copyText(txt(),'📋 Copied')});
+document.addEventListener('change',e=>{if(!Q)return;if(e.target.id==='q_k'){Q.k=e.target.value;Q.v={};qSheet()}});
+document.addEventListener('input',e=>{const k=e.target&&e.target.dataset&&e.target.dataset.qf;if(!k||!Q)return;Q.v[k]=e.target.value;const s=LS.get('qty:'+Q.k,{});s[k]=e.target.value;LS.set('qty:'+Q.k,s);clearTimeout(Q.t);Q.t=setTimeout(()=>{const a=document.activeElement&&document.activeElement.dataset.qf;qSheet();if(a){const el=document.querySelector('[data-qf="'+a+'"]');if(el){el.focus();el.setSelectionRange&&el.type!=='number'&&el.setSelectionRange(99,99)}}},350)});
+{const _s=DV_TAPX.sel;DV_TAPX.sel=function(){const r=_s.apply(this,arguments);try{const it=DV.items[DV.sel];const b=document.querySelector('#sheet [data-act=mkSaveTool]');if(it&&b&&(AREA.includes(it.t)||LEN.includes(it.t))&&!document.querySelector('#sheet [data-act=qOpen]'))b.insertAdjacentHTML('afterend','<button class="btn sm" data-act="qOpen">🧮 Quantities</button>')}catch(e){}return r}}
+window.QTYX={CALC,base};
+}catch(e){console.warn('quantities',e)}})();
+</script>
+
 </body>
 </html>
