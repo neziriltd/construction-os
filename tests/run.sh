@@ -1,6 +1,6 @@
 #!/bin/bash
 # Runs each named test on a fresh server. Exit code 1 if any test fails.
-cd "$(dirname "$0")"; FAILED=0
+cd "$(dirname "$0")"; FAILED=0; ./fixtures.sh >/dev/null 2>&1
 [ $# -eq 0 ] && set -- web_all acc_api core_test web_roles doclib_test nav_test sheq_test rams2_test render_test menu_test dc_test hseq_test
 # runs each named test on a fresh server and prints a one-line verdict
 for t in "$@"; do

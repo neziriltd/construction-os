@@ -11,11 +11,11 @@ It follows the owner's Final Master Implementation Directive (December 2026) and
 - ⛔ **Blocked** – needs something only the owner can do (a key, an account, an approval).
 - A button on screen is not a feature. Nothing is marked ✅ until it is tested and deployed.
 
-**How releases go out** – every change runs the 12 regression checks locally (`tests/run.sh`), is pushed to
+**How releases go out** – every change runs a secret scan and 19 automated checks (12 regression + 7 feature tests) locally (`tests/run.sh`), is pushed to
 `staging`, GitHub Actions runs the same checks and only then publishes to `main`, which both
 Cloudflare Pages sites build from. Each site is checked separately after every release.
 
-Last updated: 18 December 2026 (commit after `f5d9918`).
+Last updated: 19 December 2026. Security: `tests/secrets.sh` scans every commit for keys and tokens (no findings); Semgrep and HawkScan need the owner to sign in / add a key (⛔).
 
 ---
 
@@ -123,8 +123,8 @@ Last updated: 18 December 2026 (commit after `f5d9918`).
 | Word, Excel, PDF exports | ✅ | |
 | Register with the 14-step status engine; "Approved" only by a manager | ✅ | |
 | Response letter approved by a manager before issue | ✅ | |
-| Required-documents register per work package and side-by-side comparison | 🔜 | Task **H-01** (next after CAD) |
-| Contractor upload link straight into a review | 🔜 | Task **H-02** (uses the existing outside-link portal) |
+| Required-documents register per work package and side-by-side comparison | ✅ | Handover AI: 10 ready lists or your own; Required / Received / Status / Missing / Action / Due / Reviewer; registers to Excel, Word, PDF; raise actions; `ho_test` |
+| Contractor upload link straight into a review | ✅ | Outside link on the review → status Resubmitted → new AI review checks each earlier observation; earlier review kept; `ho_test` |
 | Handover sheets for any job | ✅ | 17 sheets |
 
 ## 9. HSEQ, knowledge, marketplace and business modules
@@ -144,8 +144,6 @@ Last updated: 18 December 2026 (commit after `f5d9918`).
 
 | Task | What | Acceptance criteria |
 |---|---|---|
-| **H-01** | Required-documents register and side-by-side handover comparison | Define required list per package (sector packs + own); match received reviews; registers for accepted, rejected, missing, actions; Excel/Word/PDF; test with a seeded missing file |
-| **H-02** | Contractor submission link into Docs Review | Outside company uploads without login; files land on the review; resubmission compared to previous revision; test |
 | **B-01** | BIM view cube | Clicking a face / edge / corner sets the view; stays in sync while orbiting; test |
 | **O-02** | Conflict screen | Two offline edits of the same record keep both versions and let the user choose; nothing overwritten silently; test |
 | **D-01** | OCR for scanned PDFs / photos | Scanned page becomes searchable text; Docs Review reads it; test with a scanned page |

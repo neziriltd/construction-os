@@ -571,6 +571,7 @@ async function publicApi(req, env, ctx, url, parts, A) { const db = env.DB; cons
       if (P.kind === 'rfq' && rep.price) { doc.quotes = (doc.quotes || []).concat([{ supplier: rep.company || rep.name, price: +rep.price, days: +rep.days || 0, at: Date.now(), by: 'Outside link' }]); doc.status = 'Quotes received'; doc.v.best = String(Math.min(...doc.quotes.map(q => q.price))); }
       if ((P.kind === 'rfi' || P.kind === 'tq') && rep.text) { if (!doc.v.resp) doc.v.resp = rep.text + ' — ' + (rep.name || rep.company); if (doc.status === 'Open') doc.status = 'Responded'; }
       if (P.kind === 'warr' && rep.files.length && doc.status === 'Awaited') doc.status = 'Received';
+      if (P.kind === 'docrev' && rep.files.length) { doc.status = (!doc.status || doc.status === 'Not Submitted') ? 'Received' : 'Resubmitted'; doc.hist = (doc.hist || []).concat([{ at: Date.now(), by: 'Outside link – ' + (rep.company || rep.name), what: rep.files.length + ' file(s) submitted' }]); }
       await putDoc(db, P.path, doc); await fireHooks(env, ctx, A, P.path, prev, doc); return J(200, { ok: true }); }
     return J(404, { error: 'Not found' }); }
   return null; }

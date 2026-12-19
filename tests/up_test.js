@@ -18,4 +18,5 @@ try{
  R.zipTree=await p.evaluate(()=>Object.values(Store.folders).filter(f=>f.name==='pack').length+' pack folder; files in Sub A: '+Object.values(Store.files).filter(x=>x.name==='a.txt').length);
  // delete large file frees storage
  R.del=await p.evaluate(async()=>{const f=Object.values(Store.files).find(f=>f.name==='big.bin');const r=await fetch('/api/blob/'+f.versions[0].assetId,{method:'DELETE'});const u=(await (await fetch('/api/plan')).json()).usage;return r.status+' bytes now '+u.bytes});
+R.check=(R.btn&&/Sub A\[a.txt\]/.test(R.tree)&&R.big.size===125829120&&/^j/.test(R.big.id)&&R.unzipBtn&&/^1 pack/.test(R.zipTree)&&/^200 bytes now \d{1,5}$/.test(R.del))?'ok':'FAIL '+JSON.stringify(R).slice(0,200);
 }catch(e){R.EXC=e.message.slice(0,400)}R.errs=errs;console.log(JSON.stringify(R,null,1));await b.close()})();

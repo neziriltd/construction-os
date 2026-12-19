@@ -29,4 +29,5 @@ try{
  await p.reload();await p.waitForTimeout(7000);await p.evaluate(()=>{try{closeSheet()}catch(e){};go('docsreview')});await p.waitForTimeout(800);R.reload=await p.evaluate(()=>DRV.packs.map(p=>p.name+'/'+p.status).join(', ')+' | common '+DRV.common.length);
  R.search=await p.evaluate(()=>typeof SEC_ADD!=='undefined'&&SEC_ADD.some(s=>s[0]==='docsreview'));
  await p.screenshot({path:'/tmp/cos-shots/dr.png',fullPage:false});
+R.check=(R.packs.length===2&&/Duplicate file:Y/.test(R.ui)&&/Date passed:Y/.test(R.ui)&&/NCR suggested:Y/.test(R.ui)&&R.ai.common===1&&R.reg.length===2&&/Awaiting Human Review/.test(R.reg[0])&&R.respAp&&/BS02 Pack\/revise/.test(R.reload)&&!/NO|0$/.test(R.xlsx))?'ok':'FAIL '+JSON.stringify({ui:R.ui,reg:R.reg,reload:R.reload,ai:R.ai}).slice(0,300);
 }catch(e){R.EXC=e.message.slice(0,400)}R.errs=errs;console.log(JSON.stringify(R,null,1));await b.close()})();
