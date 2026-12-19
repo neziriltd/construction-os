@@ -91,6 +91,8 @@ Last updated: 19 December 2026. Security: `tests/secrets.sh` scans every commit 
 | Revision compare, mark-ups list with status and replies | ✅ | |
 | Slope, wall area, cut-outs, custom formulas | 🔜 | Task **M-01** |
 | AI symbol recognition / repeated-object count | 🟡 | Count by text works; image symbol detection is task **M-02** |
+| PDF Tools hub: merge, split, extract, remove, organise, rotate, page numbers, watermark, crop, add text, sign, redact (real removal), fill forms, compare, PDF→Excel / PowerPoint / Markdown, scan to PDF, repair, AI summary, AI translate | ✅ | On the device, save to Drive; `pt_test` |
+| PDF password protect / unlock, PDF/A archive | 🔜 | Task **K-02** (needs an encryption library check) |
 
 ## 6. BIM, civil and plant
 
@@ -144,6 +146,7 @@ Last updated: 19 December 2026. Security: `tests/secrets.sh` scans every commit 
 
 | Task | What | Acceptance criteria |
 |---|---|---|
+| **K-02** | PDF password protection, unlock and PDF/A | Protected file opens only with the password; PDF/A passes a validator |
 | **T-02** | Issue stock to work areas | Issued quantity reduces stock and is costed to the area; re-order alert at the minimum level; test |
 | **M-01** | Slope, wall area, cut-outs, custom formulas | Values match hand calculation on a test drawing |
 | **U-01** | Speed baseline | Start-up time and key screens measured and recorded in this file |
