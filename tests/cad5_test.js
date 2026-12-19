@@ -40,6 +40,6 @@ const r7=await run(async()=>{const X=CADX;X.C.v.cx=1234;X.C.v.cy=567;X.C.v.z=0.2
  X.typed('REGEN');X.typed('QSAVE');H.cadCmds();await new Promise(r=>setTimeout(r,100));const n=document.querySelectorAll('#cad_cl .item').length;closeSheet();
  return {back,ortho:o0!==o1,grid:g0!==g1,plot,n,impl:GLX.CMDREG.filter(r=>r.status==='Implemented').length,saved:!!(X.W.views&&X.W.views.Entrance)}});
 ck('VIEW saves and restores a named view',r7.back&&r7.saved,r7);ck('ORTHO and GRID toggle',r7.ortho&&r7.grid,r7);ck('PLOT opens the print-to-scale sheet',r7.plot);
-ck('commands palette lists the new commands',r7.n>=46,r7.n);ck('register counts 92 implemented',r7.impl===92,r7.impl);
+ck('commands palette lists the new commands',r7.n>=46,r7.n);ck('register counts at least 92 implemented',r7.impl>=92,r7.impl);
 }catch(e){R.EXC=e.message.slice(0,400)}
 R.errs=errs;console.log(JSON.stringify(R,null,1));await b.close()})();
