@@ -53,3 +53,4 @@ dn_test
 scr_test
 lay_test
 rev_test
+m3_test
