@@ -40,7 +40,7 @@ await p.evaluate(()=>{['ai','recent','saveas'].forEach(k=>{document.querySelecto
 await p.click('#qa_rows .item[data-k=bin] [data-d="-1"]');await p.click('[data-act=qaSaveMine]');await p.waitForTimeout(400);
 const L1=await btns();ck('personal layout saved: 3 removed, Recycle Bin moved up',L1.length===10&&!L1.includes('ai')&&L1.indexOf('bin')===L1.indexOf('vers')-1,L1);
 await p.evaluate(()=>go('actions'));await p.waitForTimeout(300);ck('personal layout kept on other pages',(await btns()).length===10);
-await clk('#qat [data-k=set]');await p.waitForTimeout(300);await p.click('[data-act=qaReset]');await p.waitForTimeout(400);
+await clk('#qat [data-k=set]');await p.waitForTimeout(300);await p.click('[data-act=qatReset]');await p.waitForTimeout(400);
 ck('Restore original brings back the default',(await btns()).length===13,await btns());
 // company default and lock (owner is admin)
 const admin=await p.evaluate(()=>typeof myRole==='function'&&myRole());
