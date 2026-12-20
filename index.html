@@ -24347,5 +24347,238 @@ H.dvEditContent=async()=>{try{closeSheet()}catch(e){}if(!DV||!DV.doc)return;if(!
 {const _t=dvTop;dvTop=function(){_t.apply(this,arguments);try{const n=$('#dv_nm');if(!n||!DV.pdf)return;const bar=n.closest('.row')||n.parentElement&&n.parentElement.parentElement;if(!bar||bar.querySelector('[data-act=dvEditContent]'))return;const r=bar.querySelector('[data-act=dvrOpen]')||bar.querySelector('[data-act=dvSave]');if(r)r.insertAdjacentHTML('beforebegin','<button class="btn sm" data-act="dvEditContent" title="Edit the drawing’s own lines and text">✏ Edit</button>')}catch(e){}}}
 </script>
 
+<script>
+/* ---------- C-OS QUICK ACCESS TOOLBAR: one strip at the top left of every page – Undo, Redo, Back, Forward, Save, Save a copy,
+   Version history and restore, Recycle Bin, Home, Recent files, Search commands and AI. Undo and Redo follow the app you are in
+   (CAD, drawings, documents, spreadsheets, slides, whiteboards); elsewhere they undo the last deletion or your typing.
+   Back and Forward move through the pages you visited and never undo work. Buttons can be chosen and reordered:
+   Construction-OS default → company default (admins, can be locked) → personal layout; the original is always one tap away. */
+(()=>{
+const QA_ALL={undo:['↶','Undo','Ctrl+Z'],redo:['↷','Redo','Ctrl+Y'],back:['←','Back','Alt+←'],fwd:['→','Forward','Alt+→'],save:['💾','Save','Ctrl+S'],saveas:['⧉','Save a copy',''],vers:['🕘','Version history & restore',''],bin:['🗑','Recycle Bin',''],home:['⌂','Home',''],recent:['📂','Recent files',''],cmd:['⌘','Search commands','Ctrl+Shift+P'],ai:['✦','AI assistant','']};
+const QA_DEF=['undo','redo','back','fwd','save','saveas','vers','bin','home','recent','cmd','ai'];
+const meK=()=>'cos_qat_'+(String(typeof me==='function'?me():'')||'me').toLowerCase().replace(/[^a-z0-9@._-]/g,'');
+const C0=()=>{try{return Store.c()||{}}catch(e){return {}}};
+const okList=l=>Array.isArray(l)?l.filter(k=>QA_ALL[k]).filter((k,i,a)=>a.indexOf(k)===i):null;
+function qaList(){const c=C0();if(c.qatLock&&okList(c.qat))return okList(c.qat);const p=okList(LS.get(meK(),null));if(p)return p;return okList(c.qat)||QA_DEF.slice()}
+const qaLevel=()=>{const c=C0();if(c.qatLock&&okList(c.qat))return 'company (locked)';if(okList(LS.get(meK(),null)))return 'personal';if(okList(c.qat))return 'company';return 'Construction-OS default'};
+/* ---- what each button does in the current app ---- */
+const QA={del:[],redo:[]};
+const field=()=>{const a=document.activeElement;return a&&(/^(INPUT|TEXTAREA)$/.test(a.tagName)&&!/^(checkbox|radio|button|file|range|color)$/.test(a.type)||a.isContentEditable)?a:null};
+const hx=(n,a)=>{if(typeof H[n]==='function'){H[n](a||{dataset:{}});return true}return false};
+const cadId=()=>window.CADX&&CADX.C&&CADX.C.id;
+const curDoc=()=>{const v=S.view;if(['odoc','osheet','oslides'].includes(v))return S.ofId;if(v==='oboard'&&typeof WB!=='undefined'&&WB)return WB.id;if(v==='cad')return cadId();return null};
+const docName=id=>{const d=Store.office&&Store.office[id];return d?(typeof ofTitle==='function'?ofTitle(d):(d.title||d.name||'Untitled')):'Untitled'};
+function qaUndo(){const v=S.view;const f=field();
+ if(f&&!['osheet'].includes(v)){f.focus();if(document.execCommand('undo'))return;}
+ if(v==='cad'&&hx('cadUndo'))return;if(v==='drawing'&&hx('dvUndo'))return;if(v==='osheet'&&hx('shUndo'))return;if(v==='oslides'&&hx('slUndo'))return;if(v==='oboard'&&hx('wbUndo'))return;
+ if(v==='odoc'){const e=document.querySelector('#main [contenteditable="true"]');if(e){e.focus();document.execCommand('undo');return}}
+ const bid=QA.del.pop();if(!bid){toast('Nothing to undo here');return}binRestore(bid).then(ok=>{if(ok){QA.redo.push(bid);toast('↶ Deletion undone – the item is back');render(true)}else toast('Couldn’t bring it back – look in the Recycle Bin')})}
+function qaRedo(){const v=S.view;const f=field();
+ if(f&&!['osheet'].includes(v)){f.focus();if(document.execCommand('redo'))return;}
+ if(v==='cad'&&hx('cadRedo'))return;if(v==='drawing'&&hx('dvRedo'))return;if(v==='osheet'&&hx('shRedo'))return;if(v==='oslides'&&hx('slRedo'))return;if(v==='oboard'&&hx('wbRedo'))return;
+ if(v==='odoc'){const e=document.querySelector('#main [contenteditable="true"]');if(e){e.focus();document.execCommand('redo');return}}
+ const bid=QA.redo.pop();const x=bid&&QA.gone&&QA.gone[bid];if(!x){toast('Nothing to redo here');return}Store.del(x.col,x.id);toast('↷ Deleted again (it is in the Recycle Bin)');render(true)}
+function qaSave(){const id=curDoc();if(id&&Store.office&&Store.office[id]&&typeof ofSave==='function'){ofSave(id,{},true).then(()=>toast('💾 Saved'+(navigator.onLine===false?' on this device – it uploads when you are back online':'')))
+  return}
+ if(S.view==='drawing'){toast('💾 Markups are saved as you work. To keep a PDF, use ⧉ Save a copy.');return}
+ toast('💾 Everything in Construction-OS saves as you work'+(navigator.onLine===false?' – changes upload when you are back online':''))}
+function qaSaveAs(){const id=curDoc();if(id&&Store.office&&Store.office[id]){if(S.view==='cad'){const d=Store.office[id];const c=clone(d);delete c.id;delete c.hist;ofCreate(d.kind,{title:'Copy of '+docName(id),data:c.data||c,noOpen:true}).then(nid=>{CADX.C.id=nid;CADX.C.loaded=null;render();toast('⧉ Saved a copy – you are now working on the copy')});return}
+  hx('ofDup',{dataset:{id}});return}
+ if(S.view==='drawing'&&typeof dvExportPDF==='function'){dvExportPDF();return}
+ toast('Save a copy works in drawings, CAD and documents – here, use the page’s own Export or Copy')}
+function qaVers(){const id=curDoc();if(S.view==='drawing'){if(hx('dvrOpen'))return;toast('Revisions of this drawing are under Drawings');return}
+ if(!id||!Store.office||!Store.office[id]){toast('Version history is kept for drawings, CAD and documents. Deleted items are in the Recycle Bin.');return}
+ if(S.view!=='cad'&&typeof H.odHist==='function'){const keep=S.ofId;S.ofId=id;H.odHist();S.ofId=keep;return}
+ const d=Store.office[id];const L=(d.chist||[]).map((h,i)=>({h,i})).reverse();
+ sheet(`<h3>🕘 Version history</h3><div class="sub" data-notr>${esc(docName(id))}</div><div class="small mt">A version is kept at most every five minutes while you work. Restoring keeps the current drawing as a version too.</div>
+ <div class="list mt">${L.map(({h,i})=>`<div class="item"><div class="grow"><div class="t">${esc(fmtDT(h.at))}</div><div class="meta">${esc(h.by||'')}${h.cad?' · '+((h.cad.ents||[]).length)+' objects':''}</div></div><button class="btn sm" data-act="qaRestoreV" data-i="${i}">Restore</button></div>`).join('')||'<div class="empty">No earlier versions yet – they appear as you work.</div>'}</div><div class="sbtns"><button class="btn" data-act="closeSheet">Close</button></div>`)}
+H.qaRestoreV=async t=>{const id=curDoc();const d=Store.office[id];const h=d&&(d.chist||[])[+t.dataset.i];if(!h||!h.cad)return;const snap={at:Date.now(),by:me(),cad:clone(d.cad||{})};const n=clone(d);n.chist=(n.chist||[]).concat([snap]).slice(-30);n.cad=clone(h.cad);n.updatedAt=Date.now();n.updatedBy=me();await Store.put('office',n);closeSheet();if(S.view==='cad'){CADX.C.loaded=null;render()}toast('🕘 Version restored – the one you replaced is kept in the history')};
+function qaRecent(){const L=[];const of=Store.office||{};Object.values(of).forEach(d=>{if(!d||!d.id)return;L.push({k:'o',id:d.id,ic:{doc:'📘',sheet:'📗',slides:'📙',cad:'📐',board:'🧩'}[d.kind]||'📄',n:docName(d.id),at:d.updatedAt||d.createdAt||0})});
+ Object.values(Store.drawings||{}).forEach(d=>{if(d&&d.id)L.push({k:'d',id:d.id,ic:'🗺',n:d.name||'Drawing',at:d.at||d.updatedAt||d.createdAt||0})});
+ L.sort((a,b)=>b.at-a.at);const T=L.slice(0,25);
+ sheet(`<h3>🕑 Recent files</h3><div class="list mt">${T.map(x=>`<div class="item" data-act="qaOpenR" data-k="${x.k}" data-id="${esc(x.id)}" style="cursor:pointer"><span>${x.ic}</span><div class="grow"><div class="t" data-notr>${esc(x.n)}</div><div class="meta">${x.at?esc(fmtDT(x.at)):''}</div></div></div>`).join('')||'<div class="empty">Nothing opened yet.</div>'}</div><div class="sbtns"><button class="btn" data-act="closeSheet">Close</button></div>`)}
+H.qaOpenR=t=>{closeSheet();const id=t.dataset.id;if(t.dataset.k==='d'){openDrawing(id);return}const d=Store.office[id];if(!d)return;if(d.kind==='cad'){CADX.C.id=id;CADX.C.loaded=null;go('cad');return}if(typeof ofOpen==='function'&&['doc','sheet','slides'].includes(d.kind)){ofOpen(id);return}if(typeof H.ofOpenI==='function')H.ofOpenI({dataset:{id}});else if(typeof ofOpenAny==='function')ofOpenAny(id);else toast('Open it from Files')};
+/* ---- search every command: what is on this screen, CAD commands, and every app ---- */
+function qaCmdList(q){q=(q||'').toLowerCase().trim();const out=[];const seen=new Set();
+ document.querySelectorAll('#main [data-act], #main button[onclick]').forEach((b,i)=>{if(b.closest('#qat'))return;const t=(b.getAttribute('title')||b.getAttribute('aria-label')||b.innerText||'').replace(/\s+/g,' ').trim();if(!t||t.length>70||b.disabled)return;const k='s|'+t;if(seen.has(k))return;seen.add(k);out.push({g:'On this page',t,run:()=>b.click()})});
+ if(S.view==='cad'&&window.CADX&&CADX.RUN){Object.keys(CADX.RUN).forEach(c=>{const k='c|'+c;if(seen.has(k))return;seen.add(k);out.push({g:'CAD command',t:c.toUpperCase(),run:()=>{try{CADX.runCmd(c)}catch(e){toast('Type '+c.toUpperCase()+' in the command box')}}})})}
+ Object.entries(typeof APPS!=='undefined'?APPS:{}).forEach(([v,a])=>{if(typeof viewOK==='function'&&!viewOK(v))return;out.push({g:'Apps',t:a[1],ic:a[0],run:()=>go(v)})});
+ Object.entries(QA_ALL).forEach(([k,a])=>out.push({g:'Toolbar',t:a[1],ic:a[0],run:()=>qaRun(k)}));
+ return q?out.filter(x=>x.t.toLowerCase().includes(q)||x.g.toLowerCase().includes(q)):out}
+let QA_CMDS=[];
+function qaCmd(){sheet(`<h3>⌘ Search commands</h3><input class="in" id="qa_q" placeholder="Type what you want to do – e.g. undo, layer, export, offset, new form" autocomplete="off"><div class="list mt" id="qa_res"></div>`);const i=$('#qa_q');const show=()=>{QA_CMDS=qaCmdList(i.value).slice(0,60);$('#qa_res').innerHTML=QA_CMDS.map((x,n)=>`<div class="item" data-act="qaCmdGo" data-n="${n}" style="cursor:pointer"><span>${esc(x.ic||'›')}</span><div class="grow"><div class="t">${esc(x.t)}</div><div class="meta">${esc(x.g)}</div></div></div>`).join('')||'<div class="empty">No command matches.</div>'};i.addEventListener('input',show);i.addEventListener('keydown',e=>{if(e.key==='Enter'&&QA_CMDS[0]){e.preventDefault();H.qaCmdGo({dataset:{n:'0'}})}});show();setTimeout(()=>i.focus(),50)}
+H.qaCmdGo=t=>{const x=QA_CMDS[+t.dataset.n];closeSheet();if(x)setTimeout(()=>x.run(),30)};
+function qaRun(k){({undo:qaUndo,redo:qaRedo,back:()=>{if(typeof nbCanBack==='function'&&!nbCanBack())return toast('Nothing to go back to');hx('nbBack')},fwd:()=>hx('nbFwd')||toast('Nothing to go forward to'),save:qaSave,saveas:qaSaveAs,vers:qaVers,bin:()=>go('bin'),home:()=>go('home'),recent:qaRecent,cmd:qaCmd,ai:()=>go('ai'),set:qaSet}[k]||(()=>{}))()}
+H.qaRun=t=>qaRun(t.dataset.k);
+/* ---- the strip ---- */
+const canFwd=()=>{try{const T=nbTab();return !!(T&&T.i<T.h.length-1)}catch(e){return false}};
+function qaHTML(){const L=qaList();const dis={back:typeof nbCanBack==='function'&&!nbCanBack(),fwd:!canFwd()};
+ return `<div id="qat" role="toolbar" aria-label="Quick access">${L.map(k=>{const a=QA_ALL[k];return `<button class="qab" data-act="qaRun" data-k="${k}" ${dis[k]?'disabled':''} title="${esc(a[1]+(a[2]?' ('+a[2]+')':''))}" aria-label="${esc(a[1])}">${a[0]}</button>`}).join('')}<button class="qab qas" data-act="qaRun" data-k="set" title="Customise the toolbar" aria-label="Customise the toolbar">⚙</button></div>`}
+function qaPut(){const m=$('#main');if(!m)return;let q=m.querySelector(':scope > #qat');const h=qaHTML();if(q){if(q.outerHTML!==h)q.outerHTML=h}else m.insertAdjacentHTML('afterbegin',h);document.body.classList.add('qaon')}
+{const _r=render;render=function(){const r=_r.apply(this,arguments);try{qaPut()}catch(e){}return r}}
+try{new MutationObserver(()=>{const m=$('#main');if(m&&!m.querySelector(':scope > #qat'))qaPut()}).observe($('#main'),{childList:true})}catch(e){}
+document.head.insertAdjacentHTML('beforeend',`<style id="qat_css">#qat{position:sticky;top:0;z-index:40;display:flex;gap:2px;align-items:center;padding:4px 6px;margin:-6px 0 8px;background:var(--card,#fff);border:1px solid var(--line,#e2e8f0);border-radius:12px;width:max-content;max-width:100%;overflow-x:auto;scrollbar-width:none;box-shadow:0 1px 4px rgba(15,23,42,.06)}
+#qat::-webkit-scrollbar{display:none}.qab{min-width:34px;height:32px;border:0;border-radius:8px;background:transparent;font-size:17px;line-height:1;cursor:pointer;color:var(--ink,#0f172a);padding:0 6px}.qab:hover{background:rgba(37,99,235,.1)}.qab:disabled{opacity:.3;cursor:default}.qas{font-size:14px;color:#64748b;border-left:1px solid var(--line,#e2e8f0);border-radius:0 8px 8px 0}
+#main.full>#qat{position:absolute;top:62px;left:12px;margin:0;opacity:.96}body.dark #qat,.dark #qat{background:#0f172a;border-color:#1e293b}body.dark .qab{color:#e2e8f0}
+@media print{#qat{display:none!important}}</style>`);
+/* ---- keyboard ---- */
+document.addEventListener('keydown',e=>{if(e.altKey&&!e.ctrlKey&&!e.metaKey&&(e.key==='ArrowLeft'||e.key==='ArrowRight')){const f=field();if(f)return;e.preventDefault();qaRun(e.key==='ArrowLeft'?'back':'fwd')}
+ else if((e.ctrlKey||e.metaKey)&&e.shiftKey&&(e.key==='P'||e.key==='p')){e.preventDefault();qaCmd()}
+ else if((e.ctrlKey||e.metaKey)&&!e.shiftKey&&(e.key==='s'||e.key==='S')&&!['cad'].includes(S.view)){e.preventDefault();qaSave()}});
+/* ---- undo a deletion anywhere: remember what this session sent to the Recycle Bin ---- */
+QA.gone={};{const _b=binAdd;binAdd=async function(col,doc){const r=await _b.apply(this,arguments);try{const x=BIN_MEM.find(y=>y.id===doc.id&&y.col===col);if(x){QA.del.push(x.bid);QA.gone[x.bid]={col,id:doc.id};if(QA.del.length>50)QA.del.shift();QA.redo=[]}}catch(e){}return r}}
+/* ---- version history for CAD drawings (documents, spreadsheets and slides already keep theirs) ---- */
+{const _s=ofSave;ofSave=async function(id,patch,quiet){try{const old=Store.office[id];if(old&&old.kind==='cad'&&patch&&patch.cad&&old.cad){const hist=(old.chist||[]).slice();const last=hist[hist.length-1];if(!last||Date.now()-last.at>5*60e3){hist.push({at:Date.now(),by:me(),cad:clone(old.cad)});patch=Object.assign({},patch,{chist:hist.slice(-30)})}}}catch(e){}return _s.call(this,id,patch,quiet)}}
+/* ---- customise: personal layout, company default (admins, can be locked), restore original ---- */
+function qaSet(){const L=qaList();const c=C0();const admin=typeof myRole==='function'&&myRole()==='Admin';const locked=!!(c.qatLock&&okList(c.qat));
+ const rows=L.concat(Object.keys(QA_ALL).filter(k=>!L.includes(k)));
+ sheet(`<h3>⚙ Quick access toolbar</h3><div class="sub">Tick the buttons you want at the top left of every page and put them in order. In use: ${esc(qaLevel())}.</div>
+ ${locked&&!admin?'<div class="note mt">Your company has fixed this toolbar. Ask an administrator to change it.</div>':''}
+ <div class="list mt" id="qa_rows">${rows.map((k,i)=>`<div class="item" data-k="${k}"><label class="row grow" style="gap:8px"><input type="checkbox" class="qa_on" value="${k}" ${L.includes(k)?'checked':''} ${locked&&!admin?'disabled':''}> <span style="width:24px;text-align:center">${QA_ALL[k][0]}</span> ${esc(QA_ALL[k][1])}${QA_ALL[k][2]?` <span class="small" style="color:var(--mute)">${esc(QA_ALL[k][2])}</span>`:''}</label><button class="btn sm" data-act="qaMove" data-k="${k}" data-d="-1" aria-label="Move up" ${locked&&!admin?'disabled':''}>▲</button><button class="btn sm" data-act="qaMove" data-k="${k}" data-d="1" aria-label="Move down" ${locked&&!admin?'disabled':''}>▼</button></div>`).join('')}</div>
+ <div class="sbtns">${locked&&!admin?'':'<button class="btn pri" data-act="qaSaveMine">Save for me</button>'}<button class="btn" data-act="qaReset">Restore original</button>${admin?'<button class="btn" data-act="qaSaveCo">Make company default</button><button class="btn" data-act="qaLock">'+(c.qatLock?'🔓 Let people change it':'🔒 Lock for everyone')+'</button>':''}<button class="btn" data-act="closeSheet">Close</button></div>`)}
+const qaPicked=()=>[...document.querySelectorAll('#qa_rows .item')].map(r=>r.dataset.k).filter(k=>{const c=document.querySelector('#qa_rows .qa_on[value="'+k+'"]');return c&&c.checked});
+Object.assign(H,{
+ qaMove:t=>{const r=document.querySelector('#qa_rows .item[data-k="'+t.dataset.k+'"]');if(!r)return;if(+t.dataset.d<0&&r.previousElementSibling)r.parentNode.insertBefore(r,r.previousElementSibling);else if(+t.dataset.d>0&&r.nextElementSibling)r.parentNode.insertBefore(r.nextElementSibling,r)},
+ qaSaveMine:()=>{const L=qaPicked();if(!L.length)return toast('Keep at least one button');LS.set(meK(),L);closeSheet();qaPut();toast('⚙ Your toolbar is saved')},
+ qaReset:()=>{LS.set(meK(),null);try{localStorage.removeItem(meK())}catch(e){}closeSheet();qaPut();toast('Toolbar back to '+(okList(C0().qat)?'the company default':'the original Construction-OS layout'))},
+ qaSaveCo:async()=>{const L=qaPicked();if(!L.length)return toast('Keep at least one button');const c=clone(Store.c());c.qat=L;const ok=await Store.putCfg(c);closeSheet();qaPut();toast(ok===false?'Couldn’t save the company default':'⚙ Company default saved – people with their own layout keep it until they restore')},
+ qaLock:async()=>{const c=clone(Store.c());if(!okList(c.qat))c.qat=qaPicked().length?qaPicked():QA_DEF.slice();c.qatLock=!c.qatLock;await Store.putCfg(c);closeSheet();qaPut();toast(c.qatLock?'🔒 Everyone now has the company toolbar':'🔓 People can change their toolbar again')}});
+window.QAT={qaList,qaUndo,qaRedo,qaCmdList,QA_ALL,QA_DEF,QA};
+setTimeout(()=>{try{qaPut()}catch(e){}},0);
+})();
+</script>
+
+<script>
+/* ---------- C-OS NAMING & NUMBERING: one naming engine for every file in C-OS Drive.
+   Conventions: Original filename · Company standard · ISO 19650 project convention · your own (company, project or client templates).
+   Fields: project, company, originator, building/volume, zone, level, location, type, discipline/role, sequence, revision, status, date, title.
+   Numbers are given automatically on upload (when the convention says so) or by hand; the next free sequence is found from the numbers
+   already used (files and the ISO 19650 register), duplicates are flagged, a new version moves the revision on (P01 → P02, C01 → C02)
+   and every revision is logged. The original uploaded filename and the internal ID are always kept. Handover and archive names
+   follow the convention's own patterns. Which convention applies: project → the project's client → company default → original filename. */
+(()=>{
+const DN_F={project:'Project code',company:'Company code',originator:'Originator',volume:'Building / volume',zone:'Zone',level:'Level',location:'Location',type:'Document type',role:'Discipline / role',seq:'Sequence number',rev:'Revision',status:'Status',date:'Date (YYYYMMDD)',title:'Title'};
+const DN_BUILT=[
+ {id:'orig',n:'Original filename',pat:'',auto:false,rename:false,b:1,d:'Files keep the name they were uploaded with. No numbers are given unless you give one by hand.'},
+ {id:'iso',n:'ISO 19650 project convention (UK National Annex)',pat:'{project}-{originator}-{volume}-{level}-{type}-{role}-{seq}',digits:4,rev0:'P01',auto:true,rename:true,fname:'{docno} {title}',handover:'{docno}_{rev}_{title}',archive:'{docno}_{rev}_ARCHIVED_{date}',b:1,d:'Project-Originator-Volume-Level-Type-Role-Number, for example RVS-ACM-ZZ-01-DR-A-0001.'},
+ {id:'co',n:'Company standard',pat:'{company}-{project}-{type}-{seq}',digits:4,rev0:'01',auto:true,rename:true,fname:'{docno} {title}',handover:'{docno}-{rev} {title}',archive:'{date} {docno}-{rev} {title}',b:1,d:'Company-Project-Type-Number, for example ACM-RVS-DR-0001.'}];
+const C0=()=>{try{return Store.c()||{}}catch(e){return {}}};
+const DN=()=>Object.assign({conv:[],def:'orig',proj:{},client:{},pv:{},vals:{}},C0().dn||{});
+const dnAll=()=>DN_BUILT.concat((DN().conv||[]).filter(c=>c&&c.id&&!DN_BUILT.some(b=>b.id===c.id)));
+const dnGet=id=>dnAll().find(c=>c.id===id)||DN_BUILT[0];
+const projOf=pid=>((C0().projects)||[]).find(p=>p.id===pid)||null;
+/* which convention applies, and why */
+function dnConvFor(pid){const d=DN();if(pid&&d.proj[pid])return {c:dnGet(d.proj[pid]),why:'project'};const p=projOf(pid);const cl=p&&String(p.client||'').trim();if(cl&&d.client[cl.toLowerCase()])return {c:dnGet(d.client[cl.toLowerCase()]),why:'client '+cl};return {c:dnGet(d.def||'orig'),why:'company default'}}
+const up=s=>String(s==null?'':s).trim();
+const code=s=>up(s).toUpperCase().replace(/[^A-Z0-9]/g,'');
+const initials=s=>up(s).split(/\s+/).filter(w=>!/^(ltd|limited|plc|llp|inc|the|and|&)$/i.test(w)).map(w=>w[0]).join('').toUpperCase().slice(0,5)||'ORG';
+const ymd=t=>{const d=new Date(t||Date.now());return d.getFullYear()+String(d.getMonth()+1).padStart(2,'0')+String(d.getDate()).padStart(2,'0')};
+const splitExt=n=>{const m=String(n||'').match(/^(.*?)(\.[A-Za-z0-9]{1,8})?$/);return [m[1]||String(n||''),m[2]||'']};
+function dnGuessType(name){const e=(splitExt(name)[1]||'').toLowerCase();const n=String(name||'').toLowerCase();
+ if(/\.(dwg|dxf)$/.test(e)||/\b(drawing|dwg|plan|section|elevation|ga)\b/.test(n))return 'DR';if(/\.(ifc|rvt|nwd|nwc)$/.test(e))return 'M3';if(/\b(spec|specification)\b/.test(n))return 'SP';
+ if(/\b(calc|calcs|calculation)/.test(n))return 'CA';if(/\b(ms|method statement|rams)\b/.test(n))return 'MS';if(/\b(minutes|mom)\b/.test(n))return 'MI';if(/\b(rfi)\b/.test(n))return 'RI';if(/\b(programme|program|schedule)\b/.test(n))return /programme|program/.test(n)?'PR':'SH';
+ if(/\.(xlsx|xls|csv)$/.test(e))return 'SH';if(/\.(pptx|ppt)$/.test(e))return 'PP';if(/\.(jpg|jpeg|png|heic|webp)$/.test(e))return 'VS';if(/\b(report|survey)\b/.test(n))return /survey/.test(n)?'SU':'RP';return /\.pdf$/.test(e)?'DR':'RP'}
+/* the fields for one file: its own values → the project's defaults → company values → sensible defaults */
+function dnFields(f,conv){const d=DN();const pid=f.projectId||null;const p=projOf(pid)||{};const pv=(pid&&d.pv[pid])||{};const own=(f.dn&&f.dn.f)||{};const co=C0().company||C0().name||'';
+ const base={project:code(p.code||p.ref||p.number)||code(initials(p.name||''))||'PRJ',company:code(d.vals.company)||initials(co),originator:code(d.vals.originator)||code(d.vals.company)||initials(co),volume:'ZZ',zone:'ZZ',level:'ZZ',location:'',type:dnGuessType(f.orig||f.name),role:'Z',status:'S0',date:ymd(f.at),title:splitExt(f.orig||f.name)[0]};
+ const o=Object.assign(base,Object.fromEntries(Object.entries(pv).filter(([,v])=>up(v))),Object.fromEntries(Object.entries(own).filter(([,v])=>up(v))));
+ o.rev=(f.dn&&f.dn.rev)||conv.rev0||'P01';return o}
+const fill=(pat,o)=>String(pat||'').replace(/\{(\w+)\}/g,(m,k)=>k==='docno'?(o.docno||''):k==='title'||k==='location'?up(o[k]):k==='seq'?String(o.seq||''):code(o[k]));
+/* numbers already used: files plus the ISO 19650 register */
+function dnUsed(){const L=[];Object.values(Store.files||{}).forEach(f=>{if(f&&f.dn&&f.dn.no)L.push({no:f.dn.no,id:f.id,k:'file',n:f.name})});
+ try{if(typeof cdeR==='function'&&typeof cdeId==='function')cdeR().forEach(x=>L.push({no:cdeId(x.v),id:x.id,k:'cde',n:(x.v&&x.v.title)||x.ref||''}))}catch(e){}return L}
+function dnNext(conv,o){const digits=conv.digits||4;const probe=fill(conv.pat,Object.assign({},o,{seq:'\u0000'}));const [pre,post]=probe.split('\u0000');const re=new RegExp('^'+pre.replace(/[.*+?^${}()|[\]\\]/g,'\\$&')+'(\\d+)'+(post||'').replace(/[.*+?^${}()|[\]\\]/g,'\\$&')+'$');
+ let mx=0;dnUsed().forEach(u=>{const m=String(u.no).match(re);if(m)mx=Math.max(mx,+m[1])});return String(mx+1).padStart(digits,'0')}
+function dnDup(no,exceptId){return dnUsed().filter(u=>u.no===no&&u.id!==exceptId)}
+function dnNextRev(r){r=String(r||'');let m=r.match(/^([A-Z]*)(\d+)$/i);if(m)return m[1]+String(+m[2]+1).padStart(m[2].length,'0');m=r.match(/^([A-Z])$/i);if(m)return String.fromCharCode(m[1].toUpperCase().charCodeAt(0)+1);return r?r+'.1':'P01'}
+/* give a file its number (and name, if the convention renames) */
+function dnAssign(f,opt){opt=opt||{};const conv=opt.conv||dnConvFor(f.projectId).c;if(!conv.pat)return null;f.orig=f.orig||f.name;
+ const o=dnFields(f,conv);if(opt.f)Object.assign(o,opt.f);if(!o.seq||opt.newSeq!==false&&!(f.dn&&f.dn.f&&f.dn.f.seq))o.seq=(f.dn&&f.dn.f&&f.dn.f.seq&&!opt.newSeq)?f.dn.f.seq:dnNext(conv,o);
+ const no=fill(conv.pat,o);o.docno=no;const ext=splitExt(f.orig)[1];const rev=(f.dn&&f.dn.rev)||o.rev||conv.rev0||'P01';
+ f.dn={no,conv:conv.id,f:Object.assign({},(f.dn&&f.dn.f)||{},opt.f||{},{seq:o.seq}),rev,vn:(f.versions||[]).length,hist:(f.dn&&f.dn.hist)||[{rev,at:Date.now(),by:typeof me==='function'?me():'',v:(f.versions||[]).length,no}]};
+ if(conv.rename)f.name=(fill(conv.fname||'{docno} {title}',Object.assign({},o,{rev}))||no).trim()+ext;return no}
+/* automatic: number new uploads, move the revision on with each new version */
+{const _p=Store.put.bind(Store);Store.put=function(col,obj){try{if(col==='files'&&obj&&obj.id&&!obj.officeId){const old=(Store.files||{})[obj.id];
+ if(!old){obj.orig=obj.orig||obj.name;const cv=dnConvFor(obj.projectId).c;if(cv.auto&&cv.pat&&!obj.dn)dnAssign(obj,{conv:cv})}
+ else if(obj.dn&&obj.dn.no){const n=(obj.versions||[]).length;if(n>(obj.dn.vn||0)){const cv=dnGet(obj.dn.conv);const r=dnNextRev(obj.dn.rev);obj.dn=Object.assign({},obj.dn,{rev:r,vn:n,hist:(obj.dn.hist||[]).concat([{rev:r,at:Date.now(),by:typeof me==='function'?me():'',v:n,no:obj.dn.no}])});
+  if(cv.rename&&cv.fname&&/\{rev\}/.test(cv.fname)){const o=Object.assign(dnFields(obj,cv),{docno:obj.dn.no,rev:r});obj.name=fill(cv.fname,o).trim()+splitExt(obj.orig||obj.name)[1]}}}}}catch(e){}return _p.apply(Store,arguments)}}
+const dnHand=(f,kind)=>{const conv=dnGet(f.dn&&f.dn.conv);const pat=(kind==='archive'?conv.archive:conv.handover)||(kind==='archive'?'{docno}_{rev}_ARCHIVED_{date}':'{docno}_{rev}_{title}');const o=Object.assign(dnFields(f,conv),{docno:(f.dn&&f.dn.no)||splitExt(f.orig||f.name)[0],rev:(f.dn&&f.dn.rev)||'',date:ymd()});return fill(pat,o).replace(/\s+/g,'_')+splitExt(f.orig||f.name)[1]};
+/* ---------- the file sheet: number, original name, internal ID, revision history, title-block fields ---------- */
+{const _fs=fileSheet;fileSheet=function(f){const r=_fs.apply(this,arguments);try{const L=document.querySelector('#sheet .list.mt, .sheet .list.mt');if(L&&f&&!L.querySelector('[data-act=dnFile]'))L.insertAdjacentHTML('afterbegin',`<div class="item" data-act="dnFile" data-id="${esc(f.id)}"><span>🏷</span><div class="grow"><div class="t">${f.dn&&f.dn.no?esc(f.dn.no)+' · rev '+esc(f.dn.rev||''):'Give a document number'}</div><div class="meta">Original name: ${esc(f.orig||f.name)} · ID ${esc(f.id)}</div></div></div>`)}catch(e){}return r}}
+function dnFileSheet(id){const f=Store.files[id];if(!f)return;const ci=dnConvFor(f.projectId);const conv=f.dn&&f.dn.conv?dnGet(f.dn.conv):ci.c.pat?ci.c:dnGet('iso');const o=dnFields(f,conv);const dup=f.dn&&f.dn.no?dnDup(f.dn.no,f.id):[];
+ sheet(`<h3>🏷 Document number</h3><div class="sub small" data-notr>Original name: <b>${esc(f.orig||f.name)}</b> · internal ID <code>${esc(f.id)}</code></div>
+ ${f.dn&&f.dn.no?`<div class="note mt"><b data-notr style="font:800 16px ui-monospace,Menlo,monospace">${esc(f.dn.no)}</b> · revision <b>${esc(f.dn.rev||'')}</b> · ${esc(dnGet(f.dn.conv).n)}</div>`:''}
+ ${dup.length?`<div class="note mt" style="border-color:var(--bad);color:var(--bad)">⚠ This number is also used by: ${dup.map(u=>esc(u.n||u.id)+(u.k==='cde'?' (ISO 19650 register)':'')).join(', ')}</div>`:''}
+ <label class="lb">Convention</label><select class="in" id="dn_cv">${dnAll().filter(c=>c.pat).map(c=>`<option value="${esc(c.id)}" ${c.id===conv.id?'selected':''}>${esc(c.n)}</option>`).join('')}</select>
+ <div class="small mt">Applies here by default: ${esc(ci.c.n)} (${esc(ci.why)})</div>
+ <div class="grid2 mt">${['project','originator','volume','zone','level','location','type','role','status','title'].map(k=>`<div><label class="lb">${esc(DN_F[k])}</label><input class="in dn_f" data-k="${k}" value="${esc((f.dn&&f.dn.f&&f.dn.f[k])||o[k]||'')}"></div>`).join('')}</div>
+ <div class="small mt">Next free number with these fields: <b id="dn_pv" data-notr></b></div>
+ ${f.dn&&f.dn.hist&&f.dn.hist.length?`<label class="lb">Revision history</label><div class="list">${f.dn.hist.slice().reverse().map(h=>`<div class="item"><div class="grow"><div class="t">${esc(h.rev)} · ${esc(h.no||'')}</div><div class="meta">${esc(fmtDT(h.at))} · ${esc(h.by||'')} · version ${esc(h.v)}</div></div></div>`).join('')}</div>`:''}
+ <label class="lb">Title block and register fields</label><div class="small" data-notr>${esc([['Document no.',f.dn&&f.dn.no||'—'],['Revision',f.dn&&f.dn.rev||'—'],['Status',o.status],['Title',o.title],['Project',(projOf(f.projectId)||{}).name||o.project],['Client',(projOf(f.projectId)||{}).client||'—'],['Originator',o.originator],['Date',o.date]].map(a=>a.join(': ')).join(' · '))}</div>
+ <div class="small mt">Handover name: <code data-notr>${esc(dnHand(f,'handover'))}</code><br>Archive name: <code data-notr>${esc(dnHand(f,'archive'))}</code></div>
+ <div class="sbtns"><button class="btn pri" data-act="dnSave" data-id="${esc(f.id)}">${f.dn&&f.dn.no?'Update number':'Give this number'}</button>${f.dn&&f.dn.no?`<button class="btn" data-act="dnNew" data-id="${esc(f.id)}">New sequence number</button><button class="btn" data-act="dnRev" data-id="${esc(f.id)}">Next revision</button><button class="btn" data-act="dnClear" data-id="${esc(f.id)}">Remove number</button>`:''}<button class="btn" data-act="closeSheet">Close</button></div>`);
+ const pv=()=>{const cv=dnGet($('#dn_cv').value);const x=clone(f);x.dn=x.dn&&x.dn.conv===cv.id?x.dn:null;const vals=dnRead();const t=clone(x);const no=dnAssign(t,{conv:cv,f:vals,newSeq:!(x.dn)});const el=$('#dn_pv');if(el)el.textContent=no+(dnDup(no,f.id).length?'  ⚠ already used':'')};
+ document.querySelectorAll('#dn_cv,.dn_f').forEach(e=>e.addEventListener('input',pv));pv()}
+const dnRead=()=>Object.fromEntries([...document.querySelectorAll('.dn_f')].map(i=>[i.dataset.k,up(i.value)]).filter(([,v])=>v));
+async function dnPut(f){await Store.put('files',f);render(true)}
+Object.assign(H,{
+ dnFile:t=>dnFileSheet(t.dataset.id),
+ dnSave:async t=>{const f=clone(Store.files[t.dataset.id]);const cv=dnGet($('#dn_cv').value);const keep=f.dn&&f.dn.conv===cv.id;if(!keep)f.dn=null;const no=dnAssign(f,{conv:cv,f:dnRead(),newSeq:!keep});const d=dnDup(no,f.id);await dnPut(f);closeSheet();toast(d.length?'🏷 '+no+' saved – ⚠ the same number is also used elsewhere':'🏷 '+no)},
+ dnNew:async t=>{const f=clone(Store.files[t.dataset.id]);const cv=dnGet(f.dn.conv);if(f.dn.f)delete f.dn.f.seq;const no=dnAssign(f,{conv:cv,newSeq:true});await dnPut(f);closeSheet();toast('🏷 '+no)},
+ dnRev:async t=>{const f=clone(Store.files[t.dataset.id]);const r=dnNextRev(f.dn.rev);f.dn.rev=r;f.dn.hist=(f.dn.hist||[]).concat([{rev:r,at:Date.now(),by:me(),v:(f.versions||[]).length,no:f.dn.no}]);await dnPut(f);dnFileSheet(f.id);toast('Revision '+r)},
+ dnClear:async t=>{const f=clone(Store.files[t.dataset.id]);delete f.dn;if(f.orig)f.name=f.orig;await dnPut(f);closeSheet();toast('Number removed – the file has its original name again')}});
+/* ---------- settings page: conventions, templates, who uses what, numbers in use and duplicates ---------- */
+const DNS={tab:'conv'};
+function vDnum(){const d=DN();const admin=typeof myRole!=='function'||myRole()==='Admin';const P=(C0().projects||[]);const clients=[...new Set(P.map(p=>up(p.client)).filter(Boolean))];
+ const used=dnUsed();const cnt={};used.forEach(u=>cnt[u.no]=(cnt[u.no]||0)+1);const dups=Object.entries(cnt).filter(([,n])=>n>1);
+ const files=Object.values(Store.files||{}).filter(f=>f&&!f.officeId&&!f.deleted);const un=files.filter(f=>!(f.dn&&f.dn.no));
+ const tabs=[['conv','Conventions'],['use','Who uses what'],['reg','Numbers in use'+(dups.length?' ⚠'+dups.length:'')],['fields','Default fields']];
+ return `<div class="ex"><h1>🏷 Naming & numbering</h1><div class="sub">One naming engine for every file: document numbers, drawing numbers, revisions, duplicates, handover and archive names. Original filenames and internal IDs are always kept.</div>
+ <div class="mchips mt">${tabs.map(([k,n])=>`<button data-act="dnTab" data-k="${k}" class="${DNS.tab===k?'on':''}">${esc(n)}</button>`).join('')}</div>
+ ${!admin?'<div class="note mt">Only administrators can change these settings.</div>':''}
+ ${DNS.tab==='conv'?`<div class="list mt">${dnAll().map(c=>`<div class="item"><div class="grow"><div class="t">${esc(c.n)}${c.b?' <span class="small" style="color:var(--mute)">built in</span>':''}${d.def===c.id||(!d.def&&c.id==='orig')?' · <b>company default</b>':''}</div><div class="meta" data-notr>${c.pat?esc(c.pat)+(c.auto?' · numbers new uploads':' · by hand')+(c.rename?' · renames files':''):esc(c.d||'')}</div></div>${admin?`<button class="btn sm" data-act="dnDef" data-id="${esc(c.id)}">Make default</button>${c.b?`<button class="btn sm" data-act="dnCopy" data-id="${esc(c.id)}">Copy</button>`:`<button class="btn sm" data-act="dnEdit" data-id="${esc(c.id)}">Edit</button>`}`:''}</div>`).join('')}</div>${admin?'<div class="sbtns"><button class="btn pri" data-act="dnEdit" data-id="">+ New convention</button></div>':''}`:''}
+ ${DNS.tab==='use'?`<h3 class="mt">Projects</h3><div class="list">${P.map(p=>{const ci=dnConvFor(p.id);return `<div class="item"><div class="grow"><div class="t">${esc(p.name||p.code||p.id)}</div><div class="meta">${esc(ci.c.n)} · ${esc(ci.why)}</div></div>${admin?`<select class="in sm dn_pj" data-id="${esc(p.id)}" style="max-width:220px"><option value="">Follow client / company</option>${dnAll().map(c=>`<option value="${esc(c.id)}" ${d.proj[p.id]===c.id?'selected':''}>${esc(c.n)}</option>`).join('')}</select>`:''}</div>`}).join('')||'<div class="empty">No projects yet.</div>'}</div>
+  <h3 class="mt">Clients</h3><div class="list">${clients.map(cl=>`<div class="item"><div class="grow t">${esc(cl)}</div>${admin?`<select class="in sm dn_cl" data-c="${esc(cl.toLowerCase())}" style="max-width:220px"><option value="">Company default</option>${dnAll().map(c=>`<option value="${esc(c.id)}" ${d.client[cl.toLowerCase()]===c.id?'selected':''}>${esc(c.n)}</option>`).join('')}</select>`:''}</div>`).join('')||'<div class="empty">Add a client name to a project to give that client its own template.</div>'}</div>`:''}
+ ${DNS.tab==='reg'?`<div class="sub mt">${used.length} numbers in use · ${un.length} files without a number</div>${dups.length?`<div class="note mt" style="border-color:var(--bad)"><b>⚠ Duplicate numbers</b>${dups.map(([no])=>`<div data-notr><code>${esc(no)}</code> – ${used.filter(u=>u.no===no).map(u=>esc(u.n||u.id)+(u.k==='cde'?' (register)':'')).join(', ')}</div>`).join('')}</div>`:'<div class="small mt">✓ No duplicate numbers.</div>'}
+  <div class="sbtns">${un.length?`<button class="btn pri" data-act="dnBulk">🏷 Number the ${un.length} files without one</button>`:''}<button class="btn" data-act="dnCsv">⬇ Document register (CSV)</button><button class="btn" data-act="dnHandCsv">⬇ Handover & archive names (CSV)</button></div>
+  <div class="list mt">${files.filter(f=>f.dn&&f.dn.no).sort((a,b)=>a.dn.no.localeCompare(b.dn.no)).slice(0,300).map(f=>`<div class="item" data-act="dnFile" data-id="${esc(f.id)}" style="cursor:pointer"><div class="grow"><div class="t" data-notr>${esc(f.dn.no)} · ${esc(f.dn.rev||'')}</div><div class="meta">${esc(f.orig||f.name)}</div></div></div>`).join('')}</div>`:''}
+ ${DNS.tab==='fields'?`<div class="sub mt">Company values used when a project has none. Each project can set its own in “Who uses what”.</div><div class="grid2 mt">${['company','originator'].map(k=>`<div><label class="lb">${esc(DN_F[k])}</label><input class="in dn_v" data-k="${k}" value="${esc(d.vals[k]||'')}" ${admin?'':'disabled'}></div>`).join('')}</div>
+  <h3 class="mt">Project fields</h3><div class="list">${P.map(p=>`<div class="item"><div class="grow t">${esc(p.name||p.id)}</div>${admin?`<button class="btn sm" data-act="dnPv" data-id="${esc(p.id)}">Fields</button>`:''}</div>`).join('')}</div>${admin?'<div class="sbtns"><button class="btn pri" data-act="dnVals">Save</button></div>':''}`:''}</div>`}
+async function dnSaveCfg(fn){const c=clone(Store.c());c.dn=Object.assign({conv:[],def:'orig',proj:{},client:{},pv:{},vals:{}},c.dn||{});fn(c.dn);const ok=await Store.putCfg(c);if(ok===false)toast('Couldn’t save – only administrators can change naming');render();return ok}
+function dnEditSheet(id,from){const src=id?dnGet(id):(from?dnGet(from):{pat:'{company}-{project}-{type}-{seq}',digits:4,rev0:'P01',auto:true,rename:false,fname:'{docno} {title}',handover:'{docno}_{rev}_{title}',archive:'{docno}_{rev}_ARCHIVED_{date}'});
+ const lvl=src.lvl||'company';sheet(`<h3>${id?'Edit':'New'} naming convention</h3><div class="small">Use the fields in braces: ${Object.keys(DN_F).map(k=>`<code>{${k}}</code>`).join(' ')} <code>{docno}</code></div>
+ <label class="lb">Name</label><input class="in" id="dnx_n" value="${esc(id?src.n:(from?'Copy of '+src.n:''))}">
+ <label class="lb">Template for</label><select class="in" id="dnx_l">${[['company','Company'],['project','Project'],['client','Client']].map(([k,n])=>`<option value="${k}" ${lvl===k?'selected':''}>${n}</option>`).join('')}</select>
+ <label class="lb">Number pattern</label><input class="in" id="dnx_p" value="${esc(src.pat||'')}" data-notr>
+ <div class="grid2"><div><label class="lb">Sequence digits</label><input class="in" id="dnx_d" type="number" min="2" max="8" value="${esc(src.digits||4)}"></div><div><label class="lb">First revision</label><input class="in" id="dnx_r" value="${esc(src.rev0||'P01')}"></div></div>
+ <label class="lb">File name pattern</label><input class="in" id="dnx_f" value="${esc(src.fname||'{docno} {title}')}" data-notr>
+ <label class="lb">Handover name</label><input class="in" id="dnx_h" value="${esc(src.handover||'')}" data-notr><label class="lb">Archive name</label><input class="in" id="dnx_a" value="${esc(src.archive||'')}" data-notr>
+ <label class="row mt" style="gap:8px"><input type="checkbox" id="dnx_au" ${src.auto?'checked':''}> Number new uploads automatically</label><label class="row" style="gap:8px"><input type="checkbox" id="dnx_rn" ${src.rename?'checked':''}> Rename files to the pattern (the original name is kept)</label>
+ <div class="small mt">Example: <b id="dnx_ex" data-notr></b></div>
+ <div class="sbtns"><button class="btn pri" data-act="dnEditSave" data-id="${esc(id||'')}">Save</button>${id?`<button class="btn" data-act="dnEditDel" data-id="${esc(id)}" style="color:var(--bad)">Delete</button>`:''}<button class="btn" data-act="closeSheet">Close</button></div>`);
+ const ex=()=>{const o={project:'RVS',company:'ACM',originator:'ACM',volume:'ZZ',zone:'Z1',level:'01',location:'Core A',type:'DR',role:'A',seq:'1'.padStart(+$('#dnx_d').value||4,'0'),rev:$('#dnx_r').value,status:'S2',date:ymd(),title:'Ground floor plan'};o.docno=fill($('#dnx_p').value,o);$('#dnx_ex').textContent=o.docno+'  →  '+fill($('#dnx_f').value,o)+'.pdf'};document.querySelectorAll('#dnx_p,#dnx_d,#dnx_r,#dnx_f').forEach(e=>e.addEventListener('input',ex));ex()}
+Object.assign(H,{
+ dnTab:t=>{DNS.tab=t.dataset.k;render()},
+ dnDef:t=>dnSaveCfg(d=>{d.def=t.dataset.id}).then(()=>toast('Company default: '+dnGet(t.dataset.id).n)),
+ dnCopy:t=>dnEditSheet('',t.dataset.id),dnEdit:t=>dnEditSheet(t.dataset.id||''),
+ dnEditSave:async t=>{const n=up($('#dnx_n').value),pat=up($('#dnx_p').value);if(!n)return toast('Give the convention a name');if(pat&&!/\{seq\}/.test(pat))return toast('The number pattern needs {seq} so every number is different');
+  const id=t.dataset.id||'dn_'+uid();const c={id,n,lvl:$('#dnx_l').value,pat,digits:Math.min(8,Math.max(2,+$('#dnx_d').value||4)),rev0:up($('#dnx_r').value)||'P01',fname:up($('#dnx_f').value)||'{docno} {title}',handover:up($('#dnx_h').value),archive:up($('#dnx_a').value),auto:$('#dnx_au').checked,rename:$('#dnx_rn').checked};
+  await dnSaveCfg(d=>{d.conv=(d.conv||[]).filter(x=>x.id!==id).concat([c])});closeSheet();toast('Saved: '+n)},
+ dnEditDel:async t=>{const id=t.dataset.id;await dnSaveCfg(d=>{d.conv=(d.conv||[]).filter(x=>x.id!==id);if(d.def===id)d.def='orig';Object.keys(d.proj).forEach(k=>{if(d.proj[k]===id)delete d.proj[k]});Object.keys(d.client).forEach(k=>{if(d.client[k]===id)delete d.client[k]})});closeSheet();toast('Convention deleted – numbers already given stay as they are')},
+ dnVals:()=>dnSaveCfg(d=>{document.querySelectorAll('.dn_v').forEach(i=>{d.vals[i.dataset.k]=code(i.value)})}).then(()=>toast('Saved')),
+ dnPv:t=>{const pid=t.dataset.id;const v=DN().pv[pid]||{};sheet(`<h3>Fields for ${esc((projOf(pid)||{}).name||pid)}</h3><div class="grid2">${['project','originator','volume','zone','level','location','role','status'].map(k=>`<div><label class="lb">${esc(DN_F[k])}</label><input class="in dn_pf" data-k="${k}" value="${esc(v[k]||'')}"></div>`).join('')}</div><div class="sbtns"><button class="btn pri" data-act="dnPvSave" data-id="${esc(pid)}">Save</button><button class="btn" data-act="closeSheet">Close</button></div>`)},
+ dnPvSave:async t=>{const pid=t.dataset.id;const v=Object.fromEntries([...document.querySelectorAll('.dn_pf')].map(i=>[i.dataset.k,up(i.value)]).filter(([,x])=>x));await dnSaveCfg(d=>{d.pv[pid]=v});closeSheet();toast('Project fields saved')},
+ dnBulk:async()=>{const un=Object.values(Store.files||{}).filter(f=>f&&!f.officeId&&!f.deleted&&!(f.dn&&f.dn.no));let n=0,skip=0;for(const f0 of un){const f=clone(f0);const cv=dnConvFor(f.projectId).c;const use=cv.pat?cv:dnGet('iso');if(dnAssign(f,{conv:use})){await Store.put('files',f);n++}else skip++}render();toast('🏷 '+n+' files numbered'+(skip?' · '+skip+' skipped':''))},
+ dnCsv:()=>{const q=x=>'"'+String(x==null?'':x).replace(/"/g,'""')+'"';const rows=Object.values(Store.files||{}).filter(f=>f&&f.dn&&f.dn.no).sort((a,b)=>a.dn.no.localeCompare(b.dn.no)).map(f=>{const o=dnFields(f,dnGet(f.dn.conv));return [f.dn.no,f.dn.rev,o.status,o.title,(projOf(f.projectId)||{}).name||'',o.originator,o.type,o.role,f.orig||f.name,f.name,f.id,ymd(f.updatedAt||f.at)]});
+  download('Document register.csv',new Blob(['\ufeff'+[['Document no.','Revision','Status','Title','Project','Originator','Type','Role','Original filename','Current filename','Internal ID','Date']].concat(rows).map(r=>r.map(q).join(',')).join('\r\n')],{type:'text/csv'}),'text/csv')},
+ dnHandCsv:()=>{const q=x=>'"'+String(x==null?'':x).replace(/"/g,'""')+'"';const rows=Object.values(Store.files||{}).filter(f=>f&&!f.officeId&&!f.deleted).map(f=>[f.id,f.orig||f.name,(f.dn&&f.dn.no)||'',dnHand(f,'handover'),dnHand(f,'archive')]);
+  download('Handover and archive names.csv',new Blob(['\ufeff'+[['Internal ID','Original filename','Document no.','Handover name','Archive name']].concat(rows).map(r=>r.map(q).join(',')).join('\r\n')],{type:'text/csv'}),'text/csv')}});
+document.addEventListener('change',e=>{const t=e.target;if(!t)return;if(t.classList.contains('dn_pj'))dnSaveCfg(d=>{if(t.value)d.proj[t.dataset.id]=t.value;else delete d.proj[t.dataset.id]});else if(t.classList.contains('dn_cl'))dnSaveCfg(d=>{if(t.value)d.client[t.dataset.c]=t.value;else delete d.client[t.dataset.c]})});
+{const _h=vHome;vHome=function(){if(S.view==='dnum')return vDnum();return _h.apply(this,arguments)}}
+SEC_ADD.push(['dnum','🏷','Naming & numbering']);Object.assign(SEC_V,{dnum:'Document Control'});Object.assign(VIEW_MOD,{dnum:'docs'});Object.assign(PARENT,{dnum:'docs'});Object.assign(APPS,{dnum:['🏷','Naming & numbering']});
+window.DNX={dnConvFor,dnFields,dnAssign,dnNext,dnDup,dnUsed,dnNextRev,dnHand,dnAll,DN_BUILT};
+})();
+</script>
+
 </body>
 </html>
