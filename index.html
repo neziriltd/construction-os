@@ -20560,7 +20560,7 @@ function xf(e,dx,dy){const n=clone(e);if(n.a)n.a=[n.a[0]+dx,n.a[1]+dy,n.a[2]+dx,
 const cv=()=>$('#cad_cv');
 function S2W(sx,sy){const c=cv();return [C.v.cx+(sx-c.clientWidth/2)/C.v.z,C.v.cy-(sy-c.clientHeight/2)/C.v.z]}
 function W2S(x,y){const c=cv();return [c.clientWidth/2+(x-C.v.cx)*C.v.z,c.clientHeight/2-(y-C.v.cy)*C.v.z]}
-function fit(){const c=cv();if(!c)return;const b=bounds();if(!b){C.v={cx:10000,cy:7000,z:Math.min(c.clientWidth/30000,c.clientHeight/20000)};return}const w=Math.max(b[2]-b[0],1000),h=Math.max(b[3]-b[1],1000);C.v={cx:(b[0]+b[2])/2,cy:(b[1]+b[3])/2,z:Math.min(c.clientWidth/(w*1.15),c.clientHeight/(h*1.15))}}
+function fit(){const c=cv();if(!c)return;const b=bounds();if(!b){C.v={cx:10000,cy:7000,z:Math.min(c.clientWidth/30000,c.clientHeight/20000)};return}const w=Math.max(b[2]-b[0],10),h=Math.max(b[3]-b[1],10);C.v={cx:(b[0]+b[2])/2,cy:(b[1]+b[3])/2,z:Math.min(c.clientWidth/(w*1.15),c.clientHeight/(h*1.15))}}
 function draw(){if(C.raf)return;C.raf=requestAnimationFrame(()=>{C.raf=0;paint()})}
 function paint(){const c=cv();if(!c)return;const dpr=devicePixelRatio||1;const w=c.clientWidth,h=c.clientHeight;if(c.width!==Math.round(w*dpr)||c.height!==Math.round(h*dpr)){c.width=Math.round(w*dpr);c.height=Math.round(h*dpr)}
  const g=c.getContext('2d');g.setTransform(dpr,0,0,dpr,0,0);g.fillStyle='#0b1220';g.fillRect(0,0,w,h);
@@ -20588,7 +20588,7 @@ function ent(g,e,col,sel){g.strokeStyle=col;g.fillStyle=col;g.lineWidth=sel?2.4:
  else if(e.t==='h'){if(e.gr&&e.b&&e.b.length>=6){const B=e.b,q=[];for(let i=0;i<B.length;i+=2)q.push(W2S(B[i],B[i+1]));let x0=1e9,y0=1e9,x1=-1e9,y1=-1e9;q.forEach(([x,y])=>{x0=Math.min(x0,x);x1=Math.max(x1,x);y0=Math.min(y0,y);y1=Math.max(y1,y)});const cx=(x0+x1)/2,cy=(y0+y1)/2,rr=Math.hypot(x1-x0,y1-y0)/2,an=-(e.gr.a||0)*Math.PI/180;const gg=g.createLinearGradient(cx-Math.cos(an)*rr,cy-Math.sin(an)*rr,cx+Math.cos(an)*rr,cy+Math.sin(an)*rr);gg.addColorStop(0,e.gr.c1);gg.addColorStop(1,e.gr.c2);g.save();g.globalAlpha=0.75;g.fillStyle=gg;g.beginPath();q.forEach(([x,y],i)=>i?g.lineTo(x,y):g.moveTo(x,y));g.closePath();g.fill();g.restore()}g.lineWidth=sel?1.6:0.8;g.beginPath();(e.sg||[]).forEach(([a,b,c,d])=>{const [x1,y1]=W2S(a,b),[x2,y2]=W2S(c,d);g.moveTo(x1,y1);g.lineTo(x2,y2)});g.stroke()}
  else if(e.t==='c'){const [x,y]=W2S(e.c[0],e.c[1]);g.beginPath();g.arc(x,y,e.r*C.v.z,0,Math.PI*2);g.stroke()}
  else if(e.t==='a'){const [x,y]=W2S(e.c[0],e.c[1]);g.beginPath();g.arc(x,y,e.r*C.v.z,-e.a1*Math.PI/180,-e.a2*Math.PI/180,true);g.stroke()}
- else if(e.t==='t'){const [x,y]=W2S(e.p[0],e.p[1]);const px=Math.max(3,e.h*C.v.z);g.font=`600 ${px}px Barlow,system-ui,sans-serif`;g.textBaseline='alphabetic';g.fillText(e.s||'',x,y)}
+ else if(e.t==='t'){const [x,y]=W2S(e.p[0],e.p[1]);const px=Math.max(3,e.h*C.v.z);g.font=`600 ${px}px Barlow,system-ui,sans-serif`;g.textBaseline='alphabetic';if(e.rot){g.save();g.translate(x,y);g.rotate(-e.rot);g.fillText(e.s||'',0,0);g.restore()}else g.fillText(e.s||'',x,y)}
  else if(e.t==='d'){const o=dimGeo(e);const [a1,b1]=W2S(e.a[0],e.a[1]),[a2,b2]=W2S(e.a[2],e.a[3]),[p1x,p1y]=W2S(o.p1[0],o.p1[1]),[p2x,p2y]=W2S(o.p2[0],o.p2[1]);g.lineWidth=1;g.beginPath();g.moveTo(a1,b1);g.lineTo(p1x,p1y);g.moveTo(a2,b2);g.lineTo(p2x,p2y);g.moveTo(p1x,p1y);g.lineTo(p2x,p2y);g.stroke();
   [[p1x,p1y],[p2x,p2y]].forEach(([x,y])=>{g.beginPath();g.moveTo(x-4,y+4);g.lineTo(x+4,y-4);g.stroke()});const ang=Math.atan2(p2y-p1y,p2x-p1x);g.save();g.translate((p1x+p2x)/2,(p1y+p2y)/2);g.rotate(ang>Math.PI/2||ang<-Math.PI/2?ang+Math.PI:ang);g.font='600 12px Barlow,system-ui';g.textAlign='center';g.fillText(String(Math.round(o.L)),0,-4);g.restore()}}
 /* ---------- input ---------- */
@@ -20780,7 +20780,7 @@ function toDXF(){const o=[];const p=(c,v)=>{o.push(String(c),String(v))};const n
  W.ents.forEach(e=>{const ly=nm(e.ly);if(e.t==='h'){(e.sg||[]).forEach(q=>line(...q.map(v=>Math.round(v*100)/100),ly));return}if(e.t==='l')line(...e.a,ly);else if(e.t==='p'){p(0,'POLYLINE');p(8,ly);p(66,1);p(10,0);p(20,0);p(30,0);p(70,e.cl?1:0);for(let i=0;i<e.p.length;i+=2){p(0,'VERTEX');p(8,ly);p(10,e.p[i]);p(20,e.p[i+1]);p(30,0)}p(0,'SEQEND');p(8,ly)}
   else if(e.t==='pt'){p(0,'POINT');p(8,ly);p(10,e.c[0]);p(20,e.c[1]);p(30,0)}
   else if(e.t==='c'){p(0,'CIRCLE');p(8,ly);p(10,e.c[0]);p(20,e.c[1]);p(30,0);p(40,e.r)}else if(e.t==='a'){p(0,'ARC');p(8,ly);p(10,e.c[0]);p(20,e.c[1]);p(30,0);p(40,e.r);p(50,e.a1);p(51,e.a2)}
-  else if(e.t==='t')text(e.p[0],e.p[1],e.h,e.s,ly);else if(e.t==='d'){const g=dimGeo(e);line(e.a[0],e.a[1],g.p1[0],g.p1[1],ly);line(e.a[2],e.a[3],g.p2[0],g.p2[1],ly);line(g.p1[0],g.p1[1],g.p2[0],g.p2[1],ly);const ang=Math.atan2(g.p2[1]-g.p1[1],g.p2[0]-g.p1[0])*180/Math.PI;const h=Math.max(100,Math.round(g.L/40));text((g.p1[0]+g.p2[0])/2,(g.p1[1]+g.p2[1])/2+h*.4,h,String(Math.round(g.L)),ly,ang>90||ang<-90?ang+180:ang)}});
+  else if(e.t==='t')text(e.p[0],e.p[1],e.h,e.s,ly,e.rot?Math.round(e.rot*180/Math.PI*1000)/1000:0);else if(e.t==='d'){const g=dimGeo(e);line(e.a[0],e.a[1],g.p1[0],g.p1[1],ly);line(e.a[2],e.a[3],g.p2[0],g.p2[1],ly);line(g.p1[0],g.p1[1],g.p2[0],g.p2[1],ly);const ang=Math.atan2(g.p2[1]-g.p1[1],g.p2[0]-g.p1[0])*180/Math.PI;const h=Math.max(100,Math.round(g.L/40));text((g.p1[0]+g.p2[0])/2,(g.p1[1]+g.p2[1])/2+h*.4,h,String(Math.round(g.L)),ly,ang>90||ang<-90?ang+180:ang)}});
  p(0,'ENDSEC');p(0,'EOF');return o.join('\r\n')+'\r\n'}
 function renderTo(g,b,w,h,pad,paper){const sc=Math.min((w-2*pad)/(b[2]-b[0]||1),(h-2*pad)/(b[3]-b[1]||1));const save={...C.v};C.v={cx:(b[0]+b[2])/2,cy:(b[1]+b[3])/2,z:sc};const fakeCv={clientWidth:w,clientHeight:h};const real=cv;
  const w2s=(x,y)=>[w/2+(x-C.v.cx)*C.v.z,h/2-(y-C.v.cy)*C.v.z];const orig=window.__cadW2S;
@@ -21028,6 +21028,56 @@ Object.assign(H,{cadRoomCsv:()=>{const R=C.lastRooms||[];const rows=[['Room','Ar
  cadSchedCsv:()=>{const S=C.lastSched;if(!S)return;const tags=[...new Set(S.G.flatMap(g=>Object.keys(g.att)))];const rows=[['Block'].concat(tags).concat(['X (mm)','Y (mm)']).map(csvQ).join(',')].concat(S.G.map(g=>[g.bn].concat(tags.map(t=>g.att[t]||'')).concat(g.x?[D(g.x[0]),D(g.x[1])]:['','']).map(csvQ).join(',')));download((S.f?S.f.toUpperCase()+' ':'')+'schedule.csv',new Blob(['\ufeff'+rows.join('\r\n')],{type:'text/csv'}),'text/csv')}});
 Object.assign(ALIAS,{rooms:'roomsched',roomsched:'roomsched',schedule:'schedule',sched:'schedule',doors:'schedule',windows:'schedule'});
 CMDLIST.push(['ROOMSCHED','roomsched','Room schedule – names, areas, perimeters'],['SCHEDULE','schedule','Door, window or any block schedule with attributes']);
+/* ---------- PDFIMPORT: turn a PDF page's own line work and text into CAD objects – every line, arc, shape and word can then be
+   selected, moved, deleted, copied, trimmed or rewritten with the normal CAD commands, as AutoCAD's PDF import does.
+   Curves become short straight segments; filled areas come in as their outlines; scanned (picture-only) pages have no lines to convert. */
+async function pdfPageToCad(pdf,pageNo,mPerPt,extra){const L=await getPdfjsLib();const OPS=L.OPS;const pg=await pdf.getPage(pageNo);const v=pg.getViewport({scale:1});
+ const k=mPerPt>0?mPerPt*1000:25.4/72;const H=v.height;const T=(x,y,m)=>{const X=m[0]*x+m[2]*y+m[4],Y=m[1]*x+m[3]*y+m[5];const q=v.convertToViewportPoint(X,Y);return [Math.round(q[0]*k*100)/100,Math.round((H-q[1])*k*100)/100]};
+ const mul=(a,b)=>[a[0]*b[0]+a[2]*b[1],a[1]*b[0]+a[3]*b[1],a[0]*b[2]+a[2]*b[3],a[1]*b[2]+a[3]*b[3],a[0]*b[4]+a[2]*b[5]+a[4],a[1]*b[4]+a[3]*b[5]+a[5]];
+ const hexOf=a=>{if(typeof a==='string')return a.toLowerCase();if(a&&a.length>=3){const s=a[0]<=1&&a[1]<=1&&a[2]<=1?255:1;return '#'+[a[0],a[1],a[2]].map(x=>Math.round(x*s).toString(16).padStart(2,'0')).join('')}return '#000000'};
+ const ol=await pg.getOperatorList(L.AnnotationMode?{annotationMode:L.AnnotationMode.DISABLE}:{});const st=[];let g={m:[1,0,0,1,0,0],sc:'#000000',fc:'#000000'};let path=[],cur=null;const ents=[];const LIM=200000;
+ const sub=(o,c)=>{let i=0;const P=[];for(const op of o){if(op===OPS.moveTo){if(cur&&cur.length>=4)P.push(cur);cur=[c[i],c[i+1]];i+=2}else if(op===OPS.lineTo){(cur=cur||[]).push(c[i],c[i+1]);i+=2}
+   else if(op===OPS.curveTo||op===OPS.curveTo2||op===OPS.curveTo3){const n=op===OPS.curveTo?6:4;const a=c.slice(i,i+n);i+=n;if(!cur)cur=[a[a.length-2],a[a.length-1]];const x0=cur[cur.length-2],y0=cur[cur.length-1];let p1,p2,p3;
+    if(op===OPS.curveTo){p1=[a[0],a[1]];p2=[a[2],a[3]];p3=[a[4],a[5]]}else if(op===OPS.curveTo2){p1=[x0,y0];p2=[a[0],a[1]];p3=[a[2],a[3]]}else{p1=[a[0],a[1]];p2=[a[2],a[3]];p3=[a[2],a[3]]}
+    for(let s=1;s<=8;s++){const t=s/8,u=1-t;cur.push(u*u*u*x0+3*u*u*t*p1[0]+3*u*t*t*p2[0]+t*t*t*p3[0],u*u*u*y0+3*u*u*t*p1[1]+3*u*t*t*p2[1]+t*t*t*p3[1])}}
+   else if(op===OPS.closePath){if(cur&&cur.length>=4){cur.cl=1;P.push(cur)}cur=cur&&cur.length>=2?[cur[0],cur[1]]:null}
+   else if(op===OPS.rectangle){if(cur&&cur.length>=4)P.push(cur);const [x,y,w,h]=c.slice(i,i+4);i+=4;const r=[x,y,x+w,y,x+w,y+h,x,y+h];r.cl=1;P.push(r);cur=null}}
+  if(cur&&cur.length>=4){P.push(cur)}cur=null;return P};
+ const emit=(P,kind)=>{const col=kind==='f'?g.fc:g.sc;for(const raw of P){if(ents.length>=LIM)return;const q=[];for(let j=0;j+1<raw.length;j+=2){const t=T(raw[j],raw[j+1],g.m);if(!q.length||Math.abs(t[0]-q[q.length-2])>1e-6||Math.abs(t[1]-q[q.length-1])>1e-6)q.push(t[0],t[1])}
+   if(q.length<4)continue;const ly=(kind==='f'?'PDF fills ':'PDF lines ')+col;if(q.length===4&&!raw.cl)ents.push({t:'l',a:q,ly});else ents.push({t:'p',p:q,cl:raw.cl?1:0,ly})}};
+ const F=ol.fnArray,A=ol.argsArray;
+ for(let i=0;i<F.length&&ents.length<LIM;i++){const f=F[i],a=A[i];
+  if(f===OPS.save)st.push(Object.assign({},g,{m:g.m.slice()}));else if(f===OPS.restore){if(st.length)g=st.pop()}
+  else if(f===OPS.transform)g.m=mul(g.m,a);
+  else if(f===OPS.paintFormXObjectBegin){st.push(Object.assign({},g,{m:g.m.slice()}));if(a&&a[0]&&a[0].length===6)g.m=mul(g.m,a[0])}else if(f===OPS.paintFormXObjectEnd){if(st.length)g=st.pop()}
+  else if(f===OPS.setStrokeRGBColor)g.sc=hexOf(a&&a.length===1?a[0]:a);else if(f===OPS.setFillRGBColor)g.fc=hexOf(a&&a.length===1?a[0]:a);
+  else if(f===OPS.setStrokeGray)g.sc=hexOf([a[0],a[0],a[0]]);else if(f===OPS.setFillGray)g.fc=hexOf([a[0],a[0],a[0]]);
+  else if(f===OPS.constructPath){path=path.concat(sub(a[0],a[1]))}
+  else if(f===OPS.stroke||f===OPS.closeStroke){if(f===OPS.closeStroke)path.forEach(p=>p.cl=1);emit(path,'s');path=[]}
+  else if(f===OPS.fill||f===OPS.eoFill){path.forEach(p=>p.cl=1);emit(path,'f');path=[]}
+  else if(f===OPS.fillStroke||f===OPS.eoFillStroke||f===OPS.closeFillStroke||f===OPS.closeEOFillStroke){path.forEach(p=>p.cl=1);emit(path,'s');path=[]}
+  else if(f===OPS.endPath)path=[]}
+ let nt=0;try{const tc=await pg.getTextContent();for(const it of tc.items){const s=String(it.str||'').trim();if(!s)continue;const m=it.transform;const p=T(m[4],m[5],[1,0,0,1,0,0]);const fs=Math.hypot(m[2],m[3])||Math.hypot(m[0],m[1])||8;const rot=Math.atan2(m[1],m[0]);
+  const e={t:'t',p,s:s.slice(0,200),h:Math.max(0.1,Math.round(fs*k*0.72*100)/100),ly:'PDF text'};if(Math.abs(rot)>1e-3)e.rot=Math.round(rot*1e4)/1e4;ents.push(e);nt++}}catch(e){}
+ let nm=0;(extra||[]).forEach(it=>{const p=it.pts||[];const V=(x,y)=>[Math.round(x*k*100)/100,Math.round((H-y)*k*100)/100];const ly='Markups';try{
+  if(['line','len','arrow','cal'].includes(it.t)&&p.length>=4){ents.push({t:'l',a:V(p[0],p[1]).concat(V(p[2],p[3])),ly});nm++}
+  else if(['rect','cloud','hlink'].includes(it.t)&&p.length>=4&&!it.wo){const [a,b]=V(Math.min(p[0],p[2]),Math.min(p[1],p[3])),[c,d]=V(Math.max(p[0],p[2]),Math.max(p[1],p[3]));ents.push({t:'p',p:[a,b,c,b,c,d,a,d],cl:1,ly});nm++}
+  else if(it.t==='ellipse'&&p.length>=4){const cx=(p[0]+p[2])/2,cy=(p[1]+p[3])/2,rx=Math.abs(p[2]-p[0])/2,ry=Math.abs(p[3]-p[1])/2;const q=[];for(let s=0;s<36;s++){const a=s/36*2*Math.PI;q.push(...V(cx+rx*Math.cos(a),cy+ry*Math.sin(a)))}ents.push({t:'p',p:q,cl:1,ly});nm++}
+  else if(['poly','pen','plen','hl','polygon','area','perim','vol'].includes(it.t)&&p.length>=4){const q=[];for(let j=0;j+1<p.length;j+=2)q.push(...V(p[j],p[j+1]));ents.push({t:'p',p:q,cl:['polygon','area','perim','vol'].includes(it.t)?1:0,ly});nm++}
+  else if(['text','note','callout'].includes(it.t)&&it.txt&&p.length>=2){const x=it.t==='callout'?p[2]:p[0],y=it.t==='callout'?p[3]:p[1];const sz=+it.s||14;String(it.txt).split(/\r?\n/).forEach((l,i)=>{if(l.trim()){ents.push({t:'t',p:V(x,y+sz*(i+1)*1.2),s:l.slice(0,200),h:Math.max(0.1,Math.round(sz*k*0.72*100)/100),ly});nm++}})}}catch(e){}});
+ const lays=[...new Set(ents.map(e=>e.ly))];return {ents,layers:lays,text:nt,marks:nm,lines:ents.length-nt-nm,capped:ents.length>=LIM,scaled:mPerPt>0}}
+const cadLayCol=n=>{const m=/#([0-9a-f]{6})$/.exec(n);if(!m)return n==='PDF text'?'#e2e8f0':'#94a3b8';const c=m[1];const r=parseInt(c.slice(0,2),16),gg=parseInt(c.slice(2,4),16),b=parseInt(c.slice(4,6),16);return (r+gg+b)<120?'#e2e8f0':'#'+c};
+function cadAddImport(r){push();r.layers.forEach(n=>{if(!W.layers.some(l=>l.n===n))W.layers.push({n,c:cadLayCol(n),on:true})});W.ents.push(...r.ents);fit();commit();setTimeout(()=>{try{setTool('select');fit();draw()}catch(e){}},300)}
+async function cadPdfImport(src,pageNo,mPerPt,title,extra){const L=await getPdfjsLib();const pdf=src&&src.getPage?src:await L.getDocument({data:src}).promise;const n=Math.max(1,Math.min(pdf.numPages,pageNo||1));
+ const r=await pdfPageToCad(pdf,n,mPerPt,extra);if(!r.ents.length){toast('This page has no lines or text to convert – it looks like a scanned picture. Use ⬜ Whiteout and Text on the drawing instead.');return r}
+ const id=await ofCreate('cad',{title:(title||'PDF drawing')+(pdf.numPages>1?' – page '+n:'')+' (editable)',data:{cad:{ents:[],layers:LAYERS(),grid:1000}},noOpen:true});C.id=id;C.loaded=null;go('cad');
+ await new Promise(res=>setTimeout(res,80));cadAddImport(r);toast('✏ '+r.lines.toLocaleString()+' lines, '+r.text.toLocaleString()+' words'+(r.marks?' and '+r.marks+' markups':'')+' are now editable'+(r.scaled?' – at the drawing’s scale':' – in paper millimetres; set the drawing scale first for real sizes')+(r.capped?' (very large page – first 200,000 objects)':''));return r}
+window.cadPdfImport=cadPdfImport;window.pdfPageToCad=pdfPageToCad;
+Object.assign(RUN,{pdfimport:()=>{const i=document.createElement('input');i.type='file';i.accept='.pdf,application/pdf';i.onchange=async()=>{const f=i.files[0];if(!f)return;try{const L=await getPdfjsLib();const pdf=await L.getDocument({data:await f.arrayBuffer()}).promise;let n=1;if(pdf.numPages>1){n=+(prompt('Which page? (1 – '+pdf.numPages+')','1')||1)}
+  const r=await pdfPageToCad(pdf,n,0);if(!r.ents.length)return toast('That page has no lines or text – it looks like a scanned picture');cadAddImport(r);toast('⬆ '+r.lines+' lines and '+r.text+' words imported from '+f.name+' – in paper millimetres')}catch(e){toast('Couldn’t read that PDF')}};i.click()}});
+Object.assign(ALIAS,{pdfimport:'pdfimport',pdfi:'pdfimport',importpdf:'pdfimport'});
+CMDLIST.push(['PDFIMPORT','pdfimport','Turn a PDF page’s lines and text into editable drawing objects']);
+
 window.CADX={C,toDXF,fromDXF,get typed(){return typed},get click(){return click},setTool,finish,runCmd,NEWT,RUN,lenOf,ptAlong,get W(){return W}};
 }catch(e){console.error('cad',e)}})();
 </script>
@@ -24286,6 +24336,15 @@ H.dvOrig=async()=>{DV.showOrig=!DV.showOrig;closeSheet();await dvRenderPage();dv
 {const _s=sheet;sheet=function(h){if(typeof h==='string'&&h.startsWith('<h3>🧰 Tools</h3>')&&h.includes('data-act="dvpML"')&&!h.includes('dvOrig')&&DV&&DV.pdf)h=h.replace('<button class="btn" data-act="dvpML">',`<button class="btn" data-act="dvOrig">${DV.showOrig?'✏ Back to editing':'📄 Show as received'}</button><button class="btn" data-act="dvpML">`);return _s.call(this,h)}}
 {const _o=openDrawing;openDrawing=function(){DV.showOrig=false;return _o.apply(this,arguments)}}
 })();
+</script>
+
+<script>
+/* ---------- PDF TOOLS 4: ✏ Edit drawing content – opens the page in C-OS CAD with every line, shape and word as an object you can
+   select, move, delete or rewrite (at the drawing's scale when one is set). The uploaded drawing is kept as it is. */
+H.dvEditContent=async()=>{try{closeSheet()}catch(e){}if(!DV||!DV.doc)return;if(!DV.pdf){toast('This drawing is a picture – use ⬜ Whiteout and Text to change it');return}if(typeof window.cadPdfImport!=='function'){toast('CAD isn’t available on this device');return}
+ const s=dvScale();toast('✏ Converting page '+DV.page+' into editable lines and text…');try{await window.cadPdfImport(DV.pdf,DV.page,s?s.m:0,DV.doc.name+(DV.doc.rev?' Rev '+DV.doc.rev:''),Object.values(DV.items||{}).filter(i=>i.page===DV.page&&!(i.imp&&DV.showOrig)))}catch(e){console.error(e);toast('Couldn’t convert this page: '+(e&&e.message||''))}};
+{const _s=sheet;sheet=function(h){if(typeof h==='string'&&h.startsWith('<h3>🧰 Tools</h3>')&&h.includes('data-act="dvpML"')&&!h.includes('dvEditContent')&&typeof DV!=='undefined'&&DV.pdf)h=h.replace('<h3>🧰 Tools</h3>','<h3>🧰 Tools</h3><div class="note mt" style="border-left:6px solid #f59e0b"><b>Change anything on the drawing itself?</b> <button class="btn sm pri" data-act="dvEditContent">✏ Edit drawing content</button><div class="small mt">Every line, shape and word of this page becomes editable in C-OS CAD – select, move, delete, trim or rewrite. Your uploaded drawing is kept.</div></div>');return _s.call(this,h)}}
+{const _t=dvTop;dvTop=function(){_t.apply(this,arguments);try{const n=$('#dv_nm');if(!n||!DV.pdf)return;const bar=n.closest('.row')||n.parentElement&&n.parentElement.parentElement;if(!bar||bar.querySelector('[data-act=dvEditContent]'))return;const r=bar.querySelector('[data-act=dvrOpen]')||bar.querySelector('[data-act=dvSave]');if(r)r.insertAdjacentHTML('beforebegin','<button class="btn sm" data-act="dvEditContent" title="Edit the drawing’s own lines and text">✏ Edit</button>')}catch(e){}}}
 </script>
 
 </body>
