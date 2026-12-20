@@ -21078,6 +21078,108 @@ Object.assign(RUN,{pdfimport:()=>{const i=document.createElement('input');i.type
 Object.assign(ALIAS,{pdfimport:'pdfimport',pdfi:'pdfimport',importpdf:'pdfimport'});
 CMDLIST.push(['PDFIMPORT','pdfimport','Turn a PDF page’s lines and text into editable drawing objects']);
 
+/* ---------- CAD SCRIPTS & MACROS: run command scripts (.scr / .txt, one command or value per line, a blank line ends a command),
+   with variables (set w 5000), arithmetic ({w/2},0), loops (repeat 4 … end, $i counts from 0) – parametric drawings from one script.
+   Every run is previewed and approved first; a company can allow only scripts an administrator approved. MACRO records what you
+   type and click and saves it as a script. Library scripts can be given a command name and used like any built-in command.
+   SUGGEST lists commands that fit what is selected; a mistyped command gets "did you mean". The whole run undoes as one step. */
+const SCR={rec:null,quiet:0,cmdN:{}};
+const scrCfg=()=>{try{const c=Store.c()||{};return Object.assign({lib:[],only:false},c.cadScr||{})}catch(e){return {lib:[],only:false}}};
+const scrAdmin=()=>typeof myRole!=='function'||myRole()==='Admin';
+async function scrSaveCfg(fn){const c=clone(Store.c());c.cadScr=Object.assign({lib:[],only:false},c.cadScr||{});fn(c.cadScr);const ok=await Store.putCfg(c);if(ok===false)toast('Couldn’t save the script library');return ok}
+/* safe arithmetic: numbers, + - * / ^ ( ), variables, sqrt sin cos tan (degrees), abs, round, pi – nothing else is run */
+function scrCalc(src,V){const s=String(src);let i=0;const sp=()=>{while(s[i]===' ')i++};
+ const num=()=>{sp();const m=s.slice(i).match(/^(\d+\.?\d*|\.\d+)(e[+-]?\d+)?/i);if(m){i+=m[0].length;return +m[0]}const w=s.slice(i).match(/^[a-z_][a-z0-9_]*/i);if(w){i+=w[0].length;const n=w[0].toLowerCase();sp();
+  if(s[i]==='('){i++;const a=add();sp();if(s[i]!==')')throw Error('missing )');i++;const F={sqrt:Math.sqrt,abs:Math.abs,round:Math.round,floor:Math.floor,ceil:Math.ceil,sin:x=>Math.sin(x*Math.PI/180),cos:x=>Math.cos(x*Math.PI/180),tan:x=>Math.tan(x*Math.PI/180)}[n];if(!F)throw Error('unknown function '+n);return F(a)}
+  if(n==='pi')return Math.PI;if(V&&n in V){const v=+V[n];if(!isFinite(v))throw Error(n+' is not a number');return v}throw Error('unknown name '+n)}
+  if(s[i]==='('){i++;const a=add();sp();if(s[i]!==')')throw Error('missing )');i++;return a}if(s[i]==='-'){i++;return -pow()}throw Error('can’t read “'+s.slice(i,i+8)+'”')};
+ const pow=()=>{let a=num();sp();while(s[i]==='^'){i++;a=Math.pow(a,num());sp()}return a};
+ const mul=()=>{let a=pow();sp();while(s[i]==='*'||s[i]==='/'){const o=s[i++];const b=pow();a=o==='*'?a*b:a/b;sp()}return a};
+ const add=()=>{let a=mul();sp();while(s[i]==='+'||s[i]==='-'){const o=s[i++];const b=mul();a=o==='+'?a+b:a-b;sp()}return a};
+ const r=add();sp();if(i<s.length)throw Error('can’t read “'+s.slice(i,i+8)+'”');if(!isFinite(r))throw Error('result is not a number');return Math.round(r*1e6)/1e6}
+/* expand a script into the lines to type: variables, {expressions}, repeat loops. Returns {lines:[{t,n}], err} */
+function scrExpand(txt,V0){const src=String(txt||'').replace(/\r/g,'').split('\n');const V=Object.assign({},V0||{});const out=[];let err=null;
+ const sub=(l,n)=>l.replace(/\$([a-z_][a-z0-9_]*)/gi,(m,k)=>{k=k.toLowerCase();if(k in V)return String(V[k]);throw Error('line '+n+': $'+k+' is not set')}).replace(/\{([^{}]+)\}/g,(m,e)=>{try{return String(scrCalc(e,V))}catch(x){throw Error('line '+n+': '+x.message)}});
+ function run(a,b,depth){for(let j=a;j<b;j++){if(out.length>5000)throw Error('more than 5000 steps – split the script');const raw=src[j];const n=j+1;const l=raw.trim();
+  if(/^(;|#|\/\/)/.test(l))continue;let m=l.match(/^set\s+([a-z_][a-z0-9_]*)\s*=?\s*(.+)$/i);if(m){const e=sub(m[2],n);let v;try{v=scrCalc(e,V)}catch(x){v=e}V[m[1].toLowerCase()]=v;continue}
+  m=l.match(/^repeat\s+(.+)$/i);if(m){let d=1,k=j+1;for(;k<b;k++){const t=src[k].trim();if(/^repeat\s+/i.test(t))d++;else if(/^end$/i.test(t)&&!--d)break}if(k>=b)throw Error('line '+n+': repeat has no end');
+   const times=scrCalc(sub(m[1],n),V);if(!(times>=0&&times<=1000))throw Error('line '+n+': repeat 0 to 1000 times');const keep=V.i;for(let r=0;r<times;r++){V.i=r;run(j+1,k,depth+1)}V.i=keep;j=k;continue}
+  if(/^end$/i.test(l))throw Error('line '+n+': end without repeat');out.push({t:l?sub(l,n):'',n})}}
+ try{run(0,src.length,0)}catch(x){err=x.message}return {lines:out,err,V}}
+const SCR_BASE=new Set('l line pl pline rec rect c circle a arc t text dim di me m move co copy e erase p pan s select ro rotate sc scale mi mirror o offset ar array tr trim ex extend f corner h hatch pol polygon el ellipse aa area b block i insert spl spline s2 str stretch fil fillet cha chamfer br break j join x explode al align'.split(' '));
+const SCR_MAP={rectang:'rect',rectangle:'rect',polyline:'pline',mtext:'text',dimlinear:'dim',copyclip:'copy'};
+const scrNorm=w=>{w=String(w||'').toLowerCase().replace(/^[_.\-]+/,'');return SCR_MAP[w]&&!RUN[w]&&!NEWT[w]&&!(w in ALIAS)?SCR_MAP[w]:w};
+const scrKnown=w=>{const k=ALIAS[w]||w;return SCR_BASE.has(w)||!!RUN[k]||!!NEWT[k]||(w in ALIAS)};
+const SCR_RISK=['erase','e','delete','purge','pu','laydel','laymrg','overkill','clear','new','wblock'];
+function scrPreview(lines){const cmds={};lines.forEach(x=>{const w=(x.t||'').toLowerCase();if(/^[_.\-]*[a-z]+$/.test(w)){const n=scrNorm(w);if(scrKnown(n))cmds[ALIAS[n]||n]=(cmds[ALIAS[n]||n]||0)+1}});return {cmds,risk:Object.keys(cmds).filter(k=>SCR_RISK.includes(k))}}
+/* run: one undo step for the whole script */
+async function scrRun(txt,name){const E=scrExpand(txt);if(E.err){toast('Script stopped: '+E.err);return false}const u0=(C.undo||[]).length;const snap=clone(W);SCR.quiet++;let i=0,bad=null;
+ try{for(const x of E.lines){i++;if(!x.t){finish();continue}let t=x.t;if(/^[_.\-]*[a-z]+$/i.test(t)){const w=scrNorm(t);if(!scrKnown(w)&&(w.length>2||!C.tool||C.tool==='select')){bad='line '+x.n+': unknown command '+t.toUpperCase();break}t=w}typed(t)}finish()}catch(e){bad='line '+(E.lines[i-1]||{}).n+': '+e.message}finally{SCR.quiet--}
+ if(bad){W=snap;commit();toast('Script stopped and undone – '+bad);return false}
+ if(C.undo&&C.undo.length>u0+1){const first=C.undo[u0];C.undo.length=u0;C.undo.push(first);C.redo=[]}
+ toast('▶ '+(name||'Script')+' ran – '+E.lines.length+' steps. Undo takes it all back.');return true}
+/* typed lines: unknown words get "did you mean", custom commands from the library run, macros record */
+const lev=(a,b)=>{const d=[...Array(b.length+1).keys()];for(let i=1;i<=a.length;i++){let p=d[0];d[0]=i;for(let j=1;j<=b.length;j++){const t=d[j];d[j]=Math.min(d[j]+1,d[j-1]+1,p+(a[i-1]===b[j-1]?0:1));p=t}}return d[b.length]};
+function scrNames(){return [...new Set(Object.keys(RUN).concat(Object.keys(NEWT),Object.keys(ALIAS),[...SCR_BASE]))].filter(k=>/^[a-z]+$/.test(k)&&k.length>1)}
+function scrMean(w){w=w.toLowerCase();const L=scrNames().map(k=>[k,lev(w,k)]).filter(([k,d])=>d<=Math.max(1,Math.floor(w.length/3))).sort((a,b)=>a[1]-b[1]||a[0].length-b[0].length);return L.slice(0,3).map(x=>x[0])}
+function scrLib(cmd){cmd=String(cmd||'').toLowerCase();return scrCfg().lib.find(s=>s.cmd&&s.cmd.toLowerCase()===cmd)}
+{const _t=typed;typed=function(v){const s=String(v==null?'':v).trim();if(SCR.rec&&!SCR.quiet)SCR.rec.push(s);
+ if(!SCR.quiet&&/^[a-z][a-z0-9]*$/i.test(s)){const lb=scrLib(s);if(lb&&!RUN[s.toLowerCase()]&&!ALIAS[s.toLowerCase()]){scrAsk(lb.txt,lb);return}
+  const k=ALIAS[s.toLowerCase()]||s.toLowerCase();SCR.cmdN[k]=(SCR.cmdN[k]||0)+1;
+  if(SCR_MAP[s.toLowerCase()]&&!scrKnown(s.toLowerCase()))return _t.call(this,SCR_MAP[s.toLowerCase()]);if(!scrKnown(s.toLowerCase())&&s.length>2){const m=scrMean(s);if(m.length&&!C.tool){toast('Unknown command '+s.toUpperCase()+' – did you mean '+m.map(x=>x.toUpperCase()).join(', ')+'?');return}}}
+ return _t.apply(this,arguments)}}
+{const _c=click;click=function(p){if(SCR.rec&&!SCR.quiet){const x=Array.isArray(p)?p[0]:p&&p.x,y=Array.isArray(p)?p[1]:p&&p.y;if(isFinite(x)&&isFinite(y))SCR.rec.push(Math.round(x*100)/100+','+Math.round(y*100)/100)}return _c.apply(this,arguments)}}
+{const _f=finish;finish=function(){if(SCR.rec&&!SCR.quiet&&SCR.rec[SCR.rec.length-1]!=='')SCR.rec.push('');return _f.apply(this,arguments)}}
+{const _s=setTool;setTool=function(k){if(SCR.rec&&!SCR.quiet&&k&&k!=='select'&&SCR.rec[SCR.rec.length-1]!==k)SCR.rec.push(k);return _s.apply(this,arguments)}}
+/* approval sheet */
+function scrAsk(txt,lib){const E=scrExpand(txt);const cfg=scrCfg();const approved=lib&&lib.ok;
+ if(cfg.only&&!scrAdmin()&&!approved){sheet(`<h3>▶ Run script</h3><div class="note mt">Your company runs only scripts an administrator approved. Save this script to the library and ask an administrator to approve it.</div><div class="sbtns"><button class="btn" data-act="scrToLib">Save to library</button><button class="btn" data-act="closeSheet">Close</button></div>`);SCR.pending=txt;return}
+ if(E.err){sheet(`<h3>▶ Run script</h3><div class="note mt" style="color:var(--bad)">This script can’t run: ${esc(E.err)}</div><div class="sbtns"><button class="btn" data-act="scrEdit">Edit</button><button class="btn" data-act="closeSheet">Close</button></div>`);SCR.pending=txt;return}
+ const P=scrPreview(E.lines);SCR.pending=txt;SCR.pendName=lib&&lib.n;
+ sheet(`<h3>▶ Approve and run${lib?' – '+esc(lib.n):''}</h3><div class="sub">${E.lines.length} steps${approved?' · approved by '+esc(lib.ok.by)+' '+esc(fmtDT(lib.ok.at)):''}</div>
+ <div class="small mt">Commands it uses: ${Object.entries(P.cmds).map(([k,n])=>`<code>${esc(k.toUpperCase())}</code>×${n}`).join(' ')||'none'}</div>
+ ${P.risk.length?`<div class="note mt" style="border-color:var(--bad)">⚠ It removes or replaces objects (${P.risk.map(x=>x.toUpperCase()).join(', ')}). You can undo the whole run in one step.</div>`:''}
+ ${Object.keys(E.V).length?`<div class="small mt">Values: ${Object.entries(E.V).map(([k,v])=>esc(k)+' = '+esc(v)).join(' · ')}</div>`:''}
+ <pre class="small mt" style="max-height:200px;overflow:auto;background:#f8fafc;padding:8px;border-radius:8px" data-notr>${esc(E.lines.slice(0,200).map(x=>x.t||'↵').join('\n'))}${E.lines.length>200?'\n…':''}</pre>
+ <div class="sbtns"><button class="btn pri" data-act="scrGo">Approve and run</button><button class="btn" data-act="scrEdit">Edit</button><button class="btn" data-act="closeSheet">Cancel</button></div>`)}
+function scrSheet(txt){const cfg=scrCfg();const adm=scrAdmin();
+ sheet(`<h3>📜 Scripts & macros</h3><div class="sub">One command or value per line, a blank line ends a command. <code>set w 5000</code> · <code>{w/2},0</code> · <code>repeat 4</code> … <code>end</code> ($i counts 0, 1, 2…) · lines starting ; are notes.</div>
+ <textarea class="in mt" id="scr_t" rows="9" style="font:13px ui-monospace,Menlo,monospace" placeholder="set w 6000&#10;set h 4000&#10;rectang&#10;0,0&#10;$w,$h&#10;&#10;repeat 3&#10;circle&#10;{1000+$i*2000},{h/2}&#10;400&#10;end">${esc(txt||SCR.pending||'')}</textarea>
+ <div class="row mt" style="gap:6px;flex-wrap:wrap"><button class="btn pri" data-act="scrRunT">▶ Check and run</button><label class="btn" style="cursor:pointer">📂 Open .scr / .txt<input type="file" id="scr_f" accept=".scr,.txt,text/plain" hidden></label><button class="btn" data-act="scrSaveT">💾 Save to library</button><button class="btn" data-act="scrRec">${SCR.rec?'⏹ Stop recording':'⏺ Record a macro'}</button><button class="btn" data-act="scrDl">⬇ .scr</button></div>
+ <h3 class="mt">Library</h3>${adm?`<label class="row small" style="gap:6px"><input type="checkbox" id="scr_only" ${cfg.only?'checked':''}> Only scripts approved by an administrator can be run by others</label>`:''}
+ <div class="list mt">${cfg.lib.map(s=>`<div class="item"><div class="grow"><div class="t">${esc(s.n)}${s.cmd?' · <code>'+esc(s.cmd.toUpperCase())+'</code>':''}</div><div class="meta">${esc(s.by||'')} · ${s.ok?'✓ approved by '+esc(s.ok.by):'not approved'}</div></div><button class="btn sm" data-act="scrLibRun" data-id="${esc(s.id)}">▶</button><button class="btn sm" data-act="scrLibOpen" data-id="${esc(s.id)}">Edit</button>${adm?`<button class="btn sm" data-act="scrLibOk" data-id="${esc(s.id)}">${s.ok?'Withdraw':'Approve'}</button><button class="btn sm" data-act="scrLibDel" data-id="${esc(s.id)}">🗑</button>`:''}</div>`).join('')||'<div class="empty">No saved scripts yet.</div>'}</div>
+ <div class="sbtns"><button class="btn" data-act="closeSheet">Close</button></div>`);
+ setTimeout(()=>{const f=$('#scr_f');f&&f.addEventListener('change',async()=>{const x=f.files[0];if(!x)return;if(x.size>500000)return toast('Script files up to 500 KB');$('#scr_t').value=(await x.text()).replace(/^\ufeff/,'');SCR.pendName=x.name.replace(/\.[^.]+$/,'')});
+  const o=$('#scr_only');o&&o.addEventListener('change',()=>scrSaveCfg(c=>{c.only=o.checked}).then(()=>toast(o.checked?'Only approved scripts can be run':'Anyone can run scripts after checking them')))},40)}
+/* SUGGEST: commands that fit the selection, then the ones you use most */
+const SUG={l:['offset','trim','extend','fillet','chamfer','break','lengthen','dimlinear','array','mirror'],p:['pedit','offset','explode','area','hatch','fillet','divide','measure'],c:['offset','array','dimdiameter','dimradius','divide','break'],a:['offset','lengthen','dimarc','dimradius'],t:['mtext','scaletext','justifytext','find','style'],i:['explode','bedit','attedit','refedit','wblock'],h:['hatchedit','area','explode'],d:['dimstyle','dimbreak','dimspace']};
+function scrSuggest(){const sel=[...(C.sel||[])].map(i=>W.ents[i]).filter(Boolean);const types=[...new Set(sel.map(e=>e.t))];const has=k=>scrKnown(k);
+ let L=[];types.forEach(t=>(SUG[t]||[]).forEach(k=>{if(has(k)&&!L.includes(k))L.push(k)}));if(sel.length>1)['group','block','align','move','copy','rotate','scale','mirror'].forEach(k=>{if(has(k)&&!L.includes(k))L.push(k)});
+ if(!sel.length)['line','pline','rectang','circle','dimlinear','mtext','hatch','layer'].forEach(k=>{if(has(k)&&!L.includes(k))L.push(k)});
+ const fav=Object.entries(SCR.cmdN).sort((a,b)=>b[1]-a[1]).map(x=>x[0]).filter(k=>has(k)&&!L.includes(k)).slice(0,6);return {L:L.slice(0,12),fav,types,n:sel.length}}
+Object.assign(RUN,{
+ script:()=>scrSheet(),scr:()=>scrSheet(),
+ macro:()=>{if(SCR.rec){H.scrRec();return}SCR.rec=[];toast('⏺ Recording – draw as usual, then type MACRO again to stop')},
+ suggest:()=>{const s=scrSuggest();sheet(`<h3>💡 Suggested commands</h3><div class="sub">${s.n?s.n+' selected ('+s.types.join(', ')+')':'Nothing selected'}</div><div class="mchips mt">${s.L.map(k=>`<button data-act="cadRun" data-k="${k}">${esc(k.toUpperCase())}</button>`).join('')}</div>${s.fav.length?`<div class="small mt">You use most</div><div class="mchips">${s.fav.map(k=>`<button data-act="cadRun" data-k="${k}">${esc(k.toUpperCase())}</button>`).join('')}</div>`:''}<div class="sbtns"><button class="btn" data-act="closeSheet">Close</button></div>`)}});
+Object.assign(ALIAS,{scr:'script',runscript:'script',macro:'macro',rec:'macro',suggest:'suggest',sug:'suggest'});
+CMDLIST.push(['SCRIPT','script','Run a command script (.scr) – variables, loops, approval'],['MACRO','macro','Record what you do as a script'],['SUGGEST','suggest','Commands that fit the selection']);
+Object.assign(H,{
+ scrRunT:()=>{const t=$('#scr_t').value;SCR.pending=t;closeSheet();scrAsk(t,null)},
+ scrGo:async()=>{const t=SCR.pending;closeSheet();await scrRun(t,SCR.pendName)},
+ scrEdit:()=>scrSheet(SCR.pending),
+ scrRec:()=>{if(SCR.rec){const L=SCR.rec;SCR.rec=null;while(L.length&&L[L.length-1]==='')L.pop();SCR.pending=L.join('\n')+'\n';SCR.pendName='Macro '+fmtDT(Date.now());scrSheet(SCR.pending);toast('⏹ Recorded '+L.length+' steps – save it to the library to reuse it')}else{SCR.rec=[];closeSheet();toast('⏺ Recording – draw as usual, then tap ⏹ in Scripts or type MACRO')}},
+ scrDl:()=>{const t=$('#scr_t').value;download((SCR.pendName||'script')+'.scr',new Blob([t.replace(/\n/g,'\r\n')],{type:'text/plain'}),'text/plain')},
+ scrSaveT:()=>{SCR.pending=$('#scr_t').value;H.scrToLib()},
+ scrToLib:()=>sheet(`<h3>💾 Save script</h3><label class="lb">Name</label><input class="in" id="scr_n" value="${esc(SCR.pendName||'')}"><label class="lb">Command name (optional – type it in the command box to run the script)</label><input class="in" id="scr_c" placeholder="e.g. gridbays"><div class="sbtns"><button class="btn pri" data-act="scrLibSave">Save</button><button class="btn" data-act="closeSheet">Cancel</button></div>`),
+ scrLibSave:async()=>{const n=($('#scr_n').value||'').trim();const c=($('#scr_c').value||'').trim().toLowerCase();if(!n)return toast('Give the script a name');if(c&&(!/^[a-z][a-z0-9]{1,19}$/.test(c)))return toast('Command names: letters and numbers, starting with a letter');if(c&&(RUN[c]||NEWT[c]||ALIAS[c]))return toast(c.toUpperCase()+' is already a built-in command');
+  const s={id:'scr_'+uid(),n,cmd:c||'',txt:SCR.pending||'',by:me(),at:Date.now(),ok:scrAdmin()?{by:me(),at:Date.now()}:null};await scrSaveCfg(x=>{x.lib=x.lib.filter(y=>!(c&&y.cmd===c)).concat([s])});closeSheet();toast('Saved'+(c?' – type '+c.toUpperCase()+' to run it':''))},
+ scrLibRun:t=>{const s=scrCfg().lib.find(x=>x.id===t.dataset.id);if(s){closeSheet();scrAsk(s.txt,s)}},
+ scrLibOpen:t=>{const s=scrCfg().lib.find(x=>x.id===t.dataset.id);if(s){SCR.pendName=s.n;scrSheet(s.txt)}},
+ scrLibOk:t=>scrSaveCfg(c=>{const s=c.lib.find(x=>x.id===t.dataset.id);if(s)s.ok=s.ok?null:{by:me(),at:Date.now()}}).then(()=>scrSheet($('#scr_t')&&$('#scr_t').value)),
+ scrLibDel:t=>scrSaveCfg(c=>{c.lib=c.lib.filter(x=>x.id!==t.dataset.id)}).then(()=>scrSheet($('#scr_t')&&$('#scr_t').value))});
+window.CADSCR={scrExpand,scrCalc,scrRun,scrMean,scrSuggest,SCR,scrNames,lev};
+
+
 window.CADX={C,toDXF,fromDXF,get typed(){return typed},get click(){return click},setTool,finish,runCmd,NEWT,RUN,lenOf,ptAlong,get W(){return W}};
 }catch(e){console.error('cad',e)}})();
 </script>
@@ -23723,7 +23825,7 @@ const ENGAPPS=[
    ['Drawing management','Layers~y~cadlist;Layer isolation~y~cadlist;Layer freezing~p~cadlist~Acts as layer off – there are no viewports yet;Layer locking~y~cadlist;Blocks~y~cadlist~Placed as tagged groups and counted with BCOUNT;Attributes~y~cadlist~ATTDEF, ATTEDIT, BATTMAN – values asked when a block is placed;External references~n;Drawing templates~y~cadlist;Sheet sets~n;Layouts~n;Viewports~n;Plotting~y~cadlist~PDF to scale with title block;PDF publishing~p~cadlist~One sheet at a time;Drawing comparison~p~pdftools~Compare two PDFs in PDF Tools;Revision control~p~drawings~Revision letter on drawings;Recovery~p~bin~Saved as you draw, deleted items go to the Recycle Bin;File auditing~y~cadlist~AUDIT command;Drawing cleanup~y~cadlist~OVERKILL and PURGE'],
    ['3D CAD','Extrusion~p~bim~Plan to 3D turns walls, slabs and chambers into 3D;Revolve~n;Sweep~n;Loft~n;Solid modelling~n;Surface modelling~n;Mesh modelling~n;Boolean operations~n;Sectioning~p~bim~Section cut in the 3D viewer;Parametric constraints~n;3D transformations~n;Materials~n;Basic rendering~p~bim~Shaded, wireframe and X-ray views'],
    ['Specialist toolsets','General CAD~y~cadlist;Architectural CAD~p~cadlist~Walls with MLINE;Mechanical CAD~n;Electrical CAD~n;MEP CAD~n;Plant and piping CAD~n;Map and GIS CAD~n;Raster drawing conversion~n;Survey CAD~n'],
-   ['CAD AI','Interpret drawing instructions~p~cadlist~AI sketch turns a description into a drawing;Suggest commands~n;Generate basic geometry~p~cadlist~AI sketch;Identify possible drawing errors~p~cadlist~AUDIT finds broken objects (not AI yet);Compare revisions~n;Suggest drawing corrections~n;Extract measurements~y~cadlist~DATAEXTRACTION to CSV;Generate drawing schedules~y~cadlist~Room, door, window and block schedules, TABLE and data extraction;CAD automation~n;Scripts for approved execution~n'],
+   ['CAD AI','Interpret drawing instructions~p~cadlist~AI sketch turns a description into a drawing;Suggest commands~y~cadlist~SUGGEST for the selection and the commands you use; did-you-mean for typos;Generate basic geometry~p~cadlist~AI sketch;Identify possible drawing errors~p~cadlist~AUDIT finds broken objects (not AI yet);Compare revisions~n;Suggest drawing corrections~n;Extract measurements~y~cadlist~DATAEXTRACTION to CSV;Generate drawing schedules~y~cadlist~Room, door, window and block schedules, TABLE and data extraction;CAD automation~y~cadlist~Scripts, macros and named commands; one undo for a whole run;Scripts for approved execution~y~cadlist~Every run previewed and approved; company setting: only administrator-approved scripts'],
    ['File compatibility (tested)','DWG~n~~Closed AutoCAD format – save as DXF from AutoCAD;DXF~y~cadlist~Import and export;DGN~n;STEP~n;IGES~n;STL~p~bim~View in 3D only;OBJ~p~bim~View in 3D only;GLB~p~bim~View in 3D only;SVG~p~cadlist~Export only;PDF~y~cadlist~Export to scale; markups in Drawings & PDFs']]},
  {id:'engpdf',ic:'📑',n:'C-OS PDF & Bluebeam AI™',p:'Construction PDFs and drawings: open, edit, mark up, measure to scale, review and take off quantities.',
   open:[['drawings','🗺','Drawings & PDFs – markups & measuring'],['pdftools','🧰','PDF Tools'],['takeoff','📦','Take-off – bill of quantities'],['qto','💷','Estimate builder (Finance)'],['docsreview','🔎','C-OS Docs Review']],
@@ -23774,7 +23876,7 @@ const ENGAPPS=[
  {id:'engai',ic:'🧠',n:'C-OS Engineering AI™',p:'Shared engineering services: calculations, units, coordinates, standards by country, AI assistance and automation.',
   open:[['global','🌍','Countries, standards & units'],['calcs','📏','Calculations'],['know','📚','C-OS Knowledge – laws & standards'],['ai','✦','Site AI'],['autos','⚡','Automations'],['hooks','🔌','Webhooks & API']],
   S:[['Engineering calculations','Structural calculations~p~calcs;Civil calculations~p~calcs;Mechanical calculations~p~calcs~Heat loss, ducts, pumps;Electrical calculations~p~calcs~Current and voltage drop;Hydraulic calculations~p~calcs;Geotechnical calculations~y~calcs~Bearing, retaining wall, slope, settlement, pile;Engineering unit conversion~y~global;Formula management~p~calcs~Every formula shown;Calculation reporting~y~reg:calc'],
-   ['Engineering programming','CAD scripting~p~cadlist~Typed commands, no scripts yet;Python-based automation~n;Supported C# integrations~n;Engineering macros~n;Parametric scripting~n;Computational design~n;Formula automation~n;Custom engineering tools~n;Plugin framework~n;Engineering APIs~p~hooks~Webhooks & API'],
+   ['Engineering programming','CAD scripting~y~cadlist~SCRIPT: .scr / .txt command scripts with AutoCAD spellings;Python-based automation~n;Supported C# integrations~n;Engineering macros~y~cadlist~MACRO records what you type and click and saves it as a script;Parametric scripting~y~cadlist~Script variables, {arithmetic} and repeat loops;Computational design~n;Formula automation~n;Custom engineering tools~y~cadlist~Library scripts with their own command names, approved by an administrator;Plugin framework~n;Engineering APIs~p~hooks~Webhooks & API'],
    ['Simulation','Structural simulation~n;Mechanical simulation~n;Thermal simulation~n;Fluid simulation~n;Environmental simulation~n;Construction sequence simulation~n;Engineering optimisation~n'],
    ['Global standards','ISO~p~global~Names as starting points, no clause checking;Eurocodes~p~global;National Annexes~p~global;British Standards~p~global;Applicable US standards~p~global;Canadian Standards~p~global;Australian and New Zealand Standards~p~global;National regulations~p~global;Local authority requirements~p~global~Recorded per project'],
    ['AI assistant','Natural-language engineering commands~p~ai~Site AI;Technical document search~p~docsreview;Calculation assistance~n;Design review assistance~n;Standards lookup~p~know;Engineering report generation~p~ai;Workflow automation~y~autos;Technical recommendations~n']]}];
