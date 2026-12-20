@@ -56,3 +56,4 @@ rev_test
 m3_test
 geo_cad_test
 chk_test
+disc_test
