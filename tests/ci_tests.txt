@@ -55,3 +55,4 @@ lay_test
 rev_test
 m3_test
 geo_cad_test
+chk_test
