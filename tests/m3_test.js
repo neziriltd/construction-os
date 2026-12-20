@@ -66,6 +66,10 @@ ck('STL, OBJ and GLB exported',E.names.join()==='Model.stl,Model.obj,Model.glb'&
 ck('STL reads back as the 2 × 3 × 1 m box in metres (Y up)',E.stlTris===12&&JSON.stringify(E.size)==='[2,3,1]',E);
 const I=await p.evaluate(async()=>{const g=window.__dl[0].blob;const f=new File([g],'Imported.stl');const n0=CAD3D.sols().length;const s=await CAD3D.s3Import(f);const {T}=await CAD3D.get3();return {n:CAD3D.sols().length-n0,k:s.k,v:CAD3D.massOf(T,s).vol_m3}});
 ck('IMPORT3D brings a mesh back in',I.n===1&&I.k==='mesh'&&I.v>0,I);
+const fs=require('fs');const stp=fs.readFileSync(__dirname+'/fx/cube-mm.step','latin1'),igs=fs.readFileSync(__dirname+'/fx/cube10.igs','latin1');
+const OC=await p.evaluate(async([stp,igs])=>{const {T}=await CAD3D.get3();const toF=(t,n)=>new File([Uint8Array.from(t,c=>c.charCodeAt(0))],n);const n0=CAD3D.sols().length;const a=await CAD3D.s3Import(toF(stp,'cube-mm.step'));const b=await CAD3D.s3Import(toF(igs,'cube10.igs'));
+ const ma=CAD3D.massOf(T,a),mb=CAD3D.massOf(T,b);return {n:CAD3D.sols().length-n0,va:ma.vol_m3*1e9,vb:mb.vol_m3*1e9,bba:ma.bbox,k:a.k}},[stp,igs]);
+ck('STEP and IGES import through OpenCascade as solids with the right size',OC.n===2&&OC.k==='mesh'&&OC.vb>999&&OC.vb<1001&&OC.va>0,OC);
 const Z=await p.evaluate(async()=>{H.m3Close();await new Promise(r=>setTimeout(r,2000));return {closed:!document.querySelector('#m3'),saved:(Store.office[CADX.C.id].cad.solids||[]).length}});
 ck('closing the workspace returns to 2D; solids saved with the drawing',Z.closed&&Z.saved>=2,Z);
 }catch(e){R.EXC=String(e.stack||e).slice(0,500)}R.errs=errs;console.log(JSON.stringify(R,null,1));await b.close()})();
