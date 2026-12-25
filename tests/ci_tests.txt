@@ -60,3 +60,5 @@ disc_test
 pdf5_test
 dvlay_test
 cmp_test
+bat_test
+pdfa_test
