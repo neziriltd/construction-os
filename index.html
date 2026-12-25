@@ -20915,7 +20915,7 @@ const RUN={
  laydel:()=>{const n=prompt('Delete which layer and everything on it?\n'+W.layers.filter(l=>l.n!=='0').map(l=>l.n).join(', '));if(!n||n==='0'||!W.layers.some(l=>l.n===n))return;const k=W.ents.filter(e=>e.ly===n).length;if(!confirm('Delete layer “'+n+'” and its '+k+' object(s)?'))return;push();W.ents=W.ents.filter(e=>e.ly!==n);W.layers=W.layers.filter(l=>l.n!==n);if(C.layer===n)C.layer='0';C.sel.clear();commit();render(true);toast('🗑 Layer deleted – ↶ Undo brings back the objects')}};
 RUN.layfrz=RUN.layoff;RUN.laythw=RUN.layon;
 const ALIAS={po:'point',point:'point',xl:'xline',xline:'xline',ray:'ray',do:'donut',donut:'donut',revcloud:'revcloud',div:'divide',divide:'divide',measure:'measure',len:'lengthen',lengthen:'lengthen',overkill:'overkill',pe:'pedit',pedit:'pedit',ma:'matchprop',matchprop:'matchprop',dr:'front',draworder:'front',reverse:'reverse',dan:'dimangular',dimangular:'dimangular',dra:'dimradius',dimradius:'dimradius',ddi:'dimdiameter',dimdiameter:'dimdiameter',cm:'centermark',centermark:'centermark',mld:'mleader',mleader:'mleader',li:'list',list:'list',id:'id',un:'units',units:'units',pu:'purge',purge:'purge',layiso:'layiso',layuniso:'layuniso',layoff:'layoff',layon:'layon',layfrz:'layfrz',laythw:'laythw',laylock:'laylock',layulk:'layulk',laymrg:'laymrg',laydel:'laydel'};
-function runCmd(k){k=ALIAS[String(k).toLowerCase()]||k;if(k==='measure'&&!C.sel.size){setTool('measure');return true}if(RUN[k]&&!(k==='donut'&&C.dn&&false)){RUN[k]();return true}if(NEWT[k]){C.mpSrc=null;setTool(k);return true}return false}
+function runCmd(k){k=ALIAS[String(k).toLowerCase()]||String(k).toLowerCase();if(k==='measure'&&!C.sel.size){setTool('measure');return true}if(RUN[k]&&!(k==='donut'&&C.dn&&false)){RUN[k]();return true}if(NEWT[k]){C.mpSrc=null;setTool(k);return true}return false}
 {const _k=click;click=function(p){if(NEWT[C.tool])return NEWT[C.tool](p);return _k.apply(this,arguments)}}
 {const _t=typed;typed=function(v){const s=String(v||'').trim();if(/^[a-z]+$/i.test(s)&&runCmd(s))return;if(C.tool==='donut'){const n=s.split(/[,;\s]+/).map(Number);if(n.length===2&&n[1]>n[0]&&n[0]>=0){C.dn=n;toast('Donut Ø'+n[0]+' / Ø'+n[1]+' – tap the centre');return}}return _t.apply(this,arguments)}}
 {const _h=hit;hit=function(x,y){const i=_h(x,y);if(i!=null&&lay(W.ents[i].ly).lock){let best=null,bd=8/C.v.z;W.ents.forEach((e,j)=>{const L=lay(e.ly);if(!L.on||L.lock)return;const d=hitD(e,x,y);if(d<bd){bd=d;best=j}});return best}return i}}
@@ -21085,10 +21085,51 @@ Object.assign(RUN,{
    R.forEach(r=>{const pts=[];for(let i=0;i<r.e.p.length;i+=2)pts.push([r.e.p[i],r.e.p[i+1]]);
     if(+o.fl>0){sols().push({id:s3id(),n:'Floor – '+r.name,k:'extrude',pts,h:+o.fl,z:z-o.fl,mat:'concrete',xf:{},from:'build3d'});nf++}
     if(+o.rf>0){const hh=Math.max(...Q.map(e=>e.wall.h));sols().push({id:s3id(),n:'Roof – '+r.name,k:'extrude',pts,h:+o.rf,z:z+hh,mat:'concrete',xf:{},from:'build3d'});nr++}});
-   C.last3d={walls:nw,floors:nf,roofs:nr};commit();m3Open();toast('🏗 3D building: '+nw+' walls'+(nf?', '+nf+' floors':'')+(nr?', '+nr+' roofs':'')+' – door and window openings are not cut yet')})}
+   C.last3d={walls:nw,floors:nf,roofs:nr};commit();m3Open();toast('🏗 3D building: '+nw+' walls'+(nf?', '+nf+' floors':'')+(nr?', '+nr+' roofs':'')+' – doors and windows placed on WALL walls leave openings')})}
 });
 Object.assign(ALIAS,{wall:'wall',wa:'wall',buildmodel:'buildmodel',bm:'buildmodel'});
 CMDLIST.push(['WALL','wall','Walls of a set thickness from centrelines – clean corners and T-junctions'],['BUILDMODEL','buildmodel','3D building from the walls and rooms on the drawing']);
+/* ---------- ARCHITECTURE 3: a DOOR or WINDOW placed on a WALL wall snaps to the wall's centre and thickness, cuts the wall faces
+   and hatch for its width, and records the opening (sill and head heights), so BUILDMODEL leaves the opening in 3D – wall
+   below a window sill, a lintel band above every head and a glass pane in each window. ---------- */
+const OPN={door:{z0:0,z1:2100},window:{z0:900,z1:2100}};
+function opQuad(at){let best=null;W.ents.forEach(e=>{if(e.t!=='h'||!e.wall||!e.wall.q||e.b.length!==8||!lay(e.ly).on)return;
+  const q=[[e.b[0],e.b[1]],[e.b[2],e.b[3]],[e.b[4],e.b[5]],[e.b[6],e.b[7]]];const mA=[(q[0][0]+q[3][0])/2,(q[0][1]+q[3][1])/2],mB=[(q[1][0]+q[2][0])/2,(q[1][1]+q[2][1])/2];
+  const L=Math.hypot(mB[0]-mA[0],mB[1]-mA[1]);if(L<1)return;const u=[(mB[0]-mA[0])/L,(mB[1]-mA[1])/L];const s=(at[0]-mA[0])*u[0]+(at[1]-mA[1])*u[1],d=Math.abs(-(at[0]-mA[0])*u[1]+(at[1]-mA[1])*u[0]);
+  if(s<0||s>L||d>e.wall.th/2+1)return;if(!best||d<best.d)best={e,q,mA,u,L,s,d}});return best}
+function clipHalf(P,u,c,keepBelow){const o=[];const f=p=>(p[0]*u[0]+p[1]*u[1]-c)*(keepBelow?-1:1);for(let i=0;i<P.length;i++){const a=P[i],b=P[(i+1)%P.length],fa=f(a),fb=f(b);if(fa>=0)o.push(a);if((fa>=0)!==(fb>=0)){const t=fa/(fa-fb);o.push([a[0]+(b[0]-a[0])*t,a[1]+(b[1]-a[1])*t])}}return o}
+function opCut(k,o,build){const at=Array.isArray(o.at)?o.at:String(o.at).split(',').map(Number);const Q=opQuad(at);if(!Q)return build(o);
+ const wl=Q.e.wall,th=wl.th,c=[Q.mA[0]+Q.u[0]*Q.s,Q.mA[1]+Q.u[1]*Q.s],w=+o.w;
+ if(!(w>0)||w>Q.L-1)return build(o);
+ const o2=Object.assign({},o,{at:[D(c[0]),D(c[1])],t:th,ang:Math.round(Math.atan2(Q.u[1],Q.u[0])*180/Math.PI*1000)/1000});
+ const s0=Q.s-w/2,s1=Q.s+w/2,base=Q.mA[0]*Q.u[0]+Q.mA[1]*Q.u[1],c0=base+s0,c1=base+s1;
+ push();
+ /* faces of this wall that run along it lose the part inside the opening */
+ const nx=[-Q.u[1],Q.u[0]],keep=[];
+ W.ents.forEach(e=>{if(e.t==='l'&&e.wall&&e.wall.id===wl.id&&!e.wall.cl){const a=[e.a[0],e.a[1]],b=[e.a[2],e.a[3]];const dx=b[0]-a[0],dy=b[1]-a[1],L=Math.hypot(dx,dy);
+   const par=L>1&&Math.abs(dx*Q.u[1]-dy*Q.u[0])/L<1e-3;const off=Math.abs((a[0]-Q.mA[0])*nx[0]+(a[1]-Q.mA[1])*nx[1]);
+   if(par&&off<=th/2+1){const sa=a[0]*Q.u[0]+a[1]*Q.u[1],sb=b[0]*Q.u[0]+b[1]*Q.u[1];const lo=Math.min(sa,sb),hi=Math.max(sa,sb);
+    if(hi>c0+0.5&&lo<c1-0.5){const at2=s=>{const t=(s-sa)/(sb-sa);return [D(a[0]+dx*t),D(a[1]+dy*t)]};
+     if(lo<c0-0.5)keep.push({t:'l',a:[...at2(lo),...at2(c0)],ly:e.ly,wall:e.wall});if(hi>c1+0.5)keep.push({t:'l',a:[...at2(c1),...at2(hi)],ly:e.ly,wall:e.wall});e.__cut=1}}}});
+ /* the hatched core splits either side; the middle becomes the opening */
+ const P=Q.q,left=clipHalf(P,Q.u,c0,true),right=clipHalf(P,Q.u,c1,false),mid=clipHalf(clipHalf(P,Q.u,c0,false),Q.u,c1,true);
+ Q.e.__cut=1;[left,right].forEach(pp=>{if(pp.length<3)return;const b=pp.flatMap(p=>[D(p[0]),D(p[1])]);keep.push({t:'h',b,ang:Q.e.ang,sp:Q.e.sp,sg:hatchSegs(b,Q.e.ang||45,Q.e.sp||75),ly:Q.e.ly,wall:wl})});
+ W.ents=W.ents.filter(e=>!e.__cut).concat(keep);
+ const E=build(o2);const id='op_'+uid(),z=OPN[k];
+ E.forEach(e=>e.opid=id);if(E[0])E[0].op={k,id,w,wid:wl.id,h:wl.h,th,z0:z.z0,z1:Math.min(z.z1,wl.h),cut:mid.flatMap(p=>[D(p[0]),D(p[1])]),c:[D(c[0]),D(c[1])],u:[Q.u[0],Q.u[1]]};
+ C.lastOp=E[0]&&E[0].op;return E}
+if(typeof door==='function'){const _d=door;door=function(o){return opCut('door',o,_d)}}
+if(typeof windowE==='function'){const _w=windowE;windowE=function(o){return opCut('window',o,_w)}}
+{const _bm=RUN.buildmodel;RUN.buildmodel=function(){const r=_bm.apply(this,arguments);const okH=M3.ok;if(!okH)return r;M3.ok=function(){const v=okH.apply(this,arguments);try{
+   const Ops=W.ents.filter(e=>e.op&&e.op.cut&&e.op.cut.length>=6&&lay(e.ly).on);if(!Ops.length)return v;const z=sols().filter(s=>s.from==='build3d'&&/^Wall/.test(s.n)).map(s=>s.z)[0]||0;const mat=(sols().find(s=>s.from==='build3d'&&/^Wall/.test(s.n))||{}).mat||'brick';
+   const pts=b=>{const o=[];for(let i=0;i<b.length;i+=2)o.push([b[i],b[i+1]]);return o};let nl=0,ns=0,ng=0;
+   Ops.forEach(e=>{const op=e.op,P=pts(op.cut);
+    if(op.z0>0){sols().push({id:s3id(),n:'Below '+op.k+' '+(++ns),k:'extrude',pts:P,h:op.z0,z,mat,xf:{},from:'build3d'})}
+    if(op.h>op.z1){sols().push({id:s3id(),n:'Lintel '+(++nl),k:'extrude',pts:P,h:op.h-op.z1,z:z+op.z1,mat:'concrete',xf:{},from:'build3d'})}
+    if(op.k==='window'){const n=[-op.u[1]*12,op.u[0]*12],a=[op.c[0]-op.u[0]*op.w/2,op.c[1]-op.u[1]*op.w/2],b=[op.c[0]+op.u[0]*op.w/2,op.c[1]+op.u[1]*op.w/2];
+     sols().push({id:s3id(),n:'Glass '+(++ng),k:'extrude',pts:[[a[0]+n[0],a[1]+n[1]],[b[0]+n[0],b[1]+n[1]],[b[0]-n[0],b[1]-n[1]],[a[0]-n[0],a[1]-n[1]]],h:op.z1-op.z0,z:z+op.z0,mat:'glass',xf:{},from:'build3d'})}});
+   C.last3d=Object.assign(C.last3d||{},{openings:Ops.length,lintels:nl,sills:ns,glass:ng});commit();try{m3Refresh()}catch(e){}
+   toast('🏗 3D building: openings left for '+Ops.length+' door'+(Ops.length>1?'s and windows':' or window')+' – '+nl+' lintels, '+ng+' glass panes')}catch(err){console.error(err)}return v};return r}}
 /* ---------- PDFIMPORT: turn a PDF page's own line work and text into CAD objects – every line, arc, shape and word can then be
    selected, moved, deleted, copied, trimmed or rewritten with the normal CAD commands, as AutoCAD's PDF import does.
    Curves become short straight segments; filled areas come in as their outlines; scanned (picture-only) pages have no lines to convert. */

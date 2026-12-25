@@ -68,3 +68,4 @@ dck_test
 qcalc_test
 collab_test
 wall_test
+opening_test
