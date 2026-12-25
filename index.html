@@ -24771,7 +24771,7 @@ const ENGAPPS=[
    ['Procurement link (shared, not copied)','Material schedules~y~takeoff~Take-off bill by group with quantities, waste and how each is worked out; Excel; 📨 Request quotes makes an RFQ from it;Cost estimates~y~qto;Supplier enquiries~y~reg:rfq;Quotation comparisons~y~shop~RFQ from the take-off or basket; enter suppliers’ prices and the comparison recommends best value; e-auctions;Purchase requisitions~y~reg:matreq;Purchase orders~y~reg:po;Delivery tracking~y~reg:deliv']]},
  {id:'engarch',ic:'🏛',n:'C-OS Architecture AI™',p:'Architectural design and building information. Today: buildings, floors and rooms, 2D drawings, walls and slabs in 3D. Most design tools are planned.',
   open:[['locs','🏢','Buildings, floors & rooms'],['cadlist','📐','C-OS CAD'],['bim','🧊','3D models'],['reg:planning','📄','Planning applications']],
-  S:[['Building elements','Walls~y~cadlist~WALL: centrelines to walls of a set thickness – mitred corners, clean T and X junctions, capped ends, hatched core; MLINE for quick pairs; plan to 3D walls;Doors~n;Windows~n;Floors~y~cadlist~BUILDMODEL: walls raised to their height with floor and roof slabs under and over each named room, in the 3D workspace;Roofs~n;Ceilings~n;Staircases~n;Ramps~p~calcs~Ramp gradient check;Railings~n;Columns~n;Beams~n;Foundations~p~calcs~Pad footing size;Curtain walls~n;Facades~n;Openings~n;Rooms~y~locs;Spaces~y~locs;Levels~y~locs~Floors;Grids~y~cadlist~GRIDLINES: structural / setting-out grid from bay sizes, numbered and lettered bubbles (I and O skipped), bay sizes, layer S-GRID'],
+  S:[['Building elements','Walls~y~cadlist~WALL: centrelines to walls of a set thickness – mitred corners, clean T and X junctions, capped ends, hatched core; MLINE for quick pairs; plan to 3D walls;Doors~n;Windows~n;Floors~y~cadlist~BUILDMODEL: walls raised to their height with floor and roof slabs under and over each named room, in the 3D workspace;Roofs~n;Ceilings~n;Staircases~y~cadlist~STAIR: risers from the total rise and largest riser, going, pitch and 2R + G check, drawn with UP arrow;Ramps~y~calcs~Ramp design: flights, landings and length for a gradient (Approved Document M guide figures), plus the gradient check;Railings~n;Columns~n;Beams~n;Foundations~p~calcs~Pad footing size;Curtain walls~n;Facades~n;Openings~y~cadlist~DOOR and WINDOW on WALL walls cut the wall in plan and leave the opening in 3D with lintels and glass;Rooms~y~locs;Spaces~y~locs;Levels~y~locs~Floors;Grids~y~cadlist~GRIDLINES: structural / setting-out grid from bay sizes, numbered and lettered bubbles (I and O skipped), bay sizes, layer S-GRID'],
    ['Architectural documentation','Floor plans~p~cadlist~2D drafting;Elevations~n;Sections~p~bim~Section cut in 3D;Construction details~p~cadlist;Site plans~p~cadlist;Roof plans~n;Ceiling plans~n;Room schedules~y~cadlist~ROOMSCHED – named closed outlines, areas, perimeters; CSV, Excel and placed on the drawing as a table;Door schedules~y~cadlist~SCHEDULE – door blocks with their attributes; CSV, Excel and placed on the drawing;Window schedules~y~cadlist~SCHEDULE – window blocks with their attributes; CSV, Excel and placed on the drawing;Material schedules~p~cadlist~TABLE and data extraction;Drawing sheets~y~cadlist~PDF to scale;Title blocks~y~cadlist'],
    ['Advanced design','Parametric components~n;Reusable building objects~p~cadlist~Blocks;Generative design~n;Building massing~n;Façade design~n;Interior design~n;Landscape design~n;Architectural visualisation~p~bim~3D viewer;Photorealistic rendering~n;Energy analysis~n;Daylight analysis~n;Thermal performance~n;Acoustic analysis~n;Accessibility review~p~calcs~Ramp gradient only;Sustainability assessment~p~reg:carbon~Carbon & energy register'],
    ['Architecture AI','Generate design options~n;Suggest layouts~n;Identify coordination issues~n;Compare design alternatives~n;Extract building quantities~y~takeoff;Planning documentation~p~reg:planning~Planning applications and conditions registers;Jurisdiction-specific design reviews~p~global~Standards by country as starting points']]},
@@ -26093,6 +26093,29 @@ Object.assign(H,{
   if(p!==DV.page&&H.dvPage)await H.dvPage({dataset:{d:String(p-DV.page)}});
   if(k&&DV.items[k])setTimeout(()=>{DV.sel=k;dvDraw();try{dvCtx()}catch(e){}toast('Selected – '+kind(DV.items[k])+' changed by '+((DV.items[k].eb||DV.items[k].by)||'someone'))},p!==DV.page?600:0)};
 })();
+</script>
+
+<script>
+/* ---------- ARCHITECTURE 6: ramp design – flights, landings and total length for a chosen gradient, using the guide figures of
+   Approved Document M (England): 1:20 for flights up to 10 m long, 1:15 up to 5 m, 1:12 up to 2 m (straight-line in between), at
+   most 2 m rise in total, intermediate landings 1.5 m and end landings 1.2 m long, 1.5 m clear width (1.0 m where it is a secondary
+   route). A starting point for design – check the rules where you build. */
+const A6_F=(x,d)=>Number(x).toFixed(d);
+function rampFlight(g){/* longest flight going (m) allowed at gradient 1:g */if(g<12)return 0;if(g>=20)return 10;return g<=15?2+(g-12)*(3/3):5+(g-15)*(5/5)}
+const ARCH6_CALCS=[
+ {id:'rampdesign',cat:'Access & levels',ic:'♿',n:'Ramp design – flights and landings',d:'Number of flights, landings and total length for a ramp of a chosen gradient (guide figures from Approved Document M, England).',
+  i:[['rise','Total rise','mm',600],['g','Gradient 1 :','',15],['w','Clear width','mm',1500],['sec','Secondary route (a separate stepped route is provided)','','no',{o:[['no','No – the ramp is the main route'],['yes','Yes']]}]],
+  run:v=>{const rise=+v.rise,g=+v.g,w=+v.w,sec=v.sec==='yes';
+   if(!(rise>0)||!(g>0))return {rows:[['Give the rise and gradient','','']],pass:false};
+   if(g<12)return {rows:[['Gradient','1 : '+A6_F(g,1),'','bad'],['Check','✗ Steeper than 1:12 – not a ramp under these guide figures','','bad']],pass:false,fx:'Ramps steeper than 1:12 are outside the guide figures.'};
+   const Lmax=rampFlight(g),rmax=Lmax*1000/g,n=Math.max(1,Math.ceil(rise/rmax-1e-9)),rf=rise/n,Lf=rf*g/1000,land=n-1,total=n*Lf+land*1.5+2*1.2,wmin=sec?1000:1500;
+   const tooHigh=rise>2000,wok=w>=wmin;const ok=!tooHigh&&wok;
+   return {rows:[['Gradient','1 : '+A6_F(g,1)+' ('+A6_F(100/g,1)+'%)',''],['Longest flight at this gradient',A6_F(Lmax,2),'m'],['Largest rise per flight',A6_F(rmax,0),'mm'],
+     ['Flights',String(n),''],['Each flight',A6_F(Lf,2)+' m long, '+A6_F(rf,0)+' mm rise',''],['Intermediate landings (1.5 m long)',String(land),''],
+     ['Length on plan with end landings (1.2 m)',A6_F(total,2),'m'],['Clear width',w+' mm (at least '+wmin+')','',wok?'ok':'bad'],
+     ['Total rise',rise+' mm','',tooHigh?'bad':'ok'],['Check',tooHigh?'✗ Over 2 m rise – provide a lift or other means as well':!wok?'✗ Too narrow':'✓ Within the guide figures','',ok?'ok':'bad']],pass:ok,
+    fx:'Longest flight at 1:g: 10 m at 1:20, 5 m at 1:15, 2 m at 1:12 (straight-line in between)\nflights = rise ÷ (longest flight × 1000 ÷ g), rounded up\nlength = flights × flight length + intermediate landings × 1.5 m + 2 × 1.2 m\nGuide figures from Approved Document M (England) – check the rules where you build.'}}}];
+ARCH6_CALCS.forEach(c=>{const i=CL.findIndex(x=>x.id===c.id);if(i>=0)CL.splice(i,1,c);else CL.push(c);CL_BY[c.id]=c});
 </script>
 
 </body>
