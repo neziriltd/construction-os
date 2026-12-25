@@ -17,8 +17,8 @@ ck('line work comes in as a line at true size (10,000 to 40,000 mm at y 30,000)'
 ck('circle comes in as a curve of many segments',E.some(e=>e.t==='p'&&e.p.length>=32&&/#0000ff/.test(e.ly)),E.filter(e=>/0000ff/.test(e.ly||'')).length);
 ck('drawing text comes in as editable text in place',E.some(e=>e.t==='t'&&e.s==='FIRE TANK POUR PLAN – TEST'&&Math.abs(e.p[0]-6000)<1&&Math.abs(e.p[1]-53000)<1&&e.ly==='PDF text'),E.filter(e=>e.t==='t').map(e=>[e.s,e.p]));
 ck('vertical text keeps its 90° angle',E.some(e=>e.t==='t'&&e.s==='GRID C'&&Math.abs(e.rot-Math.PI/2)<0.01),E.filter(e=>e.s==='GRID C'));
-ck('the PDF’s own saved markups are not doubled into the line work',!r.layers.some(n=>/#009900/.test(n)),r.layers);
-const mk=E.filter(e=>e.ly==='Markups');ck('viewer markups come along on a Markups layer (converted ones and your own)',mk.some(e=>e.t==='t'&&e.s==='New gully here')&&mk.some(e=>e.t==='t'&&e.s==='Pour')&&mk.some(e=>e.t==='l'&&e.a[0]===5000)&&mk.length>=7,mk.map(e=>e.t+':'+(e.s||'')));
+ck('the PDF’s own saved markups are not doubled into the line work',!r.layers.some(n=>/^PDF .*#009900/.test(n)),r.layers);
+const mk=E.filter(e=>/^Markups #[0-9a-f]{6}$/.test(e.ly||''));ck('viewer markups come along on Markups layers named by their colour (converted ones and your own)',mk.some(e=>e.t==='t'&&e.s==='New gully here')&&mk.some(e=>e.t==='t'&&e.s==='Pour')&&mk.some(e=>e.t==='l'&&e.a[0]===5000)&&mk.length>=7,mk.map(e=>e.t+':'+(e.s||'')));
 // edit: erase one object, move the text, undo
 const ed=await p.evaluate(()=>{const W=CADX.W;const n0=W.ents.length;const i=W.ents.findIndex(e=>e.t==='l'&&e.a&&e.a[0]===10000);const keep=JSON.stringify(W.ents[i]);CADX.C.sel=new Set([i]);let used='cadDel';H.cadDel();const gone=!CADX.W.ents.some(e=>JSON.stringify(e)===keep);return {n0,n1:CADX.W.ents.length,gone,used}});
 ck('any imported line can be erased',ed.gone&&ed.n1===ed.n0-1,ed);
