@@ -21028,6 +21028,67 @@ Object.assign(H,{cadRoomCsv:()=>{const R=C.lastRooms||[];const rows=[['Room','Ar
  cadSchedCsv:()=>{const S=C.lastSched;if(!S)return;const tags=[...new Set(S.G.flatMap(g=>Object.keys(g.att)))];const rows=[['Block'].concat(tags).concat(['X (mm)','Y (mm)']).map(csvQ).join(',')].concat(S.G.map(g=>[g.bn].concat(tags.map(t=>g.att[t]||'')).concat(g.x?[D(g.x[0]),D(g.x[1])]:['','']).map(csvQ).join(',')));download((S.f?S.f.toUpperCase()+' ':'')+'schedule.csv',new Blob(['\ufeff'+rows.join('\r\n')],{type:'text/csv'}),'text/csv')}});
 Object.assign(ALIAS,{rooms:'roomsched',roomsched:'roomsched',schedule:'schedule',sched:'schedule',doors:'schedule',windows:'schedule'});
 CMDLIST.push(['ROOMSCHED','roomsched','Room schedule – names, areas, perimeters'],['SCHEDULE','schedule','Door, window or any block schedule with attributes']);
+/* ---------- ARCHITECTURE 2: WALL turns selected centrelines (lines and polylines) into walls of a set thickness – clean mitred
+   corners, T- and X-junctions without lines across the opening, open ends capped, the wall core hatched – and BUILDMODEL raises
+   those walls to their height, with floor and roof slabs under and over each named room, in the 3D workspace. ---------- */
+const WALLJ={tol:1};
+function wallSegs(E){const S=[];const pt=(x,y)=>[x,y];
+ E.forEach(e=>{if(e.t==='l'&&Array.isArray(e.a))S.push([pt(e.a[0],e.a[1]),pt(e.a[2],e.a[3])]);
+  else if(e.t==='p'&&e.p&&e.p.length>=4){const n=e.p.length/2;for(let i=0;i<n-1;i++)S.push([pt(e.p[2*i],e.p[2*i+1]),pt(e.p[2*i+2],e.p[2*i+3])]);
+   if(e.cl&&n>2&&Math.hypot(e.p[0]-e.p[2*n-2],e.p[1]-e.p[2*n-1])>WALLJ.tol)S.push([pt(e.p[2*n-2],e.p[2*n-1]),pt(e.p[0],e.p[1])])}});
+ /* a wall that ends part-way along another wall splits that wall there, so the T-junction is joined */
+ let again=true,guard=0;while(again&&guard++<50){again=false;
+  for(const s of S)for(const q of [s[0],s[1]]){const i=S.findIndex(o=>{if(o===s)return false;const [a,b]=o,dx=b[0]-a[0],dy=b[1]-a[1],L=dx*dx+dy*dy;if(L<1)return false;const t=((q[0]-a[0])*dx+(q[1]-a[1])*dy)/L;if(t<=1e-6||t>=1-1e-6)return false;return Math.hypot(a[0]+t*dx-q[0],a[1]+t*dy-q[1])<WALLJ.tol});
+   if(i>=0){const o=S[i];S.splice(i,1,[o[0],[q[0],q[1]]],[[q[0],q[1]],o[1]]);again=true;break}}
+ }
+ return S.filter(s=>Math.hypot(s[1][0]-s[0][0],s[1][1]-s[0][1])>WALLJ.tol)}
+function wallBuild(S,th,just){const offL=just==='left'?0:just==='right'?th:th/2,offR=offL-th;
+ const key=p=>Math.round(p[0]/WALLJ.tol)+','+Math.round(p[1]/WALLJ.tol);const N=new Map();
+ S.forEach((s,k)=>[0,1].forEach(end=>{const p=s[end],q=s[1-end];const kk=key(p);if(!N.has(kk))N.set(kk,{p,inc:[]});const L=Math.hypot(q[0]-p[0],q[1]-p[1]);const d=[(q[0]-p[0])/L,(q[1]-p[1])/L];
+  /* distances of the two faces measured to the left of the direction pointing away from the node */
+  N.get(kk).inc.push({k,end,d,n:[-d[1],d[0]],aL:end===0?offL:-offR,aR:end===0?offR:-offL,ang:Math.atan2(d[1],d[0])})}));
+ const C=S.map(()=>[{},{}]);const caps=[],nodes=[];
+ const meet=(p,d1,o1,d2,o2)=>{const a=[p[0]+d1[0]*0-d1[1]*o1,p[1]+d1[1]*0+d1[0]*o1],b=[p[0]-d2[1]*o2,p[1]+d2[0]*o2];const cr=d1[0]*d2[1]-d1[1]*d2[0];if(Math.abs(cr)<1e-6)return null;const t=((b[0]-a[0])*d2[1]-(b[1]-a[1])*d2[0])/cr;const x=[a[0]+d1[0]*t,a[1]+d1[1]*t];return Math.hypot(x[0]-p[0],x[1]-p[1])>4*th+1?null:x};
+ N.forEach(nd=>{const I=nd.inc.sort((a,b)=>a.ang-b.ang),p=nd.p;
+  if(I.length===1){const s=I[0];const l=[p[0]+s.n[0]*s.aL,p[1]+s.n[1]*s.aL],r=[p[0]+s.n[0]*s.aR,p[1]+s.n[1]*s.aR];C[s.k][s.end]={L:l,R:r};caps.push([l,r]);return}
+  const pts=[];
+  I.forEach((s,i)=>{const t=I[(i+1)%I.length];/* s's left face meets t's right face (t is the next wall turning anticlockwise) */
+   let x=meet(p,s.d,s.aL,t.d,t.aR);if(!x)x=[p[0]+s.n[0]*s.aL,p[1]+s.n[1]*s.aL];
+   C[s.k][s.end].L=x;C[t.k][t.end].R=x;pts.push(x)});
+  if(I.length>2)nodes.push(pts)});
+ const quads=[],faces=[];
+ S.forEach((s,k)=>{const a=C[k][0],b=C[k][1];if(!a.L||!a.R||!b.L||!b.R)return;
+  /* the left face (start side L) runs to the end node's R corner, and the right face to its L corner */
+  faces.push([a.L,b.R],[a.R,b.L]);quads.push([a.L,b.R,b.L,a.R])});
+ return {faces,caps,quads,nodes}}
+const wflat=P=>P.flatMap(q=>[D(q[0]),D(q[1])]);
+function wallLayer(n,c){if(!W.layers.some(l=>l.n===n))W.layers.push({n,c,on:true});return n}
+Object.assign(RUN,{
+ wall:()=>{const E=[...(C.sel||[])].map(i=>W.ents[i]).filter(e=>e&&(e.t==='l'||e.t==='p')&&!e.wall);
+  if(!E.length)return toast('Draw the wall centrelines with LINE or PLINE, select them, then type WALL');
+  ask3('Walls from '+E.length+' centreline'+(E.length>1?'s':''),[['th','Wall thickness (mm)',C.wallTh||300],['h','Wall height (mm)',C.wallH||2700],['j','Line is the wall’s centre, left or right face (centre / left / right)',C.wallJ||'centre']],o=>{
+   const th=+o.th,h=+o.h,j=String(o.j||'centre').toLowerCase().startsWith('l')?'left':String(o.j||'').toLowerCase().startsWith('r')?'right':'centre';
+   if(!(th>0)||th>5000)return toast('Give a wall thickness in mm');if(!(h>0))return toast('Give a wall height in mm');C.wallTh=th;C.wallH=h;C.wallJ=j;
+   const S=wallSegs(E);const G=wallBuild(S,th,j);if(!G.quads.length)return toast('No walls could be made from those lines');
+   push();const id='wl_'+uid(),tag={id,th,h,j},L=wallLayer('A-WALL','#e5e7eb'),LP=wallLayer('A-WALL-PATT','#9ca3af');
+   const LC=wallLayer('A-WALL-CL','#64748b');E.forEach(e=>{e.ly=LC;e.wall=Object.assign({cl:1},tag)});
+   G.faces.concat(G.caps).forEach(f=>W.ents.push({t:'l',a:wflat(f),ly:L,wall:tag}));
+   G.quads.concat(G.nodes).forEach(q=>{const b=wflat(q);const sp=Math.max(th/4,20);W.ents.push({t:'h',b,ang:45,sp,sg:hatchSegs(b,45,sp),ly:LP,wall:Object.assign({q:1},tag)})});
+   C.sel=new Set();C.lastWall={id,n:G.quads.length,len:S.reduce((t,s)=>t+Math.hypot(s[1][0]-s[0][0],s[1][1]-s[0][1]),0),th,h};commit();
+   toast('🧱 '+G.quads.length+' wall'+(G.quads.length>1?'s':'')+' · '+(C.lastWall.len/1000).toFixed(2)+' m long · '+th+' mm thick – BUILDMODEL raises them in 3D')})},
+ buildmodel:()=>{const Q=W.ents.filter(e=>e.t==='h'&&e.wall&&e.wall.q&&lay(e.ly).on);if(!Q.length)return toast('No walls yet – draw centrelines and use WALL first');
+  const R=typeof roomsOf==='function'?roomsOf():[];
+  ask3('3D building',[['fl','Floor slab thickness under each room (mm, 0 for none)',150],['rf','Roof slab thickness over each room (mm, 0 for none)',0],['mat','Wall material (brick, concrete, timber, plaster)','brick'],['z','Ground floor level (mm)',0]],o=>{
+   const z=+o.z||0,mat=MAT3[o.mat]?o.mat:'brick';s3push();
+   const ids=new Set(sols().filter(s=>s.from==='build3d').map(s=>s.id));W.solids=sols().filter(s=>!ids.has(s.id));let nw=0,nf=0,nr=0;
+   Q.forEach(e=>{const pts=[];for(let i=0;i<e.b.length;i+=2)pts.push([e.b[i],e.b[i+1]]);if(Math.abs(areaOf({t:'p',p:e.b,cl:1}))<1)return;sols().push({id:s3id(),n:'Wall '+(++nw),k:'extrude',pts,h:e.wall.h,z,mat,xf:{},from:'build3d'})});
+   R.forEach(r=>{const pts=[];for(let i=0;i<r.e.p.length;i+=2)pts.push([r.e.p[i],r.e.p[i+1]]);
+    if(+o.fl>0){sols().push({id:s3id(),n:'Floor – '+r.name,k:'extrude',pts,h:+o.fl,z:z-o.fl,mat:'concrete',xf:{},from:'build3d'});nf++}
+    if(+o.rf>0){const hh=Math.max(...Q.map(e=>e.wall.h));sols().push({id:s3id(),n:'Roof – '+r.name,k:'extrude',pts,h:+o.rf,z:z+hh,mat:'concrete',xf:{},from:'build3d'});nr++}});
+   C.last3d={walls:nw,floors:nf,roofs:nr};commit();m3Open();toast('🏗 3D building: '+nw+' walls'+(nf?', '+nf+' floors':'')+(nr?', '+nr+' roofs':'')+' – door and window openings are not cut yet')})}
+});
+Object.assign(ALIAS,{wall:'wall',wa:'wall',buildmodel:'buildmodel',bm:'buildmodel'});
+CMDLIST.push(['WALL','wall','Walls of a set thickness from centrelines – clean corners and T-junctions'],['BUILDMODEL','buildmodel','3D building from the walls and rooms on the drawing']);
 /* ---------- PDFIMPORT: turn a PDF page's own line work and text into CAD objects – every line, arc, shape and word can then be
    selected, moved, deleted, copied, trimmed or rewritten with the normal CAD commands, as AutoCAD's PDF import does.
    Curves become short straight segments; filled areas come in as their outlines; scanned (picture-only) pages have no lines to convert. */
@@ -24638,7 +24699,7 @@ const ENGAPPS=[
    ['Procurement link (shared, not copied)','Material schedules~y~takeoff~Take-off bill by group with quantities, waste and how each is worked out; Excel; 📨 Request quotes makes an RFQ from it;Cost estimates~y~qto;Supplier enquiries~y~reg:rfq;Quotation comparisons~y~shop~RFQ from the take-off or basket; enter suppliers’ prices and the comparison recommends best value; e-auctions;Purchase requisitions~y~reg:matreq;Purchase orders~y~reg:po;Delivery tracking~y~reg:deliv']]},
  {id:'engarch',ic:'🏛',n:'C-OS Architecture AI™',p:'Architectural design and building information. Today: buildings, floors and rooms, 2D drawings, walls and slabs in 3D. Most design tools are planned.',
   open:[['locs','🏢','Buildings, floors & rooms'],['cadlist','📐','C-OS CAD'],['bim','🧊','3D models'],['reg:planning','📄','Planning applications']],
-  S:[['Building elements','Walls~p~cadlist~MLINE in 2D; plan to 3D walls;Doors~n;Windows~n;Floors~p~bim~Slabs from plan to 3D;Roofs~n;Ceilings~n;Staircases~n;Ramps~p~calcs~Ramp gradient check;Railings~n;Columns~n;Beams~n;Foundations~p~calcs~Pad footing size;Curtain walls~n;Facades~n;Openings~n;Rooms~y~locs;Spaces~y~locs;Levels~y~locs~Floors;Grids~p~drawings~Grid lines on drawings'],
+  S:[['Building elements','Walls~y~cadlist~WALL: centrelines to walls of a set thickness – mitred corners, clean T and X junctions, capped ends, hatched core; MLINE for quick pairs; plan to 3D walls;Doors~n;Windows~n;Floors~y~cadlist~BUILDMODEL: walls raised to their height with floor and roof slabs under and over each named room, in the 3D workspace;Roofs~n;Ceilings~n;Staircases~n;Ramps~p~calcs~Ramp gradient check;Railings~n;Columns~n;Beams~n;Foundations~p~calcs~Pad footing size;Curtain walls~n;Facades~n;Openings~n;Rooms~y~locs;Spaces~y~locs;Levels~y~locs~Floors;Grids~p~drawings~Grid lines on drawings'],
    ['Architectural documentation','Floor plans~p~cadlist~2D drafting;Elevations~n;Sections~p~bim~Section cut in 3D;Construction details~p~cadlist;Site plans~p~cadlist;Roof plans~n;Ceiling plans~n;Room schedules~p~cadlist~ROOMSCHED – named closed outlines, areas, perimeters, CSV;Door schedules~p~cadlist~SCHEDULE – door blocks with their attributes, CSV;Window schedules~p~cadlist~SCHEDULE – window blocks with their attributes, CSV;Material schedules~p~cadlist~TABLE and data extraction;Drawing sheets~y~cadlist~PDF to scale;Title blocks~y~cadlist'],
    ['Advanced design','Parametric components~n;Reusable building objects~p~cadlist~Blocks;Generative design~n;Building massing~n;Façade design~n;Interior design~n;Landscape design~n;Architectural visualisation~p~bim~3D viewer;Photorealistic rendering~n;Energy analysis~n;Daylight analysis~n;Thermal performance~n;Acoustic analysis~n;Accessibility review~p~calcs~Ramp gradient only;Sustainability assessment~p~reg:carbon~Carbon & energy register'],
    ['Architecture AI','Generate design options~n;Suggest layouts~n;Identify coordination issues~n;Compare design alternatives~n;Extract building quantities~y~takeoff;Planning documentation~p~reg:planning~Planning applications and conditions registers;Jurisdiction-specific design reviews~p~global~Standards by country as starting points']]},
