@@ -21161,6 +21161,33 @@ Object.assign(RUN,{gridlines:()=>dAsk('Grid lines',[['xs','Bays across, left to 
   addAll(G.E,'# Grid '+G.nx+' × '+G.ny+' – 1 to '+G.nx+' across, A to '+gridLab(G.ny-1)+' up, '+(G.W0/1000).toFixed(2)+' × '+(G.H0/1000).toFixed(2)+' m, on layer S-GRID')},'Numbered lines run up the page, lettered lines across (I and O are skipped)')});
 Object.assign(ALIAS,{gridlines:'gridlines',sgrid:'gridlines',grids:'gridlines'});
 CMDLIST.push(['GRIDLINES','gridlines','Structural / setting-out grid with numbered and lettered bubbles']);
+/* ---------- ARCHITECTURE 7: SECTIONCUT – select a line drawn across the plan; the walls, door and window openings and room floor
+   slabs it crosses are drawn as a 2D section beside the plan: cut walls hatched to their height, lintels and sills at their
+   levels, slabs below each room, a ground line, level marks and a title. ---------- */
+function cutSpans(b,A,u,L){/* where the cut line (A + s·u, 0 ≤ s ≤ L) is inside the closed polygon b (flat) – list of [s0,s1] */
+ const n=b.length/2,S=[];for(let i=0;i<n;i++){const j=(i+1)%n,px=b[2*i],py=b[2*i+1],qx=b[2*j],qy=b[2*j+1],ex=qx-px,ey=qy-py,den=u[0]*ey-u[1]*ex;if(Math.abs(den)<1e-9)continue;
+  const s=((px-A[0])*ey-(py-A[1])*ex)/den,t=((px-A[0])*u[1]-(py-A[1])*u[0])/den;if(t>=-1e-9&&t<1-1e-9)S.push(s)}
+ S.sort((a,b)=>a-b);const o=[];for(let k=0;k+1<S.length;k+=2){const a=Math.max(0,S[k]),c=Math.min(L,S[k+1]);if(c-a>0.5)o.push([a,c])}return o}
+function sectEnts(cut,o){const A=[cut.a[0],cut.a[1]],B=[cut.a[2],cut.a[3]],L=Math.hypot(B[0]-A[0],B[1]-A[1]);if(L<1)return null;const u=[(B[0]-A[0])/L,(B[1]-A[1])/L];
+ const at=Array.isArray(o.at)?o.at:String(o.at).split(',').map(Number),ox=at[0],oy=at[1],fl=+o.fl>=0?+o.fl:150;
+ const ly=lyr('A-SECT','#f472b6'),E=[],R=(s0,s1,z0,z1,hatch)=>{const b=[ox+s0,oy+z0,ox+s1,oy+z0,ox+s1,oy+z1,ox+s0,oy+z1].map(D);E.push({t:'p',p:b,cl:1,ly});if(hatch){const sp=Math.max(40,Math.min(s1-s0,z1-z0)/6);E.push({t:'h',b,ang:45,sp,sg:hatchSegs(b,45,sp),ly})}};
+ let nw=0,no=0,nf=0,hmax=0;
+ W.ents.forEach(e=>{if(e.t!=='h'||!e.wall||!e.wall.q||!lay(e.ly).on)return;cutSpans(e.b,A,u,L).forEach(([s0,s1])=>{R(s0,s1,0,e.wall.h,true);nw++;hmax=Math.max(hmax,e.wall.h)})});
+ W.ents.forEach(e=>{const op=e.op;if(!op||!op.cut||!lay(e.ly).on)return;cutSpans(op.cut,A,u,L).forEach(([s0,s1])=>{no++;if(op.z0>0)R(s0,s1,0,op.z0,true);if(op.h>op.z1)R(s0,s1,op.z1,op.h,true);
+   if(op.k==='window'){const m=(s0+s1)/2;E.push({t:'l',a:[ox+m,oy+op.z0,ox+m,oy+op.z1].map(D),ly})}else{E.push({t:'l',a:[ox+s0,oy+op.z1,ox+s1,oy+op.z1].map(D),ly})}})});
+ if(fl>0&&typeof roomsOf==='function')roomsOf().forEach(r=>cutSpans(r.e.p,A,u,L).forEach(([s0,s1])=>{R(s0,s1,-fl,0,true);nf++;E.push({t:'t',p:[D(ox+(s0+s1)/2-r.name.length*70),D(oy+400)],s:r.name,h:200,ly})}));
+ if(!nw&&!no)return {E:[],nw,no,nf};
+ const g0=-1000,g1=L+1000;E.push({t:'l',a:[ox+g0,oy,ox+g1,oy].map(D),ly});
+ [0,hmax].forEach(z=>E.push({t:'t',p:[D(ox+g0-1600),D(oy+z-90)],s:(z>=0?'+':'')+(z/1000).toFixed(3),h:180,ly}));
+ E.push({t:'t',p:[D(ox+L/2-900),D(oy-fl-900)],s:'SECTION '+(o.name||'A-A'),h:300,ly});
+ return {E,nw,no,nf,L}}
+Object.assign(RUN,{sectioncut:()=>{const e=[...(C.sel||[])].map(i=>W.ents[i]).find(x=>x&&x.t==='l');if(!e)return toast('Draw a line across the plan where the section is cut, select it, then type SECTIONCUT');
+  let mx=-1e30,mn=1e30;W.ents.forEach(x=>{const q=x.a||x.p||x.b||x.c;if(!Array.isArray(q))return;for(let i=0;i<q.length;i+=2){if(q[i]>mx)mx=q[i];if(q[i+1]<mn)mn=q[i+1]}});
+  dAsk('Section from the cut line',[['name','Section name','A-A'],['at','Put the section’s start (ground level) at x, y',[D(mx+4000),D(mn)].join(',')],['fl','Floor slab thickness under rooms (mm, 0 for none)',150]],o=>{
+   const S=sectEnts(e,o);if(!S)return toast('That line has no length');if(!S.E.length)return toast('The line does not cross any WALL walls – make walls with WALL first');
+   addAll(S.E,'✂ Section '+(o.name||'A-A')+': '+S.nw+' walls, '+S.no+' openings'+(S.nf?', '+S.nf+' floor slabs':'')+' cut');C.lastSect=S},'The section is drawn looking along the line from its first point, at 1 : 1 with levels upwards')}});
+Object.assign(ALIAS,{sectioncut:'sectioncut',sect:'sectioncut'});
+CMDLIST.push(['SECTIONCUT','sectioncut','2D section through the walls, openings and floors along a cut line']);
 /* ---------- PDFIMPORT: turn a PDF page's own line work and text into CAD objects – every line, arc, shape and word can then be
    selected, moved, deleted, copied, trimmed or rewritten with the normal CAD commands, as AutoCAD's PDF import does.
    Curves become short straight segments; filled areas come in as their outlines; scanned (picture-only) pages have no lines to convert. */
@@ -24772,7 +24799,7 @@ const ENGAPPS=[
  {id:'engarch',ic:'🏛',n:'C-OS Architecture AI™',p:'Architectural design and building information. Today: buildings, floors and rooms, 2D drawings, walls and slabs in 3D. Most design tools are planned.',
   open:[['locs','🏢','Buildings, floors & rooms'],['cadlist','📐','C-OS CAD'],['bim','🧊','3D models'],['reg:planning','📄','Planning applications']],
   S:[['Building elements','Walls~y~cadlist~WALL: centrelines to walls of a set thickness – mitred corners, clean T and X junctions, capped ends, hatched core; MLINE for quick pairs; plan to 3D walls;Doors~n;Windows~n;Floors~y~cadlist~BUILDMODEL: walls raised to their height with floor and roof slabs under and over each named room, in the 3D workspace;Roofs~n;Ceilings~n;Staircases~y~cadlist~STAIR: risers from the total rise and largest riser, going, pitch and 2R + G check, drawn with UP arrow;Ramps~y~calcs~Ramp design: flights, landings and length for a gradient (Approved Document M guide figures), plus the gradient check;Railings~n;Columns~n;Beams~n;Foundations~p~calcs~Pad footing size;Curtain walls~n;Facades~n;Openings~y~cadlist~DOOR and WINDOW on WALL walls cut the wall in plan and leave the opening in 3D with lintels and glass;Rooms~y~locs;Spaces~y~locs;Levels~y~locs~Floors;Grids~y~cadlist~GRIDLINES: structural / setting-out grid from bay sizes, numbered and lettered bubbles (I and O skipped), bay sizes, layer S-GRID'],
-   ['Architectural documentation','Floor plans~p~cadlist~2D drafting;Elevations~n;Sections~p~bim~Section cut in 3D;Construction details~p~cadlist;Site plans~p~cadlist;Roof plans~n;Ceiling plans~n;Room schedules~y~cadlist~ROOMSCHED – named closed outlines, areas, perimeters; CSV, Excel and placed on the drawing as a table;Door schedules~y~cadlist~SCHEDULE – door blocks with their attributes; CSV, Excel and placed on the drawing;Window schedules~y~cadlist~SCHEDULE – window blocks with their attributes; CSV, Excel and placed on the drawing;Material schedules~p~cadlist~TABLE and data extraction;Drawing sheets~y~cadlist~PDF to scale;Title blocks~y~cadlist'],
+   ['Architectural documentation','Floor plans~p~cadlist~2D drafting;Elevations~n;Sections~y~cadlist~SECTIONCUT: 2D section along a cut line – walls to height, lintels and sills at openings, floor slabs, ground line, levels, title;Construction details~p~cadlist;Site plans~p~cadlist;Roof plans~n;Ceiling plans~n;Room schedules~y~cadlist~ROOMSCHED – named closed outlines, areas, perimeters; CSV, Excel and placed on the drawing as a table;Door schedules~y~cadlist~SCHEDULE – door blocks with their attributes; CSV, Excel and placed on the drawing;Window schedules~y~cadlist~SCHEDULE – window blocks with their attributes; CSV, Excel and placed on the drawing;Material schedules~p~cadlist~TABLE and data extraction;Drawing sheets~y~cadlist~PDF to scale;Title blocks~y~cadlist'],
    ['Advanced design','Parametric components~n;Reusable building objects~p~cadlist~Blocks;Generative design~n;Building massing~n;Façade design~n;Interior design~n;Landscape design~n;Architectural visualisation~p~bim~3D viewer;Photorealistic rendering~n;Energy analysis~n;Daylight analysis~n;Thermal performance~n;Acoustic analysis~n;Accessibility review~p~calcs~Ramp gradient only;Sustainability assessment~p~reg:carbon~Carbon & energy register'],
    ['Architecture AI','Generate design options~n;Suggest layouts~n;Identify coordination issues~n;Compare design alternatives~n;Extract building quantities~y~takeoff;Planning documentation~p~reg:planning~Planning applications and conditions registers;Jurisdiction-specific design reviews~p~global~Standards by country as starting points']]},
  {id:'engstr',ic:'🏗',n:'C-OS Structural AI™',p:'Structural calculations, records and checking. Results are for preliminary checks – designs must be checked by a competent engineer.',
