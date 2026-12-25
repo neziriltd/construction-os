@@ -62,3 +62,4 @@ dvlay_test
 cmp_test
 bat_test
 pdfa_test
+dsig_test
