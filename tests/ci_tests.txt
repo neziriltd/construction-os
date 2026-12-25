@@ -59,3 +59,4 @@ chk_test
 disc_test
 pdf5_test
 dvlay_test
+cmp_test
