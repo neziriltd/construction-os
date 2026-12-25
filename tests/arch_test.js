@@ -30,6 +30,6 @@ ck('door schedule CSV has references, sizes and positions',r2.name==='DOOR sched
 p.__filter='';
 const r3=await run(async()=>{CADX.typed('SCHEDULE');await new Promise(r=>setTimeout(r,100));const t=document.querySelector('#sheet').textContent;closeSheet();return {t,G:CADX.C.lastSched.G.map(g=>[g.bn,g.att.REF])}});
 ck('an empty filter schedules every block',r3.G.length===3&&r3.G.some(g=>g[0]==='WINDOW'&&g[1]==='W01')&&/DOOR × 2/.test(r3.t)&&/WINDOW × 1/.test(r3.t),r3);
-const g=await run(()=>ENGX.engAll().filter(i=>i.app.includes('Architecture')&&['Room schedules','Door schedules','Window schedules'].includes(i.n)).map(i=>i.s).join(''));ck('engineering register updated',g==='ppp',g);
+const g=await run(()=>ENGX.engAll().filter(i=>i.app.includes('Architecture')&&['Room schedules','Door schedules','Window schedules'].includes(i.n)).map(i=>i.s).join(''));ck('engineering register updated',g==='yyy',g);
 }catch(e){R.EXC=e.message.slice(0,400)}
 R.errs=errs;console.log(JSON.stringify(R,null,1));await b.close()})();

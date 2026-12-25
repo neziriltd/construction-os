@@ -69,3 +69,4 @@ qcalc_test
 collab_test
 wall_test
 opening_test
+sched_test
