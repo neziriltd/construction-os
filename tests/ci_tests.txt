@@ -65,3 +65,4 @@ pdfa_test
 dsig_test
 sym_test
 dck_test
+qcalc_test
