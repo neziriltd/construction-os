@@ -64,3 +64,4 @@ bat_test
 pdfa_test
 dsig_test
 sym_test
+dck_test
