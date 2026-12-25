@@ -66,3 +66,4 @@ dsig_test
 sym_test
 dck_test
 qcalc_test
+collab_test

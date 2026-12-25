@@ -24631,7 +24631,7 @@ const ENGAPPS=[
  {id:'engpdf',ic:'📑',n:'C-OS PDF & Bluebeam AI™',p:'Construction PDFs and drawings: open, edit, mark up, measure to scale, review and take off quantities.',
   open:[['drawings','🗺','Drawings & PDFs – markups & measuring'],['pdftools','🧰','PDF Tools'],['takeoff','📦','Take-off – bill of quantities'],['qto','💷','Estimate builder (Finance)'],['docsreview','🔎','C-OS Docs Review']],
   S:[['PDF management','Open~y~drawings;Create~y~pdftools;Edit~y~drawings~Edit text in place (exported PDFs are flattened); ✏ Edit turns the page into CAD with colours kept;Combine~y~pdftools;Split~y~pdftools;Extract~y~pdftools;Insert~y~pdftools~Blank pages, other PDFs or pictures after any page;Rotate~y~pdftools;Crop~y~pdftools;Compress~y~pdftools;OCR~y~pdftools~Scan to PDF and document reading;Search~y~drawings~Find words on the drawing, highlight every hit, turn hits into markups;Bookmarks~y~drawings~Name pages in the drawing viewer; written into the exported PDF as its bookmarks;Hyperlinks~y~drawings~Web, page and drawing links; clickable in the exported PDF;Digital signatures~y~pdftools~🔏 Certificate signatures (PKCS#7, SHA-256) with your .p12 or a personal certificate; several people can sign in turn; 🛡 Check signatures; checked with pyHanko;Secure redaction~y~pdftools;Batch conversion~y~pdftools~📚 Batch: one job on many PDFs, Word, Excel, PowerPoint or pictures – convert, combine, compress, number, watermark, rotate, to office files; one zip;PDF/A export~y~pdftools~🗄 PDF/A-2b archive copies: keeps the text when fonts are embedded, otherwise page pictures; copies pass the veraPDF validator;Drawing comparison~y~pdftools;Drawing overlays~y~drawings~Overlay another drawing in red, nudge and fade it'],
-   ['Markup tools','Text boxes~y~drawings;Callouts~y~drawings;Revision clouds~y~drawings;Arrows~y~drawings;Lines~y~drawings;Polylines~y~drawings;Polygons~y~drawings;Rectangles~y~drawings;Ellipses~y~drawings;Freehand drawing~y~drawings~Pen;Highlights~y~drawings;Stamps~y~drawings;Symbols~y~drawings~Tool chest: save any markup, place copies with a tap; personal and company sets;Custom tool libraries~y~drawings~⭐ My tools;Markup groups~y~drawings;Collaboration~p~drawings~Shared on the project, not live co-editing;Comments~y~drawings;Mentions~y~drawings~@name in a markup comment sends that person a notice;Markup statuses~y~drawings;Markup history~y~drawings~Created, moved, status and comment history per markup; deletions logged'],
+   ['Markup tools','Text boxes~y~drawings;Callouts~y~drawings;Revision clouds~y~drawings;Arrows~y~drawings;Lines~y~drawings;Polylines~y~drawings;Polygons~y~drawings;Rectangles~y~drawings;Ellipses~y~drawings;Freehand drawing~y~drawings~Pen;Highlights~y~drawings;Stamps~y~drawings;Symbols~y~drawings~Tool chest: save any markup, place copies with a tap; personal and company sets;Custom tool libraries~y~drawings~⭐ My tools;Markup groups~y~drawings;Collaboration~y~drawings~Markups sync live for everyone on the drawing (each markup saved separately); 👥 who is here and on which page; notices and a Live sheet for other people’s changes;Comments~y~drawings;Mentions~y~drawings~@name in a markup comment sends that person a notice;Markup statuses~y~drawings;Markup history~y~drawings~Created, moved, status and comment history per markup; deletions logged'],
    ['Advanced measurement','Scale calibration~y~drawings;Multiple drawing scales~y~drawings~A scale per page;Length~y~drawings;Area~y~drawings;Perimeter~y~drawings;Volume~y~drawings;Depth~y~drawings~Area × depth;Radius~y~drawings~Radius and diameter from centre and edge;Angle~y~drawings~Angle from three points;Wall area~y~drawings~Length × height − openings on any length markup;Count~y~drawings;Cutouts~y~drawings~Cut holes out of a measured area; totals, legend and PDF subtract them;Measurement formulas~y~drawings~Shown with every quantity;Quantity summaries~y~drawings~Summary to Excel;Measurement legends~y~drawings~Legend of totals by type and colour, placed on the drawing and in the PDF'],
    ['AI drawing review','Symbol recognition~y~drawings~🔣 Find symbols: box one symbol, C-OS finds the same shape across the page (optionally turned) and counts them. Rule-based, not AI;Drawing revision comparison~y~drawings~🆚 Compare clouds every change (added red, removed blue), lines up the older revision itself; PDF Tools gives a clouded PDF. Rule-based, not AI;Missing annotation detection~y~drawings~🧐 Check drawing: missing title-block fields (number, revision, scale, date, drawn / checked / approved, status). Rule-based;Potential dimensional inconsistencies~y~drawings~🧐 Dimension chains whose parts do not add up to the overall. Rule-based;Drawing discrepancy identification~y~drawings~🧐 References to notes, details or sections not on the sheet; scale on the sheet vs measuring scale. Rule-based;Scope-gap suggestions~y~drawings~🧐 Items normally shown on drainage, RC, foundation, plan and steel drawings that are not found. Rule-based;Automatic markup recommendations~y~drawings~🧐 Each point found becomes a cloud with its comment, one by one or all at once;Drawing information extraction~y~drawings~🧐 Reads the title block and fills the drawing record (number, revision, scale, status); Docs Review reads whole packs;AI drawing summaries~y~pdftools~AI summary'],
    ['Material take-off','Concrete quantities~y~drawings;Reinforcement quantities~y~drawings;Formwork quantities~y~drawings;Excavation quantities~y~drawings;Drainage quantities~y~drawings~Pipe lengths, chambers by count;Structural steel quantities~y~takeoff~Tonnes from measured lengths: kg/m from UB / UC / PFC sizes, worked out for SHS / RHS / CHS / angles / flats; plate from area;Masonry quantities~y~takeoff~Bricks, blocks and mortar from wall area (length × height − openings) in the take-off; calculator in Calcs;Roofing quantities~y~takeoff~Tiles, slates, battens and membrane from plan area at the roof pitch;Pipework quantities~y~drawings;Cable quantities~y~drawings;Finishing quantities~y~takeoff~Plaster, paint (coats and coverage), floor finishes and skirting;Equipment counts~y~drawings~Count tool'],
@@ -25900,6 +25900,66 @@ Object.assign(H,{
 });
 {const _s=sheet;sheet=function(h){if(typeof h==='string'&&h.startsWith('<h3>🧰 Tools</h3>')&&!h.includes('dckOpen')&&typeof DV!=='undefined'&&DV.doc)h=h.replace('<h3>🧰 Tools</h3>','<h3>🧰 Tools</h3><div class="mchips mt"><button data-act="dckOpen">🧐 Check drawing</button></div>');return _s.call(this,h)}}
 {const _t=dvTop;dvTop=function(){_t.apply(this,arguments);try{const n=$('#dv_nm');if(!n||!DV.pdf)return;const bar=n.closest('.dv-top');if(!bar||bar.querySelector('[data-act=dckOpen]'))return;const r=bar.querySelector('[data-act=dvCmpOpen]')||bar.querySelector('[data-act=p5Open]');if(r)r.insertAdjacentHTML('beforebegin','<button class="btn sm" data-act="dckOpen" title="Check the drawing">🧐</button>')}catch(e){}}}
+</script>
+
+<script>
+/* DRAWING COLLABORATION – who else has this drawing open, and what they changed.
+   Markups already sync live through the shared data store (each markup is its own record, so two people
+   editing different markups never overwrite each other). This adds presence (who is viewing, on which page),
+   change notices for edits made by other people, and a "Live" sheet with the recent changes and Go-to links.
+   Uses only the shared data store (collection dvpres) – no new server code. */
+(function(){
+ if(typeof dvSub!=='function'||typeof dvClose!=='function')return;
+ const COLLAB={sid:'',timer:null,unsubP:null,unsubI:null,peers:[],log:[],prev:null,mine:new Set(),id:null};
+ window.COLLAB=COLLAB;
+ try{COLLAB.sid=sessionStorage.getItem('cos_dvsid')||''}catch(e){}
+ if(!COLLAB.sid){COLLAB.sid=Math.random().toString(36).slice(2,10)+Date.now().toString(36);try{sessionStorage.setItem('cos_dvsid',COLLAB.sid)}catch(e){}}
+ const live=()=>typeof Store!=='undefined'&&Store.mode==='db'&&Store.db&&!S.readOnly;
+ const KIND={cloud:'cloud',rect:'box',ellipse:'ellipse',line:'line',arrow:'arrow',pen:'pen mark',text:'text note',len:'length',area:'area',count:'count',poly:'polyline',hl:'highlight',sig:'signature',stamp:'stamp',callout:'callout',pin:'pin'};
+ const kind=it=>KIND[it&&it.t]||'markup';
+ const presPath=id=>'dvpres/'+id+'__'+COLLAB.sid;
+ function beat(){if(!COLLAB.id||!live())return;dbWrite(presPath(COLLAB.id),'set',{dw:COLLAB.id,name:me()||'Someone',page:DV.page||1,at:Date.now(),sid:COLLAB.sid})}
+ function chip(){const top=document.querySelector('.dv-top');if(!top)return;let c=document.getElementById('dv_live');
+  if(!COLLAB.id||!live()){if(c)c.remove();return}
+  if(!c){c=document.createElement('button');c.id='dv_live';c.className='btn sm';c.dataset.act='dvLive';c.setAttribute('aria-label','People on this drawing and recent changes');const sc=document.getElementById('dv_sc');const g=sc&&sc.closest('.grow');(g&&g.nextSibling?top.insertBefore(c,g.nextSibling):top.appendChild(c))}
+  const n=COLLAB.peers.length;c.textContent=n?'👥 '+n+' here':'👥 Live';c.title=n?COLLAB.peers.map(p=>p.name+' (page '+p.page+')').join(', '):'Nobody else has this drawing open';c.classList.toggle('pri',n>0)}
+ function onPres(qs){const now=Date.now(),id=COLLAB.id;const L=[];qs.docs.forEach(d=>{const v=d.data()||{};if(v.dw===id&&v.sid!==COLLAB.sid&&now-(v.at||0)<70000)L.push(v)});
+  const seen={};COLLAB.peers=L.filter(p=>{const k=p.name+'|'+p.sid;if(seen[k])return false;seen[k]=1;return true}).sort((a,b)=>String(a.name).localeCompare(b.name));chip()}
+ function onItems(qs){if(DV.id!==COLLAB.id)return;const cur={};qs.docs.forEach(d=>{cur[d.id]=d.data()||{}});
+  if(!COLLAB.prev){COLLAB.prev=cur;return}
+  const ev=[],P=COLLAB.prev,mine=me();
+  Object.keys(cur).forEach(k=>{const it=cur[k],o=P[k];if(COLLAB.mine.has(k))return;
+   if(!o){if(it.by&&it.by!==mine)ev.push({w:it.by,a:'added',it,k})}
+   else if((it.et||0)>(o.et||0)&&(it.eb||it.by)!==mine)ev.push({w:it.eb||it.by||'Someone',a:'changed',it,k})});
+  Object.keys(P).forEach(k=>{if(!cur[k]&&!COLLAB.mine.has(k)){const o=P[k];ev.push({w:'Someone',a:'removed',it:o,k})}});
+  COLLAB.prev=cur;COLLAB.mine.clear();if(!ev.length)return;
+  ev.forEach(e=>COLLAB.log.unshift({w:e.w,a:e.a,k:e.k,kind:kind(e.it),page:e.it.page||1,at:Date.now()}));COLLAB.log=COLLAB.log.slice(0,30);
+  const e=ev[0];toast('✏️ '+e.w+' '+e.a+' a '+kind(e.it)+(ev.length>1?' (+'+(ev.length-1)+' more)':'')+(e.it.page&&e.it.page!==DV.page?' on page '+e.it.page:''));chip()}
+ function start(){stop(true);if(!DV.id||!live())return;COLLAB.id=DV.id;COLLAB.prev=null;COLLAB.log=[];COLLAB.peers=[];
+  try{COLLAB.unsubP=Store.db.collection('dvpres').onSnapshot(onPres,()=>{})}catch(e){}
+  try{COLLAB.unsubI=Store.db.collection('drawings/'+DV.id+'/items').onSnapshot(onItems,()=>{})}catch(e){}
+  beat();COLLAB.timer=setInterval(beat,20000);setTimeout(chip,50)}
+ function stop(quiet){if(COLLAB.timer){clearInterval(COLLAB.timer);COLLAB.timer=null}
+  [COLLAB.unsubP,COLLAB.unsubI].forEach(u=>{if(u)try{u()}catch(e){}});COLLAB.unsubP=COLLAB.unsubI=null;
+  if(COLLAB.id&&live())dbWrite(presPath(COLLAB.id),'del');COLLAB.id=null;COLLAB.peers=[];if(!quiet)chip()}
+ const oSub=dvSub;dvSub=function(){const r=oSub.apply(this,arguments);try{start()}catch(e){}return r};
+ const oClose=dvClose;dvClose=function(){try{stop()}catch(e){}return oClose.apply(this,arguments)};
+ if(typeof dvTop==='function'){const oTop=dvTop;dvTop=function(){const r=oTop.apply(this,arguments);try{chip();if(COLLAB.id&&COLLAB._pg!==DV.page){COLLAB._pg=DV.page;beat()}}catch(e){}return r}}
+ if(typeof dbWrite==='function'){const o=dbWrite;dbWrite=function(path,op,data){const m=/^drawings\/[^/]+\/items\/([^/]+)$/.exec(String(path));
+  if(m){COLLAB.mine.add(m[1]);if(op==='set'&&data&&typeof data==='object'){data.eb=me()||'Someone';data.et=Date.now()}}return o.apply(this,arguments)}}
+ window.addEventListener('pagehide',()=>{if(COLLAB.id&&live())dbWrite(presPath(COLLAB.id),'del')});
+ const ago=t=>{const s=Math.round((Date.now()-t)/1000);return s<60?'just now':s<3600?Math.round(s/60)+' min ago':Math.round(s/3600)+' h ago'};
+ function liveSheet(){const P=COLLAB.peers,L=COLLAB.log;
+  sheet(`<h3>👥 Working together on this drawing</h3>
+  <p class="small muted">Markups save as you make them and appear for everyone who has this drawing open (on your own server within a few seconds). Each markup is saved on its own, so two people can mark up the same sheet at once.</p>
+  <h4 style="margin:12px 0 6px">Here now</h4>${P.length?P.map(p=>`<div class="row" style="justify-content:space-between;align-items:center;margin:4px 0"><span>🟢 <b>${esc(p.name)}</b> <span class="small muted">page ${+p.page||1}</span></span>${(+p.page||1)!==DV.page?`<button class="btn sm" data-act="dvLiveGo" data-p="${+p.page||1}">Go to page ${+p.page||1}</button>`:'<span class="small muted">same page as you</span>'}</div>`).join(''):'<p class="small muted">Nobody else has this drawing open right now.</p>'}
+  <h4 style="margin:14px 0 6px">Changes by others since you opened it</h4>${L.length?L.map(e=>`<div class="row" style="justify-content:space-between;align-items:center;margin:4px 0"><span class="small"><b>${esc(e.w)}</b> ${e.a} a ${esc(e.kind)} · page ${e.page} · ${ago(e.at)}</span>${e.a!=='removed'?`<button class="btn sm" data-act="dvLiveGo" data-p="${e.page}" data-k="${esc(e.k)}">Show</button>`:''}</div>`).join(''):'<p class="small muted">No changes by other people yet.</p>'}
+  <div class="row" style="margin-top:14px;justify-content:flex-end"><button class="btn" data-act="closeSheet">Close</button></div>`)}
+ H.dvLive=()=>liveSheet();
+ H.dvLiveGo=async t=>{const p=+t.dataset.p||1,k=t.dataset.k;try{closeSheet()}catch(e){}
+  if(p!==DV.page&&H.dvPage)await H.dvPage({dataset:{d:String(p-DV.page)}});
+  if(k&&DV.items[k])setTimeout(()=>{DV.sel=k;dvDraw();try{dvCtx()}catch(e){}toast('Selected – '+kind(DV.items[k])+' changed by '+((DV.items[k].eb||DV.items[k].by)||'someone'))},p!==DV.page?600:0)};
+})();
 </script>
 
 </body>
