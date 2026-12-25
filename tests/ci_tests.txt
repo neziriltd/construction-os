@@ -70,3 +70,4 @@ collab_test
 wall_test
 opening_test
 sched_test
+grid_test
