@@ -114,3 +114,4 @@ seismic_test
 pilecap_test
 sitegrid_test
 gnss_test
+surfcomp_test

@@ -24994,7 +24994,7 @@ const ENGAPPS=[
  {id:'engciv',ic:'🛣',n:'C-OS Civil & Infrastructure AI™',p:'Surveying, ground models, earthworks, drainage and infrastructure records.',
   open:[['drawings','🏔','Levels, ground model & cut and fill (in Drawings take-off)'],['calcs','📏','Calculations'],['omap','🗺','Maps'],['global','🌍','Coordinates & converters'],['reg:settle','📍','Settlement & monitoring points']],
   S:[['Surveying','GNSS data~y~calcs~NMEA GGA sentences or latitude and longitude lines to OS National Grid and ODN with OSTN15 and OSGM15, fix quality, and averaging of repeated fixes;Total station data~p~calcs~Bearings and distances pasted into the traverse; raw instrument files are not read yet;Control points~y~calcs~Level book reduction from a TBM with misclosure; traverse coordinates with Bowditch adjustment;Coordinates~y~global~Latitude/longitude ↔ UTM and OS National Grid, with grid references;Local grids~y~calcs~Site grid to national or project grid by a least-squares Helmert fit on control points, with residuals and conversion both ways;Datum transformations~p~global~GPS ↔ OS National Grid with ODN heights (OSTN15/OSGM15) for Great Britain; other countries planned;Setting out~y~calcs~Bearing and distance – join and polar;As-built surveys~n'],
-   ['Terrain','Digital terrain models~y~calcs~Ground surface from survey points (x, y, z), and a ground model from levels on a drawing;TIN surfaces~y~calcs~Delaunay triangulation with plan, area and exact cut/fill to a formation level;Contours~y~calcs~At any interval, index contours every fifth;Breaklines~n;Surface comparison~n;Cut and fill~y~calcs~Grid of levels against formation, and from levels on a drawing;Earthwork volumes~y~calcs~Excavation & muck-away, and drawing take-off;Cross-sections~y~calcs~Cut and fill areas of each section from offsets and levels, and volumes between sections;Ground modelling~p~drawings~Ground model export to 3D'],
+   ['Terrain','Digital terrain models~y~calcs~Ground surface from survey points (x, y, z), and a ground model from levels on a drawing;TIN surfaces~y~calcs~Delaunay triangulation with plan, area and exact cut/fill to a formation level;Contours~y~calcs~At any interval, index contours every fifth;Breaklines~n;Surface comparison~y~calcs~Volumes between two surfaces – existing against design or a later survey – with exact split where they cross, overlap-only area and an isopach plot;Cut and fill~y~calcs~Grid of levels against formation, and from levels on a drawing;Earthwork volumes~y~calcs~Excavation & muck-away, and drawing take-off;Cross-sections~y~calcs~Cut and fill areas of each section from offsets and levels, and volumes between sections;Ground modelling~p~drawings~Ground model export to 3D'],
    ['Infrastructure','Roads~n;Highways~n;Bridges~n;Railways~n;Tunnels~p~reg:tbm~TBM / tunnel progress register;Airports~n;Ports~n;Marine works~p~reg:marops~Marine operations register;Utilities~n;Drainage~p~calcs~Pipe fall, run-off, soakaway (BRE 365 method), attenuation, part-full and open-channel flow;Underground services~n;Flood defences~n'],
    ['Highway and road design','Alignments~y~calcs~Horizontal alignment from IPs with circular curves: key points, setting-out table, chainage and offset of any point (no transitions yet);Profiles~y~calcs~Vertical profile from VIPs with parabolic curves: grades, K, high/low points and levels at any chainage;Corridors~n;Cross-sections~n;Pavements~n;Junctions~n;Roundabouts~n;Road drainage~n;Highway setting out~y~calcs~Curve angles and chords, and full setting-out tables from the horizontal alignment and vertical profile'],
    ['Drainage and hydraulics','Pipe networks~n;Manholes~p~drawings~Counted and measured in take-off;Culverts~p~calcs~Open-channel flow capacity (Manning); inlet and outlet losses not included;Attenuation systems~p~calcs~Storage volume by the modified rational method; hydrograph modelling planned;Hydraulic calculations~y~calcs~Colebrook-White pipe-full capacity, part-full pipe and open-channel flow (Manning), pipe fall;Hydrology~p~calcs~Rational method run-off;Flood modelling~n;Pressure networks~n'],
@@ -27348,6 +27348,33 @@ const CIV8_CALCS=[
    return {rows,fx:'ETRS89 latitude/longitude → OSGB36 National Grid with OSTN15; ellipsoid height → ODN with OSGM15 (h − geoid separation)\nNMEA GGA: ellipsoid height = antenna altitude + geoid separation fields; quality 4 = RTK fixed, 5 = float.\nCheck against a known control point on site before setting out from GNSS.'}}}];
 CIV8_CALCS.forEach(c=>{const i=CL.findIndex(x=>x.id===c.id);if(i>=0)CL.splice(i,1,c);else CL.push(c);CL_BY[c.id]=c});
 
+</script>
+
+<script>
+/* ---------- CIVIL 9: surface comparison – existing ground against a proposed or later surveyed surface.
+   Both point sets are triangulated; every point of either set that lies on both surfaces gets the level of each, and the merged
+   triangulation of those points gives the depth between the surfaces (an isopach). Each merged triangle is a prism of that depth,
+   split exactly where the surfaces cross, so cut and fill come from the depth between two surfaces, not to a flat level. */
+const SC_F=(x,d)=>Number(x).toFixed(d);
+function scZ(P,T,x,y){for(const t of T){const [a,b,c]=t.map(k=>P[k]);const d=(b[1]-c[1])*(a[0]-c[0])+(c[0]-b[0])*(a[1]-c[1]);if(Math.abs(d)<1e-12)continue;
+ const l1=((b[1]-c[1])*(x-c[0])+(c[0]-b[0])*(y-c[1]))/d,l2=((c[1]-a[1])*(x-c[0])+(a[0]-c[0])*(y-c[1]))/d,l3=1-l1-l2;if(l1>=-1e-9&&l2>=-1e-9&&l3>=-1e-9)return l1*a[2]+l2*b[2]+l3*c[2]}return null}
+const CIV9_CALCS=[
+ {id:'surfcomp',cat:'Groundworks',ic:'🗻',n:'Surface comparison – volumes between two surfaces',d:'Existing ground against a design or later survey: cut, fill and net between the two surfaces, depth range and an isopach plot.',
+  i:[['a','Surface 1 – existing / earlier survey (x, y, z per line)','','0 0 10\n20 0 10\n20 20 10\n0 20 10',{t:'text'}],
+     ['b','Surface 2 – proposed / later survey (x, y, z per line)','','0 0 9\n20 0 11\n20 20 11\n0 20 9',{t:'text'}],
+     ['iv','Isopach interval (0 = none)','m',0.5]],
+  run:v=>{const A=tinParse(v.a),B=tinParse(v.b);if(A.length<3||B.length<3)return {rows:[['Give at least three points for each surface','','']],pass:false};
+   const TA=tinBuild(A),TB=tinBuild(B);if(!TA.length||!TB.length)return {rows:[['A surface is in a line – no triangles','','']],pass:false};
+   const seen=new Set(),M=[];A.concat(B).forEach(([x,y])=>{const k=x.toFixed(3)+'|'+y.toFixed(3);if(seen.has(k))return;seen.add(k);const za=scZ(A,TA,x,y),zb=scZ(B,TB,x,y);if(za==null||zb==null)return;M.push([x,y,za-zb])});
+   if(M.length<3)return {rows:[['The two surfaces do not overlap in plan','','']],pass:false};const TM=tinBuild(M);if(!TM.length)return {rows:[['The overlap is a line – no area to compare','','']],pass:false};
+   let ar=0,cut=0,fill=0,lo=Infinity,hi=-Infinity;M.forEach(p=>{lo=Math.min(lo,p[2]);hi=Math.max(hi,p[2])});
+   TM.forEach(t=>{const [a,b,c]=t.map(k=>M[k]);ar+=tinArea(a,b,c);const [cu,fi]=tinCF(a,b,c,0);cut+=cu;fill+=fi});
+   const iv=+v.iv,C=tinContours(M,TM,iv);
+   return {rows:[['Points on both surfaces',String(M.length),''],['Plan area compared',SC_F(ar,2),'m²'],['Depth range (surface 1 − surface 2)',SC_F(lo,3)+' to '+SC_F(hi,3),'m'],
+     ['Cut (surface 1 above surface 2)',SC_F(cut,2),'m³'],['Fill (surface 1 below surface 2)',SC_F(fill,2),'m³'],['Net (cut − fill)',SC_F(cut-fill,2),'m³']],
+    svg:tinSvg(M,TM,C,iv),
+    fx:'Each surface is triangulated (Delaunay). Points of either set lying on both surfaces get both levels; their triangulation carries the depth d = z₁ − z₂.\nEach triangle is a prism of depth d, split exactly where d = 0. Only the area covered by both surfaces is measured.\nThe merged points follow each surface exactly at the points; between them each surface is taken as planar – add points along ridges, toes and kerbs for accuracy. Volumes are solid (bank) measure.'}}}];
+CIV9_CALCS.forEach(c=>{const i=CL.findIndex(x=>x.id===c.id);if(i>=0)CL.splice(i,1,c);else CL.push(c);CL_BY[c.id]=c});
 </script>
 
 </body>
