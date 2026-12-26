@@ -123,3 +123,4 @@ masonry_test
 sheetpile_test
 pilegroup_test
 snowdrift_test
+boltweld_test
