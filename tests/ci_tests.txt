@@ -109,3 +109,4 @@ xsect_test
 offline_test
 speed_test
 timber_test
+frame2d_test
