@@ -1,0 +1,31 @@
+// Architecture 13: FOOTINGS under walls (mitred like the walls, no double counting) and columns; MATSCHED of the 3D model by material.
+const {chromium}=require('playwright');(async()=>{const R={};const errs=[];const b=await chromium.launch();const c=await b.newContext({viewport:{width:1366,height:900}});await c.request.post('http://localhost:8796/api/login',{data:{login:'s@n.co.uk',password:'Secret123'}});const p=await c.newPage();p.on('pageerror',e=>errs.push(e.message.slice(0,200)));
+await p.addInitScript(()=>{try{sessionStorage.setItem('cosSplash','1');localStorage.setItem('cos_bkSnooze',String(Date.now()+864e5));localStorage.setItem('bkLast',String(Date.now()))}catch(e){}});await p.goto('http://localhost:8796/');await p.waitForTimeout(7000);await p.evaluate(()=>{try{closeSheet()}catch(e){}});
+const ck=(k,v,i)=>R[k]=v?'ok':'FAIL '+JSON.stringify(i===undefined?'':i).slice(0,600);
+const run=f=>p.evaluate(f);
+const fill=async(sel,ok,v)=>{await p.waitForTimeout(200);await p.evaluate(([sel,ok,v])=>{const I=[...document.querySelectorAll(sel)];v.forEach((x,i)=>{if(I[i]&&x!==null)I[i].value=String(x)});document.querySelector('[data-act='+ok+']').click()},[sel,ok,v]);await p.waitForTimeout(400)};
+try{
+await run(()=>go('cadlist'));await p.waitForTimeout(500);await run(()=>document.querySelector('[data-act=cadNew]').click());await p.waitForTimeout(1500);
+const t0=await run(()=>{window.__t=[];window.__f={};window.download=(n,bl)=>{window.__f[n]=bl};const o=toast;toast=function(m){window.__t.push(String(m));return o.apply(this,arguments)};CADX.typed('FOOTINGS');return window.__t.slice(-1)[0]});
+ck('FOOTINGS with nothing to stand on explains what to do',/Make walls with WALL or columns with COLUMNS first/.test(t0),t0);
+await run(()=>{const X=CADX,W=X.W.ents,ly=X.C.layer;W.push({t:'p',p:[0,0,10000,0,10000,8000,0,8000],cl:1,ly},{t:'l',a:[6000,0,6000,8000],ly});X.C.sel=new Set([0,1]);X.typed('WALL')});
+await fill('.m3_in','m3Ok',[300,2700,'centre']);
+await run(()=>CADX.typed('GRIDLINES'));await fill('.d_in','dOk',['6000','6000','30000,0',1000,600]);
+await run(()=>{CADX.C.sel=new Set();CADX.typed('COLUMNS')});await fill('.d_in','dOk',['square','300',3000,0,'concrete']);
+await run(()=>CADX.typed('FOOTINGS'));await fill('.d_in','dOk',[600,500,'1200',600,-1000]);
+const F=await run(()=>({f:CADX.C.lastFnd,t:window.__t.slice(-1)[0],S:(CADX.W.solids||[]).filter(s=>s.from==='footings').map(s=>({n:s.n,z:s.z,h:s.h})),L:CADX.W.ents.filter(e=>e.ly==='S-FNDN').length}));
+ck('strip footings under the walls: 600 wide × 500 deep = 26.04 m² × 0.5 = 13.02 m³ (corners mitred, nothing counted twice)',Math.abs(F.f.vs/1e9-13.02)<0.005&&F.S.filter(s=>/^Strip/.test(s.n)).every(s=>s.z===-1000&&s.h===500),F);
+ck('a 1200 × 1200 × 600 pad under each of the 4 columns (3.456 m³)',F.f.np===4&&Math.abs(F.f.vp/1e9-3.456)<0.001,F.f);
+ck('notice asks for sizing from the ground and loads (honest)',/Size them from the ground and the loads/.test(F.t),F.t);
+await run(()=>CADX.typed('FOOTINGS'));await fill('.d_in','dOk',[600,500,'1200',600,-1000]);
+const F2=await run(()=>(CADX.W.solids||[]).filter(s=>s.from==='footings').length);ck('running FOOTINGS again replaces the footings rather than adding more',F2===F.S.length,{a:F.S.length,b:F2});
+await run(()=>CADX.typed('BUILDMODEL'));await fill('.m3_in','m3Ok',[0,0,'brick',0]);await p.waitForTimeout(800);
+await run(()=>{try{closeSheet()}catch(e){}try{H.m3Close&&H.m3Close()}catch(e){}CADX.typed('MATSCHED')});await p.waitForTimeout(300);
+const M=await run(()=>({rows:CADX.C.lastMat&&CADX.C.lastMat.rows,sh:(document.querySelector('#sheet')||{}).textContent||''}));
+const row=n=>M.rows.find(r=>r[0]===n);
+ck('material schedule: brick walls 35.397 m³ (13.11 m² × 2.7 m) and 67.3 t at 1900 kg/m³',row('Brick')&&row('Brick')[2]==='35.397'&&row('Brick')[4]==='67.25',M.rows);
+ck('material schedule: concrete = strips 13.02 + pads 3.456 + 4 columns 1.08 = 17.556 m³, 42.13 t',row('Concrete')&&row('Concrete')[2]==='17.556'&&row('Concrete')[4]==='42.13'&&/Material schedule/.test(M.sh),M.rows);
+await run(()=>document.querySelector('[data-act=cadMatXlsx]').click());await p.waitForTimeout(1500);
+const X1=await run(async()=>{const k=Object.keys(window.__f).find(n=>/Material schedule\.xlsx$/.test(n));if(!k)return null;const X=await getXLSX();const wb=X.read(new Uint8Array(await window.__f[k].arrayBuffer()),{type:'array'});return X.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]],{header:1})});
+ck('Excel material schedule with numeric volumes and a total',X1&&X1[0].join('|')==='Material|Items|Volume (m³)|Density (kg/m³)|Mass (t)'&&X1.some(r=>r[0]==='Brick'&&r[2]===35.397)&&X1.some(r=>r[0]==='Total'),X1);
+}catch(e){R.EXC=String(e.stack||e).slice(0,500)}R.errs=errs;console.log(JSON.stringify(R,null,1));await b.close()})();
