@@ -25002,8 +25002,8 @@ const ENGAPPS=[
    ['Civil AI','Earthwork quantity calculations~y~calcs;Survey data analysis~p~calcs~Level book checks (not AI);Terrain comparison~n;Alignment checks~n;Drainage design assistance~n;Infrastructure coordination~n;Geotechnical reporting~n']]},
  {id:'engmep',ic:'⚡',n:'C-OS MEP AI™',p:'Mechanical, electrical, plumbing, HVAC and fire. Today: pipe and cable take-off, commissioning and asset records. Design tools are planned.',
   open:[['drawings','📏','Pipe & cable take-off'],['reg:comm','🔌','Commissioning'],['reg:asset','🏷','Asset register (O&M)'],['reg:ppm','🛠','PPM schedule']],
-  S:[['Mechanical','Heating~p~calcs~Room heat loss – fabric and ventilation;Cooling~p~calcs~Sensible cooling load and supply air;Ventilation~p~calcs~Air flow from air changes;Ductwork~p~calcs~Round and rectangular duct size for a velocity;Pipework~p~drawings~Pipe lengths in take-off;Plant equipment~p~reg:asset~Asset register;Pumps~p~calcs~Pump power and motor size;Equipment schedules~p~reg:asset~Asset register;Flow calculations~p~calcs~Duct and pipe velocity;Pressure losses~p~calcs~Water pipe pressure loss (Darcy-Weisbach)'],
-   ['Electrical','Lighting~p~calcs~Lumen method – number of luminaires;Circuits~p~calcs~Voltage drop against BS 7671 limits;Cable routes~p~drawings~Cable lengths in take-off;Cable containment~n;Distribution boards~n;Load calculations~y~calcs~Design current from load, power factor and diversity;Earthing~p~calcs~Earth fault loop impedance against the maximum for B/C/D breakers;Emergency lighting~n;Schematics~n;Single-line diagrams~n'],
+  S:[['Mechanical','Heating~y~calcs~Room heat loss (fabric and ventilation), radiator sizing at real temperatures (EN 442) and heat source size;Cooling~p~calcs~Sensible cooling load and supply air;Ventilation~p~calcs~Air flow from air changes;Ductwork~p~calcs~Round and rectangular duct size for a velocity;Pipework~p~drawings~Pipe lengths in take-off;Plant equipment~p~reg:asset~Asset register;Pumps~p~calcs~Pump power and motor size;Equipment schedules~p~reg:asset~Asset register;Flow calculations~p~calcs~Duct and pipe velocity;Pressure losses~p~calcs~Water pipe pressure loss (Darcy-Weisbach)'],
+   ['Electrical','Lighting~p~calcs~Lumen method – number of luminaires;Circuits~y~calcs~Circuit design: Ib ≤ In ≤ Iz with correction factors, and voltage drop against BS 7671 limits;Cable routes~p~drawings~Cable lengths in take-off;Cable containment~n;Distribution boards~n;Load calculations~y~calcs~Design current from load, power factor and diversity;Earthing~y~calcs~Earth fault loop impedance for B/C/D breakers and protective conductor size (adiabatic equation);Emergency lighting~n;Schematics~n;Single-line diagrams~n'],
    ['Plumbing','Domestic water~n;Hot water~p~calcs~Heat-up time and storage temperature check;Cold water~n;Wastewater~n;Soil and vent systems~n;Water storage~n;Pipe sizing~p~calcs~Smallest bore for a velocity, pressure loss;Pumps~p~calcs~Pump power;Plumbing fixtures~n'],
    ['Fire engineering','Fire alarm coordination~n;Detection systems~n;Fire suppression~n;Fire protection interfaces~n;Fire strategy coordination~n;Fire safety documentation~p~doclib~Fire documents in C-OS HSEQ'],
    ['Building performance','Energy modelling~n;Thermal calculations~p~calcs~Room heat loss;Lighting calculations~p~calcs~Lumen method;Ventilation calculations~p~calcs~Air changes and duct size;Equipment efficiency~p~calcs~Power factor correction;Sustainability assessments~p~reg:carbon~Carbon & energy register'],
@@ -25018,7 +25018,7 @@ const ENGAPPS=[
    ['Performance','Progressive model loading~n;Geometry optimisation~n;Spatial indexing~n;GPU acceleration~y~bim~WebGL;Background file conversion~n;Model caching~n;Memory management~n']]},
  {id:'engai',ic:'🧠',n:'C-OS Engineering AI™',p:'Shared engineering services: calculations, units, coordinates, standards by country, AI assistance and automation.',
   open:[['global','🌍','Countries, standards & units'],['calcs','📏','Calculations'],['know','📚','C-OS Knowledge – laws & standards'],['ai','✦','Site AI'],['autos','⚡','Automations'],['hooks','🔌','Webhooks & API']],
-  S:[['Engineering calculations','Structural calculations~p~calcs;Civil calculations~p~calcs;Mechanical calculations~p~calcs~Heat loss, ducts, pumps;Electrical calculations~p~calcs~Current and voltage drop;Hydraulic calculations~p~calcs;Geotechnical calculations~y~calcs~Bearing, retaining wall, slope, settlement, pile;Engineering unit conversion~y~global;Formula management~p~calcs~Every formula shown;Calculation reporting~y~reg:calc'],
+  S:[['Engineering calculations','Structural calculations~p~calcs;Civil calculations~p~calcs;Mechanical calculations~p~calcs~Heat loss, ducts, pumps;Electrical calculations~y~calcs~Current, circuit design, voltage drop, Zs, cpc size, lighting, power factor;Hydraulic calculations~p~calcs;Geotechnical calculations~y~calcs~Bearing, retaining wall, slope, settlement, pile;Engineering unit conversion~y~global;Formula management~p~calcs~Every formula shown;Calculation reporting~y~reg:calc'],
    ['Engineering programming','CAD scripting~y~cadlist~SCRIPT: .scr / .txt command scripts with AutoCAD spellings;Python-based automation~n;Supported C# integrations~n;Engineering macros~y~cadlist~MACRO records what you type and click and saves it as a script;Parametric scripting~y~cadlist~Script variables, {arithmetic} and repeat loops;Computational design~n;Formula automation~n;Custom engineering tools~y~cadlist~Library scripts with their own command names, approved by an administrator;Plugin framework~n;Engineering APIs~p~hooks~Webhooks & API'],
    ['Simulation','Structural simulation~n;Mechanical simulation~n;Thermal simulation~n;Fluid simulation~n;Environmental simulation~n;Construction sequence simulation~n;Engineering optimisation~n'],
    ['Global standards','ISO~p~global~Names as starting points, no clause checking;Eurocodes~p~global;National Annexes~p~global;British Standards~p~global;Applicable US standards~p~global;Canadian Standards~p~global;Australian and New Zealand Standards~p~global;National regulations~p~global;Local authority requirements~p~global~Recorded per project'],
@@ -26669,6 +26669,57 @@ const CIV3_CALCS=[
 CIV3_CALCS.forEach(c=>{const i=CL.findIndex(x=>x.id===c.id);if(i>=0)CL.splice(i,1,c);else CL.push(c);CL_BY[c.id]=c});
 {const _cr=clRes;clRes=function(c,v){let h=_cr.apply(this,arguments);try{const r=c.run(v);if(r&&r.svg&&typeof r.svg==='string'&&r.svg.startsWith('<svg'))h=h.replace(/<\/div>$/,'<div class="clsvg">'+r.svg+'</div></div>')}catch(e){}return h}}
 window.TINX={tinParse,tinBuild,tinCF,tinContours};
+</script>
+
+<script>
+/* ---------- ELECTRICAL 2: circuit design (Ib ≤ In ≤ Iz) and protective conductor size (adiabatic equation) ----------
+   Circuit: design current from the load, the protective device rating chosen from the standard ratings, the cable's tabulated
+   current It (typed from the cable maker's or BS 7671 Appendix 4 table) derated by the correction factors, and the voltage drop.
+   Adiabatic: S = √(I² t) / k (BS 7671 543.1.3) with I = U0 / Zs. A competent electrician or designer confirms the design. */
+const E2_F=(x,d)=>Number(x).toFixed(d);
+const E2_RATINGS=[6,10,16,20,25,32,40,50,63,80,100,125,160,200,250,315,400];
+const E2_SIZES=[1,1.5,2.5,4,6,10,16,25,35,50,70,95,120,150,185,240,300];
+const E2_K={'115':'115 – copper cpc in a cable, 70 °C thermoplastic (Table 54.3)','143':'143 – copper cpc in a cable, 90 °C thermosetting (54.3), or separate 70 °C thermoplastic cpc (54.2)','176':'176 – separate copper cpc, 90 °C thermosetting (Table 54.2)'};
+const ELEC2_CALCS=[
+ {id:'circuit',cat:'Electrical',ic:'🔌',n:'Circuit design – Ib ≤ In ≤ Iz and voltage drop',d:'Design current, protective device, derated cable capacity and voltage drop for one circuit.',
+  i:[['ph','Supply','','1',{o:[['1','Single-phase 230 V'],['3','Three-phase 400 V']]}],['P','Load','kW',7.2],['pf','Power factor','',1],['div','Diversity applied to the load','',1],
+     ['It','Tabulated current-carrying capacity It (from the cable table)','A',47],['Ca','Ambient temperature factor Ca','',1],['Cg','Grouping factor Cg','',1],['Ci','Thermal insulation factor Ci','',1],
+     ['fuse','Protective device','','mcb',{o:[['mcb','MCB / RCBO / BS 88 fuse (Cc = 1)'],['rew','BS 3036 rewirable fuse (Cc = 0.725)']]}],
+     ['mv','Voltage drop of the cable (mV/A/m)','mV/A/m',7.3],['L','Route length','m',20],['lim','Voltage drop limit','%',5]],
+  run:v=>{const P=(+v.P)*(+v.div||1),pf=+v.pf||1,tri=v.ph==='3',U=tri?400:230;if(!(P>0)||!(+v.It>0))return {rows:[['Give the load and the cable\'s tabulated current','','']],pass:false};
+   const Ib=P*1000/((tri?Math.sqrt(3):1)*U*pf),In=E2_RATINGS.find(r=>r>=Ib),Cc=v.fuse==='rew'?0.725:1,Iz=(+v.It)*(+v.Ca||1)*(+v.Cg||1)*(+v.Ci||1)*Cc;
+   const vd=(+v.mv||0)*Ib*(+v.L||0)/1000,vdp=vd/U*100,okI=In!=null&&In<=Iz,okV=vdp<=(+v.lim||5);
+   return {rows:[['Design current Ib',E2_F(Ib,1),'A'],['Protective device In (next standard rating)',In!=null?String(In):'over 400','A'],['Derated capacity Iz = It·Ca·Cg·Ci'+(Cc<1?'·0.725':''),E2_F(Iz,1),'A'],
+     ['Ib ≤ In ≤ Iz',okI?'✅ Yes':'❌ No – larger cable or better installation conditions',''],['Voltage drop',E2_F(vd,2)+' V ('+E2_F(vdp,2)+'%)',''],['Within the '+(+v.lim||5)+'% limit',okV?'✅ Yes':'❌ No – larger cable or shorter route','']],pass:okI&&okV,
+    fx:'Ib = P / (U · pf), or P / (√3 · 400 · pf) three-phase\nIn = smallest standard rating ≥ Ib;  Iz = It · Ca · Cg · Ci (× 0.725 for a BS 3036 fuse)\nVoltage drop = (mV/A/m) · Ib · L / 1000;  BS 7671 Appendix 4: 3% lighting / 5% other uses for a public supply\nIt and mV/A/m come from the cable table for the installation method. Fault protection (Zs) and the cpc size are separate checks.'}}},
+ {id:'cpc',cat:'Electrical',ic:'🟢',n:'Protective conductor size – adiabatic equation',d:'Minimum cpc size for the fault current and disconnection time (BS 7671 543.1.3).',
+  i:[['U0','Line voltage to earth U0','V',230],['Zs','Earth fault loop impedance Zs','Ω',0.8],['t','Disconnection time of the device at that current','s',0.1],['k','k factor','','115',{o:Object.entries(E2_K)}],['S','Protective conductor fitted','mm²',2.5]],
+  run:v=>{const U0=+v.U0,Zs=+v.Zs,t=+v.t,k=+v.k,S=+v.S;if(!(U0>0&&Zs>0&&t>0&&k>0))return {rows:[['Give U0, Zs, time and k','','']],pass:false};
+   const I=U0/Zs,Smin=Math.sqrt(I*I*t)/k,next=E2_SIZES.find(x=>x>=Smin),ok=S>=Smin;
+   return {rows:[['Fault current I = U0 / Zs',E2_F(I,0),'A'],['Minimum cpc S = √(I²t) / k',E2_F(Smin,2),'mm²'],['Smallest standard size',next!=null?String(next):'over 300','mm²'],['Conductor fitted',E2_F(S,1),'mm²'],
+     ['Result',ok?'✅ Large enough':'❌ Too small','']],pass:ok,
+    fx:'S = √(I² t) / k   (BS 7671 regulation 543.1.3)\nI = U0 / Zs; t from the device\'s time/current curve at I\nk from Tables 54.2–54.6 for the conductor and insulation. Or use the cpc sizes in Table 54.7 without calculation.'}}}];
+ELEC2_CALCS.forEach(c=>{const i=CL.findIndex(x=>x.id===c.id);if(i>=0)CL.splice(i,1,c);else CL.push(c);CL_BY[c.id]=c});
+</script>
+
+<script>
+/* ---------- MECHANICAL 2: emitter (radiator) sizing for a heat loss at real water temperatures (EN 442 ΔT50 rating, exponent n)
+   and the water flow it needs, plus a heat source size from the room losses, hot water and a margin. */
+const MCE_F=(x,d)=>Number(x).toFixed(d);
+const MECHE_CALCS=[
+ {id:'radsize',cat:'Mechanical',ic:'♨',n:'Radiator sizing – output at real temperatures',d:'Rated (ΔT50) radiator output needed for a room heat loss, and the water flow through it.',
+  i:[['Q','Room heat loss','W',1200],['tf','Flow temperature','°C',55],['tr','Return temperature','°C',45],['ti','Room temperature','°C',21],['n','Radiator exponent n (EN 442; panels ≈ 1.3)','',1.3]],
+  run:v=>{const Q=+v.Q,tf=+v.tf,tr=+v.tr,ti=+v.ti,n=+v.n||1.3;if(!(Q>0)||!(tf>tr)||!(tr>ti))return {rows:[['Give the heat loss, and flow > return > room temperature','','']],pass:false};
+   const dT=(tf+tr)/2-ti,f=Math.pow(dT/50,n),need=Q/f,m=Q/(4186*(tf-tr)),lps=m/0.99;
+   return {rows:[['Mean water-to-air temperature difference ΔT',MCE_F(dT,1),'K'],['Correction factor (ΔT/50)^n',MCE_F(f,3),''],['Radiator output needed at ΔT50',MCE_F(need,0),'W'],
+     ['Water flow',MCE_F(m*3600,1)+' kg/h ('+MCE_F(lps,4)+' l/s)','']],
+    fx:'ΔT = (tf + tr)/2 − ti;  output at ΔT = output at ΔT50 × (ΔT/50)^n  (EN 442)\nRated output needed = Q / (ΔT/50)^n\nWater flow m = Q / (cp · (tf − tr)), cp = 4186 J/kg·K\nChoose a radiator from the maker\'s ΔT50 table at or above this output.'}}},
+ {id:'boiler',cat:'Mechanical',ic:'🔥',n:'Heat source size – boiler or heat pump',d:'Heat source output from the room heat losses, hot water and a margin for heat-up and pipe losses.',
+  i:[['rooms','Sum of the room heat losses','kW',9.5],['dhw','Hot water allowance (0 for a combination boiler / priority)','kW',2],['pipe','Pipework losses','%',5],['pre','Heat-up (pre-heat) margin','%',10]],
+  run:v=>{const r=+v.rooms,d=+v.dhw||0;if(!(r>0))return {rows:[['Give the room heat losses','','']],pass:false};const pl=r*(+v.pipe||0)/100,sub=r+pl,pre=sub*(+v.pre||0)/100,tot=sub+pre+d;
+   return {rows:[['Room heat losses',MCE_F(r,2),'kW'],['Pipework losses',MCE_F(pl,2),'kW'],['Heat-up margin',MCE_F(pre,2),'kW'],['Hot water',MCE_F(d,2),'kW'],['Heat source output',MCE_F(tot,2),'kW']],
+    fx:'Output = (Σ room losses + pipe losses) × (1 + heat-up margin) + hot water\nFor a heat pump, size close to the design heat loss (oversizing shortens run times); check the maker\'s output at the design outdoor temperature and flow temperature.'}}}];
+MECHE_CALCS.forEach(c=>{const i=CL.findIndex(x=>x.id===c.id);if(i>=0)CL.splice(i,1,c);else CL.push(c);CL_BY[c.id]=c});
 </script>
 
 </body>

@@ -86,3 +86,5 @@ ws2_test
 bkcloud_test
 str4_test
 tin_test
+elec2_test
+mech2_test
