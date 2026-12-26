@@ -24993,10 +24993,10 @@ const ENGAPPS=[
    ['Structural AI','Assist calculation preparation~n;Check input completeness~p~calcs~Calculations wait for every figure;Identify possible inconsistencies~n;Suggest design alternatives~n;Generate calculation reports~y~reg:calc~Numbered calculation records, checked and printed;Link calculations to drawings~p~reg:calc~Records can be linked']]},
  {id:'engciv',ic:'🛣',n:'C-OS Civil & Infrastructure AI™',p:'Surveying, ground models, earthworks, drainage and infrastructure records.',
   open:[['drawings','🏔','Levels, ground model & cut and fill (in Drawings take-off)'],['calcs','📏','Calculations'],['omap','🗺','Maps'],['global','🌍','Coordinates & converters'],['reg:settle','📍','Settlement & monitoring points']],
-  S:[['Surveying','GNSS data~n;Total station data~n;Control points~p~calcs~Level book reduction from a TBM, with misclosure;Coordinates~y~global~Latitude/longitude ↔ UTM and OS National Grid, with grid references;Local grids~n;Datum transformations~p~global~GPS ↔ OS National Grid with ODN heights (OSTN15/OSGM15) for Great Britain; other countries planned;Setting out~y~calcs~Bearing and distance – join and polar;As-built surveys~n'],
+  S:[['Surveying','GNSS data~n;Total station data~p~calcs~Bearings and distances pasted into the traverse; raw instrument files are not read yet;Control points~y~calcs~Level book reduction from a TBM with misclosure; traverse coordinates with Bowditch adjustment;Coordinates~y~global~Latitude/longitude ↔ UTM and OS National Grid, with grid references;Local grids~n;Datum transformations~p~global~GPS ↔ OS National Grid with ODN heights (OSTN15/OSGM15) for Great Britain; other countries planned;Setting out~y~calcs~Bearing and distance – join and polar;As-built surveys~n'],
    ['Terrain','Digital terrain models~y~calcs~Ground surface from survey points (x, y, z), and a ground model from levels on a drawing;TIN surfaces~y~calcs~Delaunay triangulation with plan, area and exact cut/fill to a formation level;Contours~y~calcs~At any interval, index contours every fifth;Breaklines~n;Surface comparison~n;Cut and fill~y~calcs~Grid of levels against formation, and from levels on a drawing;Earthwork volumes~y~calcs~Excavation & muck-away, and drawing take-off;Cross-sections~p~calcs~Volumes between sections by average end area;Ground modelling~p~drawings~Ground model export to 3D'],
    ['Infrastructure','Roads~n;Highways~n;Bridges~n;Railways~n;Tunnels~p~reg:tbm~TBM / tunnel progress register;Airports~n;Ports~n;Marine works~p~reg:marops~Marine operations register;Utilities~n;Drainage~p~calcs~Pipe fall, run-off, soakaway (BRE 365 method), attenuation, part-full and open-channel flow;Underground services~n;Flood defences~n'],
-   ['Highway and road design','Alignments~p~calcs~Horizontal curve setting out;Profiles~p~calcs~Vertical curve levels, K value and high/low point;Corridors~n;Cross-sections~n;Pavements~n;Junctions~n;Roundabouts~n;Road drainage~n;Highway setting out~p~calcs~Curve setting-out angles and chords'],
+   ['Highway and road design','Alignments~y~calcs~Horizontal alignment from IPs with circular curves: key points, setting-out table, chainage and offset of any point (no transitions yet);Profiles~y~calcs~Vertical profile from VIPs with parabolic curves: grades, K, high/low points and levels at any chainage;Corridors~n;Cross-sections~n;Pavements~n;Junctions~n;Roundabouts~n;Road drainage~n;Highway setting out~p~calcs~Curve setting-out angles and chords'],
    ['Drainage and hydraulics','Pipe networks~n;Manholes~p~drawings~Counted and measured in take-off;Culverts~p~calcs~Open-channel flow capacity (Manning); inlet and outlet losses not included;Attenuation systems~p~calcs~Storage volume by the modified rational method; hydrograph modelling planned;Hydraulic calculations~y~calcs~Colebrook-White pipe-full capacity, part-full pipe and open-channel flow (Manning), pipe fall;Hydrology~p~calcs~Rational method run-off;Flood modelling~n;Pressure networks~n'],
    ['Geotechnical','Borehole logs~n;Trial pits~n;Soil profiles~n;Groundwater~n;Bearing capacity~y~calcs~EC7 Annex D drained and undrained, DA1-C2 factors;Settlement~p~calcs~Consolidation settlement (mv or Cc), plus monitoring points register;Slope stability~p~calcs~Infinite slope; circular slips planned;Retaining walls~p~calcs~Gravity wall overturning, sliding and bearing;Pile analysis~p~calcs~Bored pile in clay (α method);Excavation stability~n;Ground movement~p~reg:settle~Monitoring points register'],
    ['Civil AI','Earthwork quantity calculations~y~calcs;Survey data analysis~p~calcs~Level book checks (not AI);Terrain comparison~n;Alignment checks~n;Drainage design assistance~n;Infrastructure coordination~n;Geotechnical reporting~n']]},
@@ -26720,6 +26720,80 @@ const MECHE_CALCS=[
    return {rows:[['Room heat losses',MCE_F(r,2),'kW'],['Pipework losses',MCE_F(pl,2),'kW'],['Heat-up margin',MCE_F(pre,2),'kW'],['Hot water',MCE_F(d,2),'kW'],['Heat source output',MCE_F(tot,2),'kW']],
     fx:'Output = (Σ room losses + pipe losses) × (1 + heat-up margin) + hot water\nFor a heat pump, size close to the design heat loss (oversizing shortens run times); check the maker\'s output at the design outdoor temperature and flow temperature.'}}}];
 MECHE_CALCS.forEach(c=>{const i=CL.findIndex(x=>x.id===c.id);if(i>=0)CL.splice(i,1,c);else CL.push(c);CL_BY[c.id]=c});
+</script>
+
+<script>
+/* ---------- CIVIL 4: traverse – coordinates from whole-circle bearings and horizontal distances, misclosure, linear accuracy
+   and Bowditch (compass rule) adjustment. A closed loop returns to the start; a link traverse closes on known end coordinates. */
+const TR_F=(x,d)=>Number(x).toFixed(d);
+function trBear(s,fmt){let x=+s;if(!isFinite(x))return NaN;if(fmt==='dms'){const sg=x<0?-1:1;x=Math.abs(x);const d=Math.floor(x+1e-9),mm=Math.floor((x-d)*100+1e-7),ss=((x-d)*100-mm)*100;x=sg*(d+mm/60+ss/3600)}return x}
+const TR_DEMO='A-B, 45.0000, 100.000\nB-C, 135.0000, 100.000\nC-D, 225.0000, 100.050\nD-A, 315.0000, 99.980';
+const CIV4_CALCS=[
+ {id:'traverse',cat:'Groundworks',ic:'🧭',n:'Traverse – coordinates, misclosure and Bowditch adjustment',d:'Closed or link traverse from bearings and distances; misclosure, accuracy and adjusted coordinates.',
+  i:[['legs','Legs – one per line: name, bearing, horizontal distance (m)','',TR_DEMO,{t:'text'}],['fmt','Bearings written as','','dec',{o:[['dec','Decimal degrees (45.5 = 45°30′)'],['dms','DDD.MMSS (45.3000 = 45°30′00″)']]}],
+     ['E0','Start easting','m',1000],['N0','Start northing','m',5000],['type','Traverse','','loop',{o:[['loop','Closed loop – ends on the start'],['link','Link – ends on known coordinates']]}],['E1','Known end easting (link)','m',1000],['N1','Known end northing (link)','m',5000],['acc','Accuracy needed (1 in …)','',5000]],
+  run:v=>{const L=String(v.legs||'').split(/\r?\n/).map(l=>l.split(/[,;\t]+/).map(x=>x.trim())).filter(a=>a.length>=3).map(a=>({n:a[0],b:trBear(a[1],v.fmt),d:+a[2]})).filter(x=>isFinite(x.b)&&x.d>0);
+   if(L.length<2)return {rows:[['Give at least two legs: name, bearing, distance','','']],pass:false};
+   const E0=+v.E0,N0=+v.N0;let e=0,n=0,per=0;L.forEach(l=>{const r=l.b*Math.PI/180;l.dE=l.d*Math.sin(r);l.dN=l.d*Math.cos(r);e+=l.dE;n+=l.dN;per+=l.d});
+   const tE=v.type==='link'?(+v.E1)-E0:0,tN=v.type==='link'?(+v.N1)-N0:0,mE=e-tE,mN=n-tN,mis=Math.hypot(mE,mN),ratio=mis>0?per/mis:Infinity,ok=ratio>=(+v.acc||5000);
+   let E=E0,N=N0,cum=0;const pts=L.map(l=>{cum+=l.d;E+=l.dE;N+=l.dN;return [l.n,E-mE*cum/per,N-mN*cum/per]});
+   const rows=[['Legs',String(L.length),''],['Total length',TR_F(per,3),'m'],['Misclosure ΔE / ΔN',TR_F(mE,4)+' / '+TR_F(mN,4),'m'],['Linear misclosure',TR_F(mis,4),'m'],
+     ['Accuracy','1 in '+(isFinite(ratio)?Math.round(ratio):'∞'),''],['Result',ok?'✅ Better than 1 in '+(+v.acc||5000):'❌ Worse than 1 in '+(+v.acc||5000)+' – check the readings','']];
+   pts.forEach(([nm,x,y])=>rows.push(['Adjusted end of '+nm,'E '+TR_F(x,3)+'  N '+TR_F(y,3),'']));
+   return {rows,pass:ok,fx:'ΔE = d · sin(bearing);  ΔN = d · cos(bearing)\nMisclosure = Σ ΔE − (E_end − E_start), likewise N;  accuracy = Σ d / linear misclosure\nBowditch: each point is moved by −misclosure × (distance run to it / total length)\nBearings should already be adjusted for angular misclosure; distances reduced to horizontal (and to grid with the scale factor).'}}}];
+CIV4_CALCS.forEach(c=>{const i=CL.findIndex(x=>x.id===c.id);if(i>=0)CL.splice(i,1,c);else CL.push(c);CL_BY[c.id]=c});
+</script>
+
+<script>
+/* ---------- CIVIL 5: alignments – a horizontal alignment from intersection points (IPs) with circular curves, and a vertical
+   profile from vertical intersection points (VIPs) with parabolic curves. Gives the key points, setting-out at an interval, and
+   the chainage and offset (or the level) of any point. Transition (clothoid) curves are not included yet. */
+const AL_F=(x,d)=>Number(x).toFixed(d);
+function alRows(t){return String(t||'').split(/\r?\n/).map(l=>l.trim().split(/[\s,;]+/).map(Number)).filter(a=>a.length>=2&&a.slice(0,2).every(isFinite))}
+function alBuild(P,ch0){/* P: [[E,N,R]...]; returns {els,len,keys} or {err} */
+ const n=P.length;if(n<2)return {err:'Give at least two IPs'};const u=(a,b)=>{const dx=b[0]-a[0],dy=b[1]-a[1],L=Math.hypot(dx,dy);return [dx/L,dy/L,L]};
+ const C=[];for(let i=1;i<n-1;i++){const R=+P[i][2]||0;const a=u(P[i-1],P[i]),b=u(P[i],P[i+1]);const cr=a[0]*b[1]-a[1]*b[0],dt=a[0]*b[0]+a[1]*b[1],D=Math.atan2(cr,dt);
+  if(R>0&&Math.abs(D)>1e-9){const T=R*Math.tan(Math.abs(D)/2);C[i]={R,D,T,u1:a,u2:b,left:D>0,TC:[P[i][0]-T*a[0],P[i][1]-T*a[1]],CT:[P[i][0]+T*b[0],P[i][1]+T*b[1]]}}else C[i]=null}
+ for(let i=1;i<n;i++){const L=u(P[i-1],P[i])[2],t1=C[i-1]?C[i-1].T:0,t2=C[i]?C[i].T:0;if(t1+t2>L+1e-6)return {err:'Curves overlap on the straight between IP'+(i-1)+' and IP'+i+' – smaller radii'}}
+ const els=[],keys=[];let s=ch0,cur=[P[0][0],P[0][1]];keys.push(['Start',s,cur]);
+ for(let i=1;i<n;i++){const c=C[i]&&i<n-1?C[i]:null,end=c?c.TC:[P[i][0],P[i][1]],L=Math.hypot(end[0]-cur[0],end[1]-cur[1]);
+  if(L>1e-9){els.push({k:'l',s0:s,len:L,a:cur,u:[(end[0]-cur[0])/L,(end[1]-cur[1])/L]});s+=L}
+  if(c){keys.push(['TC'+i,s,c.TC]);const nrm=c.left?[-c.u1[1],c.u1[0]]:[c.u1[1],-c.u1[0]],ctr=[c.TC[0]+c.R*nrm[0],c.TC[1]+c.R*nrm[1]],al=c.R*Math.abs(c.D);
+   els.push({k:'a',s0:s,len:al,ctr,R:c.R,left:c.left,a0:Math.atan2(c.TC[1]-ctr[1],c.TC[0]-ctr[0]),sw:Math.abs(c.D)});s+=al;keys.push(['CT'+i,s,c.CT]);cur=c.CT}else cur=end}
+ keys.push(['End',s,cur]);return {els,len:s-ch0,keys,C}}
+function alAt(A,s){for(const e of A.els){if(s<=e.s0+e.len+1e-9){const t=Math.max(0,s-e.s0);if(e.k==='l')return [e.a[0]+t*e.u[0],e.a[1]+t*e.u[1]];const ang=e.a0+(e.left?1:-1)*t/e.R;return [e.ctr[0]+e.R*Math.cos(ang),e.ctr[1]+e.R*Math.sin(ang)]}}return null}
+function alOff(A,q){let best=null;for(const e of A.els){let s,off,d;if(e.k==='l'){const t=(q[0]-e.a[0])*e.u[0]+(q[1]-e.a[1])*e.u[1];if(t<-1e-6||t>e.len+1e-6)continue;const cr=e.u[0]*(q[1]-e.a[1])-e.u[1]*(q[0]-e.a[0]);s=e.s0+t;off=-cr;d=Math.abs(cr)}
+  else{const ang=Math.atan2(q[1]-e.ctr[1],q[0]-e.ctr[0]);let da=(ang-e.a0)*(e.left?1:-1);da=((da%(2*Math.PI))+2*Math.PI)%(2*Math.PI);if(da>e.sw+1e-9)continue;const r=Math.hypot(q[0]-e.ctr[0],q[1]-e.ctr[1]);s=e.s0+e.R*da;const outward=r-e.R;off=e.left?outward:-outward;d=Math.abs(outward)}
+  if(!best||d<best.d)best={s,off,d}}return best}
+const AL_DEMO='1000, 5000\n1200, 5000, 150\n1350, 5150';
+const VA_DEMO='0, 50.000\n200, 54.000, 120\n450, 49.000';
+function vaBuild(V){/* V: [[ch, level, L]] */const g=[];for(let i=1;i<V.length;i++)g.push((V[i][1]-V[i-1][1])/(V[i][0]-V[i-1][0]));const curves=[];
+ for(let i=1;i<V.length-1;i++){const L=+V[i][2]||0;if(L>0)curves.push({i,L,b:V[i][0]-L/2,e:V[i][0]+L/2,g1:g[i-1],g2:g[i],yb:V[i][1]-g[i-1]*L/2})}
+ for(let k=0;k<curves.length;k++){const c=curves[k];if(c.b<V[c.i-1][0]-1e-9||c.e>V[c.i+1][0]+1e-9||(curves[k+1]&&curves[k+1].b<c.e-1e-9))return {err:'Vertical curves overlap or run past a VIP – shorter curves'}}
+ return {g,curves}}
+function vaLevel(V,P,ch){for(const c of P.curves)if(ch>=c.b-1e-9&&ch<=c.e+1e-9){const x=ch-c.b;return c.yb+c.g1*x+(c.g2-c.g1)*x*x/(2*c.L)}
+ for(let i=1;i<V.length;i++)if(ch<=V[i][0]+1e-9||i===V.length-1)return V[i-1][1]+P.g[i-1]*(ch-V[i-1][0]);return null}
+const CIV5_CALCS=[
+ {id:'halign',cat:'Groundworks',ic:'🛣',n:'Horizontal alignment – IPs and curves, setting out, chainage and offset',d:'Straights and circular curves from intersection points; key points, setting-out table and the chainage/offset of a point.',
+  i:[['ips','IPs – one per line: easting, northing, curve radius at that IP (m)','',AL_DEMO,{t:'text'}],['ch0','Start chainage','m',0],['iv','Setting-out interval','m',25],['qE','Point to locate – easting','m',1250],['qN','Point to locate – northing','m',5020]],
+  run:v=>{const P=alRows(v.ips);const A=alBuild(P,+v.ch0||0);if(A.err)return {rows:[[A.err,'','']],pass:false};const rows=[['Alignment length',AL_F(A.len,3),'m']];
+   A.C.forEach((c,i)=>{if(c)rows.push(['Curve at IP'+i+': R '+c.R+' m, deflection '+AL_F(Math.abs(c.D)*180/Math.PI,4)+'° '+(c.left?'left':'right'),'T '+AL_F(c.T,3)+' m, arc '+AL_F(c.R*Math.abs(c.D),3)+' m',''])});
+   A.keys.forEach(([k,s,p])=>rows.push([k+' – ch '+AL_F(s,3),'E '+AL_F(p[0],3)+'  N '+AL_F(p[1],3),'']));
+   const q=alOff(A,[+v.qE,+v.qN]);rows.push(['Point E '+v.qE+' N '+v.qN,q?'ch '+AL_F(q.s,3)+', offset '+AL_F(Math.abs(q.off),3)+' m '+(q.off>=0?'right':'left'):'beyond the ends of the alignment','']);
+   const iv=+v.iv,c0=+v.ch0||0;let cnt=0;if(iv>0){for(let s=Math.ceil(c0/iv)*iv;s<=c0+A.len+1e-9&&cnt<80;s+=iv,cnt++){const p=alAt(A,s);rows.push(['Set out ch '+AL_F(s,3),'E '+AL_F(p[0],3)+'  N '+AL_F(p[1],3),''])}}
+   if(cnt>=80)rows.push(['Setting-out table stops at 80 points – use a larger interval','','']);
+   return {rows,fx:'T = R tan(Δ/2);  arc length = R Δ (Δ in radians);  TC = IP − T·(incoming direction);  CT = IP + T·(outgoing direction)\nPoints on a curve are rotated about its centre by (distance along the arc) / R.\nOffsets are measured square to the alignment, right or left looking up chainage. Transition curves and superelevation are not included.'}}},
+ {id:'valign',cat:'Groundworks',ic:'⛰',n:'Vertical profile – VIPs and curves, levels at any chainage',d:'Grades and parabolic vertical curves from VIPs; K values, high/low points and levels at an interval.',
+  i:[['vips','VIPs – one per line: chainage, level, curve length (m)','',VA_DEMO,{t:'text'}],['iv','Level interval','m',25],['q','Chainage to find the level at','m',200]],
+  run:v=>{const V=alRows(v.vips).sort((a,b)=>a[0]-b[0]);if(V.length<2)return {rows:[['Give at least two VIPs','','']],pass:false};const P=vaBuild(V);if(P.err)return {rows:[[P.err,'','']],pass:false};
+   const rows=P.g.map((g,i)=>['Grade '+(i+1)+' (ch '+V[i][0]+' – '+V[i+1][0]+')',AL_F(g*100,3),'%']);
+   P.curves.forEach(c=>{const A=(c.g2-c.g1)*100,K=Math.abs(A)>0?c.L/Math.abs(A):Infinity;rows.push(['Curve at VIP ch '+V[c.i][0]+': L '+c.L+' m, '+(A<0?'crest':'sag'),'A '+AL_F(A,3)+'%, K '+AL_F(K,1),'']);
+    const x=c.g1!==c.g2?-c.g1*c.L/(c.g2-c.g1):-1;if(x>0&&x<c.L)rows.push(['  '+(A<0?'High':'Low')+' point','ch '+AL_F(c.b+x,3)+', level '+AL_F(c.yb+c.g1*x+(c.g2-c.g1)*x*x/(2*c.L),3),''])});
+   const q=+v.q;rows.push(['Level at ch '+AL_F(q,3),q>=V[0][0]-1e-9&&q<=V[V.length-1][0]+1e-9?AL_F(vaLevel(V,P,q),3):'outside the profile','m']);
+   const iv=+v.iv;let cnt=0;if(iv>0)for(let s=Math.ceil(V[0][0]/iv)*iv;s<=V[V.length-1][0]+1e-9&&cnt<80;s+=iv,cnt++)rows.push(['ch '+AL_F(s,3),AL_F(vaLevel(V,P,s),3),'m']);
+   return {rows,fx:'Grade g = Δlevel / Δchainage;  A = g2 − g1 (%);  K = L / |A|\nOn a curve starting at BVC = VIP − L/2:  y = y_BVC + g1·x + (g2 − g1)·x² / (2L)\nHigh / low point at x = −g1·L / (g2 − g1). Check K against the design standard (e.g. DMRB CD 109) for the design speed.'}}}];
+CIV5_CALCS.forEach(c=>{const i=CL.findIndex(x=>x.id===c.id);if(i>=0)CL.splice(i,1,c);else CL.push(c);CL_BY[c.id]=c});
+window.ALX={alBuild,alAt,alOff,vaBuild,vaLevel};
 </script>
 
 </body>

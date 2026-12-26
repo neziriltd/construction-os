@@ -88,3 +88,5 @@ str4_test
 tin_test
 elec2_test
 mech2_test
+trav_test
+align_test
