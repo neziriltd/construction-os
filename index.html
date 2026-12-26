@@ -27658,5 +27658,43 @@ const STR22_CALCS=[
 STR22_CALCS.forEach(c=>{const i=CL.findIndex(x=>x.id===c.id);if(i>=0)CL.splice(i,1,c);else CL.push(c);CL_BY[c.id]=c});
 </script>
 
+<script>
+/* ---------- CIVIL 10: pressure networks – a water main network with loops, solved for flows and heads.
+   Pipes lose head by Hazen–Williams, hf = 10.67·L·Q^1.852 / (C^1.852·D^4.87) (SI). Reservoirs (or a pump outlet) fix the head at
+   their node; every other node takes its demand. Pipe equations (head difference = loss) and node equations (flows in = out) are
+   solved together by Newton–Raphson, so looped and branched layouts are handled alike. Gives flow, velocity and loss in each pipe,
+   and head and pressure at each node, checked against a minimum pressure. */
+const PN_F=(x,d)=>Number(x).toFixed(d);
+function pnLines(t){return String(t||'').split(/\r?\n/).map(l=>l.split(/[,;\t]+/).map(s=>s.trim())).filter(a=>a.length>1&&a[0])}
+function pnSolve(R,J,P){/* R: {name:head}; J: [{n,q(m3/s)}]; P: [{n,a,b,r}] -> {Q,H,it,ok} */
+ const jI={};J.forEach((j,i)=>jI[j.n]=i);const nP=P.length,nJ=J.length,N=nP+nJ,x=new Array(N).fill(0);for(let k=0;k<nP;k++)x[k]=0.01;
+ const head=(nm,x)=>nm in R?R[nm]:x[nP+jI[nm]];let it=0,ok=false;
+ for(;it<100;it++){const A=Array.from({length:N},()=>new Array(N).fill(0)),F=new Array(N).fill(0);
+  P.forEach((p,k)=>{const q=x[k],aq=Math.abs(q)+1e-9;F[k]=head(p.a,x)-head(p.b,x)-p.r*Math.pow(aq,0.852)*q;A[k][k]=-1.852*p.r*Math.pow(aq,0.852);
+   if(p.a in jI)A[k][nP+jI[p.a]]+=1;if(p.b in jI)A[k][nP+jI[p.b]]-=1;
+   if(p.a in jI){F[nP+jI[p.a]]-=q;A[nP+jI[p.a]][k]-=1}if(p.b in jI){F[nP+jI[p.b]]+=q;A[nP+jI[p.b]][k]+=1}});
+  J.forEach((j,i)=>F[nP+i]-=j.q);
+  const M=A.map((r,i)=>r.concat([-F[i]]));for(let c=0;c<N;c++){let pv=c;for(let r=c+1;r<N;r++)if(Math.abs(M[r][c])>Math.abs(M[pv][c]))pv=r;if(Math.abs(M[pv][c])<1e-14)return {ok:false,msg:'the network is not connected to a reservoir'};
+   [M[c],M[pv]]=[M[pv],M[c]];for(let r=0;r<N;r++){if(r===c)continue;const f=M[r][c]/M[c][c];if(f)for(let k=c;k<=N;k++)M[r][k]-=f*M[c][k]}}
+  let mx=0;for(let i=0;i<N;i++){const d=M[i][N]/M[i][i];x[i]+=d;mx=Math.max(mx,Math.abs(d))}if(mx<1e-9){ok=true;it++;break}}
+ return {ok,it,Q:x.slice(0,nP),H:x.slice(nP)}}
+const CIV10_CALCS=[
+ {id:'pressnet',cat:'Groundworks',ic:'🚰',n:'Pressure network – water mains (Hazen–Williams)',d:'Flows, velocities and head losses in a looped or branched main, and heads and pressures at the nodes, solved by Newton–Raphson.',
+  i:[['res','Reservoirs / fixed heads – name, head (m)','','R1, 60',{t:'text'}],['jn','Nodes – name, demand (l/s), ground level (m)','','A, 0, 20\nB, 10, 22\nC, 15, 18',{t:'text'}],
+     ['pp','Pipes – name, from, to, length (m), diameter (mm), C','','P1, R1, A, 500, 250, 120\nP2, A, B, 400, 150, 120\nP3, A, C, 400, 150, 120\nP4, B, C, 300, 100, 120',{t:'text'}],['pmin','Minimum pressure','m head',15]],
+  run:v=>{const R={};pnLines(v.res).forEach(a=>{if(isFinite(+a[1]))R[a[0]]=+a[1]});const J=pnLines(v.jn).filter(a=>!(a[0] in R)).map(a=>({n:a[0],q:(+a[1]||0)/1000,z:+a[2]||0}));
+   const P=[],bad=[];pnLines(v.pp).forEach(a=>{const L=+a[3],D=(+a[4])/1000,C=+a[5]||120;if(a.length<5||!(L>0&&D>0))return bad.push(a[0]);P.push({n:a[0],a:a[1],b:a[2],L,D,C,r:10.67*L/(Math.pow(C,1.852)*Math.pow(D,4.87))})});
+   const known=new Set(Object.keys(R).concat(J.map(j=>j.n)));const miss=P.filter(p=>!known.has(p.a)||!known.has(p.b)).map(p=>p.n);
+   if(!Object.keys(R).length)return {rows:[['Give at least one reservoir or fixed head','','']],pass:false};if(!P.length)return {rows:[['Give the pipes','','']],pass:false};
+   if(miss.length)return {rows:[['Pipes joined to a node that is not listed: '+miss.join(', '),'','']],pass:false};
+   const S=pnSolve(R,J,P);if(!S.ok)return {rows:[['No solution – '+(S.msg||'check the layout'),'','']],pass:false};
+   const pm=+v.pmin||0,rows=[['Solved in',S.it+' iterations','']];let low=0;
+   P.forEach((p,k)=>{const q=S.Q[k],vel=Math.abs(q)/(Math.PI*p.D*p.D/4),hf=p.r*Math.pow(Math.abs(q),1.852);rows.push([p.n+' ('+(q>=0?p.a+'→'+p.b:p.b+'→'+p.a)+')',PN_F(Math.abs(q)*1000,2)+' l/s · '+PN_F(vel,2)+' m/s · loss '+PN_F(hf,2)+' m',''])});
+   J.forEach((j,i)=>{const H=S.H[i],pr=H-j.z,ok=pr>=pm;if(!ok)low++;rows.push(['Node '+j.n,'head '+PN_F(H,2)+' m · pressure '+PN_F(pr,2)+' m','',ok?'ok':'bad'])});
+   rows.push(['Result',low?low+' node(s) below '+pm+' m':'all nodes at or above '+pm+' m','',low?'bad':'ok']);
+   return {rows,pass:!low,fx:'Hazen–Williams (SI): hf = 10.67·L·Q^1.852 / (C^1.852·D^4.87), Q in m³/s, D in m\nPipe: H(from) − H(to) = hf with the sign of the flow;  node: Σ flows in − Σ flows out = demand;  Newton–Raphson on all equations together\nPressure = head − ground level. Add minor losses as extra pipe length; check fire flow as a separate demand case.'}}}];
+CIV10_CALCS.forEach(c=>{const i=CL.findIndex(x=>x.id===c.id);if(i>=0)CL.splice(i,1,c);else CL.push(c);CL_BY[c.id]=c});
+</script>
+
 </body>
 </html>
