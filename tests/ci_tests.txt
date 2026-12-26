@@ -104,3 +104,4 @@ padecc_test
 punch_test
 ltb_test
 ptlight_test
+effsave_test
