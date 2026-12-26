@@ -75,3 +75,4 @@ ramp_test
 section_test
 roof_test
 frame_test
+fit_test
