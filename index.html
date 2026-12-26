@@ -6662,7 +6662,7 @@ function shHdr(){const h=$('header');if(h)document.documentElement.style.setProp
  document.addEventListener('pointerdown',ev=>{if(!SHL.peek)return;if(ev.target.closest('#side,#sideEdge,#menuBtn'))return;shPeek(false)},true);
  const ro=()=>{shHdr();shApply()};addEventListener('resize',()=>{clearTimeout(SHL.rt);SHL.rt=setTimeout(ro,120)});setTimeout(ro,300);
  try{new ResizeObserver(()=>shHdr()).observe($('header'))}catch(e){}
- document.addEventListener('keydown',ev=>{if(ev.altKey&&!ev.ctrlKey&&!ev.metaKey&&(ev.key==='ArrowLeft'||ev.key==='ArrowRight')){const a=ev.target;if(a&&/INPUT|TEXTAREA|SELECT/.test(a.tagName)||a.isContentEditable)return;ev.preventDefault();if(ev.key==='ArrowLeft'){if(nbCanBack())H.nbBack()}else H.nbFwd()}
+ document.addEventListener('keydown',ev=>{if(ev.altKey&&!ev.ctrlKey&&!ev.metaKey&&(ev.key==='ArrowLeft'||ev.key==='ArrowRight')){if(ev.defaultPrevented)return;/* the page navigator already moved */const a=ev.target;if(a&&/INPUT|TEXTAREA|SELECT/.test(a.tagName)||a.isContentEditable)return;ev.preventDefault();if(ev.key==='ArrowLeft'){if(nbCanBack())H.nbBack()}else H.nbFwd()}
   if(ev.key==='Escape'&&document.body.classList.contains('zen')&&!$('#sheetWrap:not(.hidden)')&&!$('#slay'))shZen(false)});
  document.addEventListener('fullscreenchange',()=>{if(!document.fullscreenElement&&SHL.zenFs)shZen(false)});
  const zx=document.createElement('button');zx.id='zenx';zx.textContent='✕ Exit full screen';zx.onclick=()=>shZen(false);document.body.appendChild(zx)})();
@@ -19278,13 +19278,13 @@ Object.assign(H,{
    • Back up now – to this phone/computer, or straight into OneDrive / Google Drive / Dropbox / Box.
    • Automatic – daily, weekly or monthly. When an administrator opens Construction-OS and a backup is due, it runs by itself
      (to the connected drive), or offers a one-tap download. Last backup, size and who ran it are shown to every admin. */
-const BK_DEST=[['device','📱','This phone / computer'],['ms','🟦','OneDrive / SharePoint'],['google','🟩','Google Drive'],['dropbox','🔷','Dropbox'],['box','📦','Box']];
+const BK_DEST=[['cloud','☁','Construction-OS cloud'],['ms','🟦','OneDrive / SharePoint'],['google','🟩','Google Drive'],['dropbox','🔷','Dropbox'],['box','📦','Box']];
 const BK_FREQ=[['off','Off'],['daily','Every day'],['weekly','Every week'],['monthly','Every month']];
 const BK_GAP={daily:20*36e5,weekly:6.5*864e5,monthly:29*864e5};
 window.bkDl=(n,b)=>_dlOrig(n,b,'application/zip');
 const BK_PART=45*1048576;
 const bkMe=()=>{try{return me()||''}catch(e){return ''}};
-const bkCfg=()=>Object.assign({freq:'weekly',dest:'device'},(Store.c()||{}).backup||{});
+const bkCfg=()=>{const b=Object.assign({freq:'daily',dest:'cloud'},(Store.c()||{}).backup||{});if(b.dest==='device')b.dest='cloud';return b};
 async function bkSave(patch){const c=clone(Store.c());c.backup=Object.assign(bkCfg(),patch);await Store.putCfg(c);return c.backup}
 async function bkAdmin(){try{if(typeof myRole==='function'&&myRole()==='Admin')return true}catch(e){}try{return await isAdmin()}catch(e){return false}}
 const bkSafe=n=>String(n||'file').replace(/[\\/:*?"<>|\u0000-\u001f]+/g,'-').replace(/\s+/g,' ').trim().slice(0,140)||'file';
@@ -19300,7 +19300,7 @@ async function bkBuild(send,prog){await getJSZip();const day=todayISO();const co
  let G=[];try{G=gAll()}catch(e){}n=0;for(const o of G){n++;prog&&prog(`Copying photos… ${n} of ${G.length}`);try{const b=await gBlob(o);if(!b)continue;const ext=/png/.test(b.type)?'png':/webp/.test(b.type)?'webp':/video\/mp4/.test(b.type)?'mp4':'jpg';await add('photos/'+bkSafe(o.ref||o.col||'photo')+' '+bkSafe((o.name||o.caption||o.id||'').slice(0,50))+'.'+ext,b);stats.photos++}catch(e){}}
  if(stats.missing.length)z.file('NOT INCLUDED.txt','These files could not be read on this device (they may be on another device or need re-uploading):\n\n'+stats.missing.join('\n'));
  await flush(true);stats.parts=parts;return stats}
-async function bkRun(dest,{quiet}={}){const d=dest||bkCfg().dest;const busy=t=>{if(!quiet){const p=document.querySelector('#bk_prog');if(p)p.textContent=t}};
+async function bkRun(dest,{quiet}={}){const d=dest||bkCfg().dest;if(d==='cloud'||d==='device')return bkCloudRun(quiet);const busy=t=>{if(!quiet){const p=document.querySelector('#bk_prog');if(p)p.textContent=t}};
  const c0=bkCfg();if(c0.running&&Date.now()-c0.running<30*6e4&&c0.runningBy!==(bkMe()))throw new Error('Another administrator is backing up right now – try again in a few minutes');
  await bkSave({running:Date.now(),runningBy:bkMe()});
  try{const st=await bkBuild(async(nm,b,i)=>{if(d==='device'){busy(`Saving part ${i}…`);await window.bkDl(nm,b)}else{busy(`Uploading part ${i} to ${(CD_CLOUDS.find(x=>x[0]===d)||[])[2]||d}…`);
@@ -19309,7 +19309,7 @@ async function bkRun(dest,{quiet}={}){const d=dest||bkCfg().dest;const busy=t=>{
  catch(e){await bkSave({running:0,lastErr:(e.message||'Backup failed').slice(0,200),lastErrAt:Date.now()});throw e}}
 async function bkSheet(){const b=bkCfg();const adm=await bkAdmin();const P=(typeof CW!=='undefined'&&CW.st&&CW.st.providers)||{};const web=usWeb();
  if(web&&typeof CW!=='undefined'&&!CW.loaded){try{await cwLoad()}catch(e){}return bkSheet()}
- const ok=k=>k==='device'||(web&&P[k]&&P[k].connected);const ago=t=>{if(!t)return 'never';const h=(Date.now()-t)/36e5;return h<1?'less than an hour ago':h<48?Math.round(h)+' hours ago':Math.round(h/24)+' days ago'};
+ const ok=k=>(k==='cloud'&&web)||(web&&P[k]&&P[k].connected);const ago=t=>{if(!t)return 'never';const h=(Date.now()-t)/36e5;return h<1?'less than an hour ago':h<48?Math.round(h)+' hours ago':Math.round(h/24)+' days ago'};
  const due=b.freq!=='off'&&(!b.last||Date.now()-b.last>BK_GAP[b.freq]);
  sheet(`<div class="us"><h3>🛡 Backup – a full copy of everything</h3><div class="sub">Every record, form, snag, permit and register <b>plus</b> every real file, drawing, photo and video. Keep it somewhere safe – it’s yours.</div>
  <div class="card" style="padding:12px;margin:10px 0"><b>Last backup:</b> ${b.last?`${ago(b.last)} (${new Date(b.last).toLocaleString('en-GB')})${b.lastBy?' by '+esc(b.lastBy):''} → ${esc((BK_DEST.find(x=>x[0]===b.lastDest)||['','',b.lastDest])[2])} · ${fmtSize(b.lastSize||0)} in ${b.lastParts||1} part(s)${b.lastCounts?` · ${b.lastCounts.records} records, ${b.lastCounts.files} files, ${b.lastCounts.photos} photos`:''}`:'<span style="color:#b45309">never – make one now</span>'}
@@ -19332,6 +19332,7 @@ Object.assign(H,{
 /* automatic: a few seconds after an administrator opens the app */
 setTimeout(async()=>{try{const b=bkCfg();if(b.freq==='off')return;if(b.last&&Date.now()-b.last<BK_GAP[b.freq])return;if(!(await bkAdmin()))return;
  if(b.running&&Date.now()-b.running<30*6e4)return;if(b.lastErrAt&&Date.now()-b.lastErrAt<6*36e5)return;
+ if(b.dest==='cloud'||b.dest==='device')return;/* the server makes the daily cloud copy itself – nothing to download, nothing to press */
  if(b.dest!=='device'){if(!usWeb())return;try{await cwLoad()}catch(e){}const P=(CW.st&&CW.st.providers)||{};if(!(P[b.dest]&&P[b.dest].connected))return;
   toast('🛡 Backing up to '+((BK_DEST.find(x=>x[0]===b.dest)||[])[2]||'your drive')+' in the background…');const st=await bkRun(b.dest,{quiet:true});toast('🛡 Backup saved – '+fmtSize(st.bytes));return}
  if(+LS.get('bkSnooze',0)>Date.now()-20*36e5)return;
@@ -26535,6 +26536,30 @@ STR3_CALCS.forEach(c=>{const i=CL.findIndex(x=>x.id===c.id);if(i>=0)CL.splice(i,
  {const _r=render;render=function(){const r=_r.apply(this,arguments);tick();return r}}
  try{new MutationObserver(()=>{if((S.view==='cad'&&document.querySelector('.cad-top')&&!document.getElementById('cadrib'))||(S.view==='drawing'&&document.querySelector('.dv-top')&&(!document.getElementById('dvmbar')||(document.querySelector('.dvstrip')&&!document.querySelector('.dvstrip [data-act=dvMenuAll]'))))||(engView()&&!document.querySelector('[data-act=fsToggle]'))||(S.view==='cad'&&document.querySelector('.cad-top .cadstrip:not(.rbhide)'))||(S.view!=='drawing'&&document.getElementById('dvmdrop')))tick()}).observe(document.getElementById('main'),{childList:true,subtree:true})}catch(e){}
 })();
+</script>
+
+<script>
+/* CLOUD BACKUPS ONLY – backups are made in the cloud, automatically, whatever device people use. The server copies everything to
+   R2 storage every day and keeps 30 days; admins can make one now and download any of them from any device. Nothing is ever
+   saved to a phone or computer automatically, and the app no longer asks to. Connected drives (OneDrive, Google Drive, Dropbox,
+   Box) can be added as extra copies. Without R2 storage on the Cloudflare account the screen says so plainly. */
+async function bkCloudRun(quiet){if(!usWeb())throw new Error('Cloud backups run on your Construction-OS server – open the app from your own site to use them');
+ const p=!quiet&&document.querySelector('#bk_prog');if(p)p.innerHTML='<span class="spin"></span> Backing up in the cloud…';
+ const r=await fetch('/api/backups/run',{method:'POST',credentials:'same-origin'});const j=await r.json().catch(()=>({}));
+ if(!r.ok)throw new Error(j.error||'Cloud backup failed');const m=j.made||{};
+ try{await bkSave({last:m.at||Date.now(),lastBy:bkMe(),lastDest:'cloud',lastErr:'',running:0,lastCounts:{records:m.rows||0,files:0,photos:0}})}catch(e){}
+ return {records:m.rows||0,files:0,photos:0,bytes:m.bytes||0}}
+async function bkCloudInfo(){if(!usWeb())return null;try{const r=await fetch('/api/backups',{credentials:'same-origin'});if(!r.ok)return {denied:r.status===403};return await r.json()}catch(e){return null}}
+function bkCloudCard(I){const ago=t=>{const h=(Date.now()-t)/36e5;return h<1?'less than an hour ago':h<48?Math.round(h)+' hours ago':Math.round(h/24)+' days ago'};
+ if(!usWeb())return `<div class="card bkcloud" style="padding:12px;margin:10px 0">☁ <b>Your data is stored in the cloud</b> by this edition’s host. Automatic daily cloud backups run on your own Construction-OS server.</div>`;
+ if(!I)return `<div class="card bkcloud" style="padding:12px;margin:10px 0">☁ <b>Cloud backup</b> – couldn’t reach the server just now.</div>`;
+ if(I.denied)return `<div class="card bkcloud" style="padding:12px;margin:10px 0">☁ <b>Cloud backup runs every day automatically.</b> Administrators can see and download the copies.</div>`;
+ if(!I.bucket)return `<div class="card bkcloud" style="padding:12px;margin:10px 0;border-color:#f59e0b">☁ <b>Cloud backups are waiting for storage.</b><div class="sub" style="margin-top:4px">They run by themselves every day once R2 storage is switched on for the Cloudflare account and a bucket is linked to this site as <b>BACKUP</b> (Cloudflare dashboard → R2 → create a bucket, then the Pages project → Settings → Bindings → R2 bucket, name BACKUP). This is the account owner’s step. Until then nothing is saved to any device.</div></div>`;
+ const L=I.list||[];return `<div class="card bkcloud" style="padding:12px;margin:10px 0">☁ <b>Cloud backup: automatic every day</b> – the last 30 kept.<div class="sub" style="margin-top:4px">Last: ${I.last?ago(I.last)+' ('+new Date(I.last).toLocaleString('en-GB')+')':'not yet – the first one runs within the day'}${I.err&&I.err.msg?` · <span style="color:#b91c1c">⚠ last attempt: ${esc(I.err.msg)}</span>`:''}</div>
+  ${L.length?`<div class="list mt">${L.slice(0,8).map(x=>`<div class="mrow"><span>${new Date(x.at).toLocaleString('en-GB')}${x.why==='manual'?' · made by hand':''}</span><span style="flex:1"></span><span class="small muted">${x.rows} rows · ${fmtSize(x.bytes)}</span><a class="btn sm" href="/api/backups/${x.i}/download">⬇</a></div>`).join('')}</div>`:''}
+  <div class="row" style="margin-top:8px"><button class="btn pri" data-act="bkCloudNow">☁ Back up to the cloud now</button></div></div>`}
+H.bkCloudNow=async t=>{if(t)t.disabled=true;try{const s=await bkCloudRun();toast('☁ Cloud backup made – '+s.records+' rows, '+fmtSize(s.bytes));bkSheet()}catch(e){toast(e.message||'Cloud backup failed');if(t)t.disabled=false}};
+{const _s=bkSheet;bkSheet=async function(){const r=await _s.apply(this,arguments);try{const I=await bkCloudInfo();const sh=document.querySelector('#sheet .us');if(sh&&!sh.querySelector('.bkcloud')){const h=sh.querySelector('h3');(h||sh).insertAdjacentHTML(h?'afterend':'afterbegin',bkCloudCard(I))}}catch(e){console.error(e)}return r}}
 </script>
 
 </body>
