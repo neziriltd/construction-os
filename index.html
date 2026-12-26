@@ -24994,7 +24994,7 @@ const ENGAPPS=[
  {id:'engciv',ic:'🛣',n:'C-OS Civil & Infrastructure AI™',p:'Surveying, ground models, earthworks, drainage and infrastructure records.',
   open:[['drawings','🏔','Levels, ground model & cut and fill (in Drawings take-off)'],['calcs','📏','Calculations'],['omap','🗺','Maps'],['global','🌍','Coordinates & converters'],['reg:settle','📍','Settlement & monitoring points']],
   S:[['Surveying','GNSS data~n;Total station data~n;Control points~p~calcs~Level book reduction from a TBM, with misclosure;Coordinates~y~global~Latitude/longitude ↔ UTM and OS National Grid, with grid references;Local grids~n;Datum transformations~p~global~GPS ↔ OS National Grid with ODN heights (OSTN15/OSGM15) for Great Britain; other countries planned;Setting out~y~calcs~Bearing and distance – join and polar;As-built surveys~n'],
-   ['Terrain','Digital terrain models~p~drawings~Ground model from levels on a drawing;TIN surfaces~n;Contours~n;Breaklines~n;Surface comparison~n;Cut and fill~y~calcs~Grid of levels against formation, and from levels on a drawing;Earthwork volumes~y~calcs~Excavation & muck-away, and drawing take-off;Cross-sections~p~calcs~Volumes between sections by average end area;Ground modelling~p~drawings~Ground model export to 3D'],
+   ['Terrain','Digital terrain models~y~calcs~Ground surface from survey points (x, y, z), and a ground model from levels on a drawing;TIN surfaces~y~calcs~Delaunay triangulation with plan, area and exact cut/fill to a formation level;Contours~y~calcs~At any interval, index contours every fifth;Breaklines~n;Surface comparison~n;Cut and fill~y~calcs~Grid of levels against formation, and from levels on a drawing;Earthwork volumes~y~calcs~Excavation & muck-away, and drawing take-off;Cross-sections~p~calcs~Volumes between sections by average end area;Ground modelling~p~drawings~Ground model export to 3D'],
    ['Infrastructure','Roads~n;Highways~n;Bridges~n;Railways~n;Tunnels~p~reg:tbm~TBM / tunnel progress register;Airports~n;Ports~n;Marine works~p~reg:marops~Marine operations register;Utilities~n;Drainage~p~calcs~Pipe fall, run-off, soakaway (BRE 365 method), attenuation, part-full and open-channel flow;Underground services~n;Flood defences~n'],
    ['Highway and road design','Alignments~p~calcs~Horizontal curve setting out;Profiles~p~calcs~Vertical curve levels, K value and high/low point;Corridors~n;Cross-sections~n;Pavements~n;Junctions~n;Roundabouts~n;Road drainage~n;Highway setting out~p~calcs~Curve setting-out angles and chords'],
    ['Drainage and hydraulics','Pipe networks~n;Manholes~p~drawings~Counted and measured in take-off;Culverts~p~calcs~Open-channel flow capacity (Manning); inlet and outlet losses not included;Attenuation systems~p~calcs~Storage volume by the modified rational method; hydrograph modelling planned;Hydraulic calculations~y~calcs~Colebrook-White pipe-full capacity, part-full pipe and open-channel flow (Manning), pipe fall;Hydrology~p~calcs~Rational method run-off;Flood modelling~n;Pressure networks~n'],
@@ -26622,6 +26622,53 @@ const STR5_CALCS=[
      ['Result',ok?'✅ Within '+wmax+' mm':'❌ Over '+wmax+' mm – more or smaller bars, or lower stress','']],pass:ok,
     fx:'fctm = 0.30 fck^(2/3);  Ecm = 22 [(fck + 8)/10]^0.3 GPa;  αe = Es/Ecm\nx = d [−αeρ + √((αeρ)² + 2αeρ)];  hc,ef = min{2.5(h − d); (h − x)/3; h/2};  ρp,eff = As / (b·hc,ef)\nεsm − εcm = [σs − kt fct,eff/ρp,eff (1 + αe ρp,eff)] / Es ≥ 0.6 σs/Es   (7.9)\nsr,max = k3 c + k1 k2 k4 φ / ρp,eff = 3.4c + 0.17 φ/ρp,eff   (7.11)\nwk = sr,max (εsm − εcm)   (7.8)\nRecommended values; wmax from Table 7.1N or your National Annex. Valid for bar spacing ≤ 5(c + φ/2).'}}}];
 STR5_CALCS.forEach(c=>{const i=CL.findIndex(x=>x.id===c.id);if(i>=0)CL.splice(i,1,c);else CL.push(c);CL_BY[c.id]=c});
+</script>
+
+<script>
+/* ---------- CIVIL 3: ground surface – TIN, contours and cut/fill from survey points ----------
+   Points (x, y, z per line, as exported from a total station, GNSS rover or level grid) are triangulated (Delaunay,
+   Bowyer–Watson). The surface gives plan area, lowest and highest levels, contours at a chosen interval, and exact cut and fill
+   volumes of each triangular prism against a flat formation level. Breaklines are not honoured yet. */
+const TIN_F=(x,d)=>Number(x).toFixed(d);
+function tinParse(t){const P=[],seen=new Set();String(t||'').split(/\r?\n/).forEach(l=>{const n=l.trim().split(/[\s,;]+/).map(Number).filter(x=>isFinite(x));if(n.length<3)return;const [x,y,z]=n.length>=4?n.slice(-3):n;const k=x.toFixed(3)+'|'+y.toFixed(3);if(seen.has(k))return;seen.add(k);P.push([x,y,z])});return P}
+function tinBuild(P){const n=P.length;if(n<3)return [];let mx=Infinity,my=Infinity,Mx=-Infinity,My=-Infinity;P.forEach(([x,y])=>{mx=Math.min(mx,x);my=Math.min(my,y);Mx=Math.max(Mx,x);My=Math.max(My,y)});
+ const dx=Mx-mx||1,dy=My-my||1,dm=Math.max(dx,dy)*20,cx=(mx+Mx)/2,cy=(my+My)/2;const V=P.map(p=>[p[0],p[1]]).concat([[cx-dm,cy-dm],[cx,cy+dm],[cx+dm,cy-dm]]);
+ const cc=(a,b,c)=>{const [ax,ay]=V[a],[bx,by]=V[b],[qx,qy]=V[c];const d=2*(ax*(by-qy)+bx*(qy-ay)+qx*(ay-by));if(Math.abs(d)<1e-12)return [0,0,Infinity];const a2=ax*ax+ay*ay,b2=bx*bx+by*by,c2=qx*qx+qy*qy;const ux=(a2*(by-qy)+b2*(qy-ay)+c2*(ay-by))/d,uy=(a2*(qx-bx)+b2*(ax-qx)+c2*(bx-ax))/d;return [ux,uy,(ax-ux)**2+(ay-uy)**2]};
+ let T=[[n,n+1,n+2]].map(t=>({t,c:cc(...t)}));
+ for(let i=0;i<n;i++){const [px,py]=V[i];const bad=[],keep=[];T.forEach(o=>{const [ux,uy,r2]=o.c;((px-ux)**2+(py-uy)**2<=r2*(1+1e-12))?bad.push(o):keep.push(o)});
+  const E=new Map();bad.forEach(({t})=>[[t[0],t[1]],[t[1],t[2]],[t[2],t[0]]].forEach(([a,b])=>{const k=a<b?a+'_'+b:b+'_'+a;E.set(k,E.has(k)?null:[a,b])}));
+  E.forEach(e=>{if(e){const t=[e[0],e[1],i];keep.push({t,c:cc(...t)})}});T=keep}
+ return T.map(o=>o.t).filter(t=>t.every(v=>v<n)).filter(t=>{const [a,b,c]=t.map(k=>P[k]);return Math.abs((b[0]-a[0])*(c[1]-a[1])-(c[0]-a[0])*(b[1]-a[1]))>1e-9})}
+function tinArea(a,b,c){return Math.abs((b[0]-a[0])*(c[1]-a[1])-(c[0]-a[0])*(b[1]-a[1]))/2}
+/* exact cut (ground above formation) and fill (below) of one triangular prism */
+function tinCF(a,b,c,f){const A=tinArea(a,b,c),h=[a[2]-f,b[2]-f,c[2]-f],net=A*(h[0]+h[1]+h[2])/3;const pos=h.filter(x=>x>0).length;
+ const part=(p,q,r)=>A*Math.pow(p,3)/(3*(p-q)*(p-r));/* volume on p's side when q and r are on the other side */
+ if(pos===3||h.every(x=>x>=0))return [net,0];if(pos===0)return [0,-net];
+ if(pos===1){const i=h.findIndex(x=>x>0),o=h.filter((_,k)=>k!==i);const cut=part(h[i],o[0],o[1]);return [cut,cut-net]}
+ const i=h.findIndex(x=>x<=0),o=h.filter((_,k)=>k!==i);if(h[i]===0)return [net,0];const fill=part(-h[i],-o[0],-o[1]);return [net+fill,fill]}
+function tinContours(P,T,iv){if(!(iv>0))return [];let lo=Infinity,hi=-Infinity;P.forEach(p=>{lo=Math.min(lo,p[2]);hi=Math.max(hi,p[2])});const out=[];if((hi-lo)/iv>500)return out;
+ for(let z=Math.ceil(lo/iv)*iv;z<=hi+1e-9;z+=iv){const zz=+z.toFixed(6);T.forEach(t=>{const q=t.map(k=>P[k]),pts=[];for(let e=0;e<3;e++){const a=q[e],b=q[(e+1)%3];if((a[2]-zz)*(b[2]-zz)<0||(a[2]===zz&&b[2]!==zz)){const f=(zz-a[2])/(b[2]-a[2]);pts.push([a[0]+f*(b[0]-a[0]),a[1]+f*(b[1]-a[1])])}}
+  if(pts.length>=2)out.push({z:zz,a:pts[0],b:pts[1]})})}return out}
+function tinSvg(P,T,C,iv){let mx=Infinity,my=Infinity,Mx=-Infinity,My=-Infinity;P.forEach(([x,y])=>{mx=Math.min(mx,x);my=Math.min(my,y);Mx=Math.max(Mx,x);My=Math.max(My,y)});const W=560,Hh=380,s=Math.min((W-20)/((Mx-mx)||1),(Hh-20)/((My-my)||1));
+ const X=x=>(10+(x-mx)*s).toFixed(1),Y=y=>(Hh-10-(y-my)*s).toFixed(1);const major=iv*5;
+ return `<svg viewBox="0 0 ${W} ${Hh}" width="100%" role="img" aria-label="Ground surface: triangles and contours" style="background:#fff;border:1px solid #e2e8f0;border-radius:8px;margin-top:8px">`
+  +T.map(t=>`<polygon points="${t.map(k=>X(P[k][0])+','+Y(P[k][1])).join(' ')}" fill="none" stroke="#cbd5e1" stroke-width="0.5"/>`).join('')
+  +C.map(c=>{const mj=Math.abs(c.z/major-Math.round(c.z/major))<1e-6;return `<line x1="${X(c.a[0])}" y1="${Y(c.a[1])}" x2="${X(c.b[0])}" y2="${Y(c.b[1])}" stroke="${mj?'#7c2d12':'#c2410c'}" stroke-width="${mj?1.6:0.8}"/>`}).join('')
+  +P.map(p=>`<circle cx="${X(p[0])}" cy="${Y(p[1])}" r="1.8" fill="#0f172a"/>`).join('')+'</svg>'}
+const TIN_DEMO='0,0,10.00\n20,0,10.50\n40,0,11.20\n0,20,10.40\n20,20,11.00\n40,20,11.60\n0,40,10.90\n20,40,11.40\n40,40,12.10';
+const CIV3_CALCS=[
+ {id:'tin',cat:'Groundworks',ic:'🗺',n:'Ground surface – TIN, contours and cut/fill',d:'Triangulate survey points (x, y, z), draw contours and work out cut and fill to a formation level.',
+  i:[['pts','Survey points – one per line: x, y, z (or id, x, y, z)','',TIN_DEMO,{t:'text'}],['f','Formation level','m',11],['iv','Contour interval','m',0.25]],
+  run:v=>{const P=tinParse(v.pts);if(P.length<3)return {rows:[['Give at least three points that are not in a line','','']],pass:false};const T=tinBuild(P);if(!T.length)return {rows:[['The points are in a line – no surface','','']],pass:false};
+   const f=+v.f,iv=+v.iv;let A=0,cut=0,fill=0,lo=Infinity,hi=-Infinity;P.forEach(p=>{lo=Math.min(lo,p[2]);hi=Math.max(hi,p[2])});T.forEach(t=>{const [a,b,c]=t.map(k=>P[k]);A+=tinArea(a,b,c);const [cu,fi]=tinCF(a,b,c,f);cut+=cu;fill+=fi});
+   const C=tinContours(P,T,iv),lv=new Set(C.map(c=>c.z));
+   return {rows:[['Points used',String(P.length),''],['Triangles',String(T.length),''],['Plan area of the surface',TIN_F(A,2),'m²'],['Lowest / highest level',TIN_F(lo,3)+' / '+TIN_F(hi,3),'m'],
+     ['Cut (ground above formation)',TIN_F(cut,2),'m³'],['Fill (ground below formation)',TIN_F(fill,2),'m³'],['Net (cut − fill)',TIN_F(cut-fill,2),'m³'],['Contour levels drawn',String(lv.size)+(iv>0?' at '+iv+' m':''),'']],
+    svg:tinSvg(P,T,C,iv),
+    fx:'Delaunay triangulation of the points (Bowyer–Watson).\nEach triangle is a prism to the formation level; triangles that cross it are split exactly (a corner on one side: V = A·h³ / 3(h − h₂)(h − h₃)).\nVolumes are solid (bank) measure – add bulking and compaction factors for haulage. Breaklines, voids and a sloping formation are not included; check the points and edges on the plot.'}}}];
+CIV3_CALCS.forEach(c=>{const i=CL.findIndex(x=>x.id===c.id);if(i>=0)CL.splice(i,1,c);else CL.push(c);CL_BY[c.id]=c});
+{const _cr=clRes;clRes=function(c,v){let h=_cr.apply(this,arguments);try{const r=c.run(v);if(r&&r.svg&&typeof r.svg==='string'&&r.svg.startsWith('<svg'))h=h.replace(/<\/div>$/,'<div class="clsvg">'+r.svg+'</div></div>')}catch(e){}return h}}
+window.TINX={tinParse,tinBuild,tinCF,tinContours};
 </script>
 
 </body>
