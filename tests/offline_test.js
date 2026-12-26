@@ -9,6 +9,11 @@ ck('the service worker controls the page',await p.evaluate(async()=>{await navig
 /* wait for every library to be on the device */
 let st=null;for(let i=0;i<60&&!(st&&st.libs===st.of);i++){st=await p.evaluate(()=>new Promise(r=>{navigator.serviceWorker.addEventListener('message',e=>{if(e.data&&e.data.cos==='status')r(e.data)},{once:true});navigator.serviceWorker.controller.postMessage('cos-status');setTimeout(()=>r(null),3000)}));if(!(st&&st.libs===st.of))await p.waitForTimeout(1000)}
 ck('all engineering libraries are stored on the device',st&&st.libs===st.of&&st.of>=30,st);
+await p.reload();await p.waitForTimeout(5000);
+const T=await p.evaluate(()=>{const n=performance.getEntriesByType('navigation')[0];return {sw:n.workerStart>0,ms:Math.round(n.responseEnd-n.startTime),upd:!!document.getElementById('cosUpd')}});
+ck('online reload: the page comes from the device copy at once (service worker), no false update notice',T.sw&&!T.upd,T);
+const U=await p.evaluate(async()=>{navigator.serviceWorker.dispatchEvent(new MessageEvent('message',{data:{cos:'update'}}));await new Promise(r=>setTimeout(r,200));const b=document.getElementById('cosUpd');const t=b&&b.textContent;b&&b.children[2].click();return {t,gone:!document.getElementById('cosUpd')}});
+ck('a new version shows one small Update / Later notice; Later closes it',/new version/.test(U.t||'')&&U.gone,U);
 await p.evaluate(async()=>{await Store.put('actions',{id:'off_a',title:'Made online',status:'Open'})});await p.waitForTimeout(2500);
 /* --- no connection --- */
 await c.setOffline(true);await p.reload();await p.waitForTimeout(6000);
