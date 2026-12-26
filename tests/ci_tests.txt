@@ -73,3 +73,4 @@ sched_test
 grid_test
 ramp_test
 section_test
+roof_test
