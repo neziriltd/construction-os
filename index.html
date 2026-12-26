@@ -25004,7 +25004,7 @@ const ENGAPPS=[
   open:[['drawings','📏','Pipe & cable take-off'],['reg:comm','🔌','Commissioning'],['reg:asset','🏷','Asset register (O&M)'],['reg:ppm','🛠','PPM schedule']],
   S:[['Mechanical','Heating~y~calcs~Room heat loss (fabric and ventilation), radiator sizing at real temperatures (EN 442) and heat source size;Cooling~y~calcs~Room cooling load – sensible and latent from people, lighting, equipment, solar, fabric and fresh air; SHR and supply air;Ventilation~y~calcs~Fresh air by air changes, per person and floor area, and CO₂ dilution; the largest governs;Ductwork~y~calcs~Duct size for a velocity; pressure loss (Darcy–Weisbach, Colebrook, Huebscher De), fittings and fan power;Pipework~p~drawings~Pipe lengths in take-off;Plant equipment~p~reg:asset~Asset register;Pumps~y~calcs~Pump power and motor size, and NPSH available against NPSH required;Equipment schedules~p~reg:asset~Asset register;Flow calculations~p~calcs~Duct and pipe velocity;Pressure losses~y~calcs~Water pipes and ducts (Darcy–Weisbach) with fitting K factors'],
    ['Electrical','Lighting~p~calcs~Lumen method – number of luminaires;Circuits~y~calcs~Circuit design: Ib ≤ In ≤ Iz with correction factors, and voltage drop against BS 7671 limits;Cable routes~p~drawings~Cable lengths in take-off;Cable containment~n;Distribution boards~n;Load calculations~y~calcs~Design current from load, power factor and diversity;Earthing~y~calcs~Earth fault loop impedance for B/C/D breakers and protective conductor size (adiabatic equation);Emergency lighting~n;Schematics~n;Single-line diagrams~n'],
-   ['Plumbing','Domestic water~n;Hot water~p~calcs~Heat-up time and storage temperature check;Cold water~n;Wastewater~n;Soil and vent systems~n;Water storage~n;Pipe sizing~p~calcs~Smallest bore for a velocity, pressure loss;Pumps~y~calcs~Pump power, motor size and suction NPSH;Plumbing fixtures~n'],
+   ['Plumbing','Domestic water~n;Hot water~y~calcs~Heat-up time and storage temperature check; outlet mixing, instantaneous heater power and draw-off volume;Cold water~n;Wastewater~n;Soil and vent systems~n;Water storage~n;Pipe sizing~p~calcs~Smallest bore for a velocity, pressure loss;Pumps~y~calcs~Pump power, motor size and suction NPSH;Plumbing fixtures~n'],
    ['Fire engineering','Fire alarm coordination~n;Detection systems~n;Fire suppression~n;Fire protection interfaces~n;Fire strategy coordination~n;Fire safety documentation~p~doclib~Fire documents in C-OS HSEQ'],
    ['Building performance','Energy modelling~n;Thermal calculations~p~calcs~Room heat loss;Lighting calculations~p~calcs~Lumen method;Ventilation calculations~y~calcs~Air changes, per-person rates, CO₂ dilution, duct size and pressure loss;Equipment efficiency~p~calcs~Power factor correction;Sustainability assessments~p~reg:carbon~Carbon & energy register'],
    ['MEP AI','Assist equipment selection~n;Suggest routing alternatives~n;Identify model conflicts~n;Prepare equipment schedules~p~reg:asset~From the asset register;Analyse system information~n;Generate technical reports~n']]},
@@ -26865,6 +26865,21 @@ const MECH6_CALCS=[
      ['NPSH available',NP_F(a,2),'m'],['NPSH required + margin',NP_F(need,2),'m'],['Result',ok?'✅ No cavitation expected':'❌ Cavitation risk – raise the tank, cut suction losses, cool the water or choose another pump','']],pass:ok,
     fx:'NPSHa = p_surface/(ρg) + h_static − h_friction − p_vapour/(ρg)\nVapour pressure: Antoine equation for water; density from temperature\nNPSHr from the maker\'s curve at the duty flow; keep a margin (often 0.5–1 m or 10–35% depending on the pump and duty).'}}}];
 MECH6_CALCS.forEach(c=>{const i=CL.findIndex(x=>x.id===c.id);if(i>=0)CL.splice(i,1,c);else CL.push(c);CL_BY[c.id]=c});
+</script>
+
+<script>
+/* ---------- MECHANICAL 7: hot water at an outlet – hot and cold split to reach the mixed temperature, the instantaneous heater
+   power for that flow, and the hot water a store must give for a draw-off of a given length. */
+const DH_F=(x,d)=>Number(x).toFixed(d);
+const MECH7_CALCS=[
+ {id:'dhwmix',cat:'Mechanical',ic:'🚿',n:'Hot water – mixing, heater power and draw-off',d:'Hot/cold split for a mixed outlet temperature, instantaneous heater power, and stored hot water used by a draw-off.',
+  i:[['q','Outlet flow','l/min',9],['tm','Mixed (outlet) temperature','°C',40],['th','Hot water temperature','°C',60],['tc','Cold water temperature','°C',10],['min','Draw-off duration','min',8],['eta','Heater efficiency','%',100]],
+  run:v=>{const q=+v.q,tm=+v.tm,th=+v.th,tc=+v.tc;if(!(q>0)||!(th>tm&&tm>tc))return {rows:[['Give a flow and hot > mixed > cold temperature','','']],pass:false};
+   const fh=(tm-tc)/(th-tc),qh=q*fh,qc=q-qh,P=q/60*4.186*(tm-tc)/((+v.eta||100)/100),vol=qh*(+v.min||0);
+   return {rows:[['Hot water share',DH_F(fh*100,1),'%'],['Hot / cold flow',DH_F(qh,2)+' / '+DH_F(qc,2),'l/min'],['Instantaneous heater power for the whole flow (from cold)',DH_F(P,2),'kW'],
+     ['Stored hot water used by the draw-off',DH_F(vol,1),'litres'],['Energy of the draw-off',DH_F(q*(+v.min||0)*4.186*(tm-tc)/3600,2),'kWh']],
+    fx:'Hot share = (t_mixed − t_cold) / (t_hot − t_cold);  q_hot = q × share\nInstantaneous power P = q (kg/s) × 4.186 kJ/kg·K × (t_mixed − t_cold) / η\nStored hot water used = q_hot × duration. Store at 60 °C and distribute at 55 °C or more for Legionella control (HSE L8, HSG274); fit TMVs where scalding is a risk.'}}}];
+MECH7_CALCS.forEach(c=>{const i=CL.findIndex(x=>x.id===c.id);if(i>=0)CL.splice(i,1,c);else CL.push(c);CL_BY[c.id]=c});
 </script>
 
 </body>
