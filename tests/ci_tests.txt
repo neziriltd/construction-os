@@ -81,3 +81,4 @@ uval_test
 fnd_test
 acc_test
 engbar_test
+wind_test
