@@ -24847,7 +24847,7 @@ function gridRef(E,N,digits){digits=digits||10;const e1=Math.floor(E/500000),n1=
 function parseGridRef(s){const m=String(s||'').toUpperCase().replace(/\s+/g,' ').trim().match(/^([A-HJ-Z])([A-HJ-Z]) ?(\d+) ?(\d*)$/);if(!m)return null;let ee,nn;if(m[4]){if(m[3].length!==m[4].length)return null;ee=m[3];nn=m[4]}else{if(m[3].length%2)return null;ee=m[3].slice(0,m[3].length/2);nn=m[3].slice(m[3].length/2)}const k=ee.length;if(k<1||k>5)return null;
  const i1=GR.indexOf(m[1]),i2=GR.indexOf(m[2]);const sc=Math.pow(10,5-k);return {E:((i1%5)-2)*500000+(i2%5)*100000+(+ee)*sc,N:(Math.floor(i1/5)-1)*500000+Math.floor(i2/5)*100000+(+nn)*sc,res:sc}}
 
-window.GLX={CTRY,STD,U,convert,toUTM,fromUTM,CMDREG,FMT,suggestions,locOf,toOSGB,fromOSGB,gridRef,parseGridRef};
+window.GLX={CTRY,STD,U,convert,toUTM,fromUTM,CMDREG,FMT,suggestions,locOf,toOSGB,fromOSGB,gridRef,parseGridRef,ostnLoad,osgTM,ostnShift,ostnGrid:()=>OSTN};
 }catch(e){console.warn('global',e)}})();
 </script>
 
@@ -24993,7 +24993,7 @@ const ENGAPPS=[
    ['Structural AI','Assist calculation preparation~n;Check input completeness~p~calcs~Calculations wait for every figure;Identify possible inconsistencies~n;Suggest design alternatives~n;Generate calculation reports~y~reg:calc~Numbered calculation records, checked and printed;Link calculations to drawings~p~reg:calc~Records can be linked']]},
  {id:'engciv',ic:'🛣',n:'C-OS Civil & Infrastructure AI™',p:'Surveying, ground models, earthworks, drainage and infrastructure records.',
   open:[['drawings','🏔','Levels, ground model & cut and fill (in Drawings take-off)'],['calcs','📏','Calculations'],['omap','🗺','Maps'],['global','🌍','Coordinates & converters'],['reg:settle','📍','Settlement & monitoring points']],
-  S:[['Surveying','GNSS data~n;Total station data~p~calcs~Bearings and distances pasted into the traverse; raw instrument files are not read yet;Control points~y~calcs~Level book reduction from a TBM with misclosure; traverse coordinates with Bowditch adjustment;Coordinates~y~global~Latitude/longitude ↔ UTM and OS National Grid, with grid references;Local grids~y~calcs~Site grid to national or project grid by a least-squares Helmert fit on control points, with residuals and conversion both ways;Datum transformations~p~global~GPS ↔ OS National Grid with ODN heights (OSTN15/OSGM15) for Great Britain; other countries planned;Setting out~y~calcs~Bearing and distance – join and polar;As-built surveys~n'],
+  S:[['Surveying','GNSS data~y~calcs~NMEA GGA sentences or latitude and longitude lines to OS National Grid and ODN with OSTN15 and OSGM15, fix quality, and averaging of repeated fixes;Total station data~p~calcs~Bearings and distances pasted into the traverse; raw instrument files are not read yet;Control points~y~calcs~Level book reduction from a TBM with misclosure; traverse coordinates with Bowditch adjustment;Coordinates~y~global~Latitude/longitude ↔ UTM and OS National Grid, with grid references;Local grids~y~calcs~Site grid to national or project grid by a least-squares Helmert fit on control points, with residuals and conversion both ways;Datum transformations~p~global~GPS ↔ OS National Grid with ODN heights (OSTN15/OSGM15) for Great Britain; other countries planned;Setting out~y~calcs~Bearing and distance – join and polar;As-built surveys~n'],
    ['Terrain','Digital terrain models~y~calcs~Ground surface from survey points (x, y, z), and a ground model from levels on a drawing;TIN surfaces~y~calcs~Delaunay triangulation with plan, area and exact cut/fill to a formation level;Contours~y~calcs~At any interval, index contours every fifth;Breaklines~n;Surface comparison~n;Cut and fill~y~calcs~Grid of levels against formation, and from levels on a drawing;Earthwork volumes~y~calcs~Excavation & muck-away, and drawing take-off;Cross-sections~y~calcs~Cut and fill areas of each section from offsets and levels, and volumes between sections;Ground modelling~p~drawings~Ground model export to 3D'],
    ['Infrastructure','Roads~n;Highways~n;Bridges~n;Railways~n;Tunnels~p~reg:tbm~TBM / tunnel progress register;Airports~n;Ports~n;Marine works~p~reg:marops~Marine operations register;Utilities~n;Drainage~p~calcs~Pipe fall, run-off, soakaway (BRE 365 method), attenuation, part-full and open-channel flow;Underground services~n;Flood defences~n'],
    ['Highway and road design','Alignments~y~calcs~Horizontal alignment from IPs with circular curves: key points, setting-out table, chainage and offset of any point (no transitions yet);Profiles~y~calcs~Vertical profile from VIPs with parabolic curves: grades, K, high/low points and levels at any chainage;Corridors~n;Cross-sections~n;Pavements~n;Junctions~n;Roundabouts~n;Road drainage~n;Highway setting out~y~calcs~Curve angles and chords, and full setting-out tables from the horizontal alignment and vertical profile'],
@@ -27313,6 +27313,41 @@ const CIV7_CALCS=[
    String(v.pts||'').split(/\r?\n/).map(l=>l.split(/[,;\t]+/).map(s=>s.trim())).filter(a=>a.length>=3&&isFinite(+a[1])&&isFinite(+a[2])).forEach(a=>{const r=v.dir==='inv'?heInv(T,+a[1],+a[2]):heFwd(T,+a[1],+a[2]);rows.push([a[0]+(v.dir==='inv'?' on the site grid':' on the national grid'),'E '+HE_F(r[0],3)+'  N '+HE_F(r[1],3),''])});
    return {rows,fx:'E = a·e − b·n + tE;  N = b·e + a·n + tN  (scale √(a²+b²), rotation atan(b/a)), least squares on the control points\nWith 2 points the fit is exact; with 3 or more the residuals show how well the grids agree – large residuals point to a wrong control point.\nPlane similarity only – over large sites use the projection\'s scale factor and heights separately.'}}}];
 CIV7_CALCS.forEach(c=>{const i=CL.findIndex(x=>x.id===c.id);if(i>=0)CL.splice(i,1,c);else CL.push(c);CL_BY[c.id]=c});
+</script>
+
+<script>
+/* ---------- CIVIL 8: GNSS data – reads NMEA GGA sentences or plain latitude/longitude lines from a rover or logger,
+   converts each fix to OS National Grid and ODN heights with the OSTN15/OSGM15 grids, lists fix quality, satellites and HDOP,
+   and averages repeated fixes on the same point (mean and spread) for a static occupation. */
+const GN_F=(x,d)=>Number(x).toFixed(d);
+const GN_Q={0:'no fix',1:'GPS',2:'DGNSS',4:'RTK fixed',5:'RTK float',6:'estimated'};
+function gnDeg(v,h){if(!v)return NaN;const n=parseFloat(v),d=Math.floor(n/100),r=d+(n-d*100)/60;return /[SW]/i.test(h)?-r:r}
+function gnParse(txt){const out=[];String(txt||'').split(/\r?\n/).forEach((l,i)=>{l=l.trim();if(!l)return;
+ if(/^\$..GGA,/i.test(l)){const f=l.split('*')[0].split(',');const la=gnDeg(f[2],f[3]),lo=gnDeg(f[4],f[5]),alt=parseFloat(f[9]),sep=parseFloat(f[11]);
+  if(isFinite(la)&&isFinite(lo))out.push({n:'Fix '+(out.length+1),la,lo,h:isFinite(alt)?alt+(isFinite(sep)?sep:0):null,q:+f[6],sat:+f[7],hdop:+f[8]});return}
+ const a=l.split(/[,;\t]+/).map(s=>s.trim());let k=isFinite(+a[0])&&a[0]!==''?0:1;const la=+a[k],lo=+a[k+1],h=a[k+2]!==undefined&&a[k+2]!==''?+a[k+2]:null;
+ if(isFinite(la)&&isFinite(lo)&&Math.abs(la)<=90&&Math.abs(lo)<=180)out.push({n:k?a[0]:'Point '+(out.length+1),la,lo,h:isFinite(h)?h:null})});return out}
+const GN_DEMO='$GNGGA,101530.00,5130.0000,N,00007.5000,W,4,18,0.7,11.000,M,47.000,M,1.0,0000*5C\n$GNGGA,101531.00,5130.0001,N,00007.5001,W,4,18,0.7,11.010,M,47.000,M,1.0,0000*5D\nTBM1, 51.50010, -0.12490, 58.2';
+const CIV8_CALCS=[
+ {id:'gnss',cat:'Groundworks',ic:'🛰️',n:'GNSS data → OS National Grid',d:'NMEA GGA sentences or latitude/longitude lines to Easting, Northing and ODN height (OSTN15/OSGM15), with fix quality and averaging.',
+  i:[['txt','GNSS data – NMEA $GGA lines, or name, latitude, longitude, ellipsoid height','',GN_DEMO,{t:'text'}],['avg','Average repeated fixes','','yes',{o:[['yes','Yes – one occupation, show mean and spread'],['no','No – list each fix']]}]],
+  run:v=>{const P=gnParse(v.txt);if(!P.length)return {rows:[['No positions found – paste NMEA GGA lines or latitude, longitude lines','','']],pass:false};
+   const X=window.GLX||{},OG=X.ostnGrid&&X.ostnGrid();if(!X.osgTM)return {rows:[['Coordinate tools not available','','']],pass:false};
+   if(!OG){try{X.ostnLoad().catch(()=>{})}catch(e){}return {rows:[['Positions read',P.length,''],['OS grid data (OSTN15)','loading – press Calculate again in a moment','']],fx:'The OS transformation grid loads once and is then kept on this device for offline use.'}}
+   const rows=[['Positions read',P.length,'']],G=[];let out=0;
+   P.forEach(p=>{const [E,N]=X.osgTM(p.la*Math.PI/180,p.lo*Math.PI/180),s=X.ostnShift(OG,E,N);if(!s){out++;return}
+    const g={n:p.n,E:E+s.se,N:N+s.sn,H:p.h==null?null:p.h-s.sg,q:p.q,sat:p.sat,hdop:p.hdop};G.push(g)});
+   if(out)rows.push(['Outside the OS grid (not converted)',out,'']);if(!G.length)return {rows,pass:false};
+   const lab=g=>g.q!=null&&isFinite(g.q)?' ('+(GN_Q[g.q]||'quality '+g.q)+(g.sat?', '+g.sat+' sats':'')+(isFinite(g.hdop)?', HDOP '+g.hdop:'')+')':'';
+   if(v.avg==='yes'&&G.length>1){const m=k=>G.reduce((a,g)=>a+g[k],0)/G.length,sd=(k,mu)=>Math.sqrt(G.reduce((a,g)=>a+(g[k]-mu)**2,0)/(G.length-1));
+    const mE=m('E'),mN=m('N'),HH=G.filter(g=>g.H!=null),mH=HH.length?HH.reduce((a,g)=>a+g.H,0)/HH.length:null;
+    rows.push(['Mean Easting / Northing',GN_F(mE,3)+' / '+GN_F(mN,3),'m'],['Mean ODN height',mH==null?'no height given':GN_F(mH,3),mH==null?'':'m'],
+     ['Spread (1 sigma) E / N',GN_F(sd('E',mE)*1000,0)+' / '+GN_F(sd('N',mN)*1000,0),'mm'],['Fixes averaged',G.length,'']);
+    const bad=G.filter(g=>g.q!=null&&isFinite(g.q)&&g.q!==4).length;if(bad)rows.push(['Fixes that are not RTK fixed',bad,'','bad'])}
+   else G.forEach(g=>rows.push([g.n+lab(g),'E '+GN_F(g.E,3)+'  N '+GN_F(g.N,3)+(g.H==null?'':'  H '+GN_F(g.H,3)),'']));
+   return {rows,fx:'ETRS89 latitude/longitude → OSGB36 National Grid with OSTN15; ellipsoid height → ODN with OSGM15 (h − geoid separation)\nNMEA GGA: ellipsoid height = antenna altitude + geoid separation fields; quality 4 = RTK fixed, 5 = float.\nCheck against a known control point on site before setting out from GNSS.'}}}];
+CIV8_CALCS.forEach(c=>{const i=CL.findIndex(x=>x.id===c.id);if(i>=0)CL.splice(i,1,c);else CL.push(c);CL_BY[c.id]=c});
+
 </script>
 
 </body>
