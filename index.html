@@ -25003,10 +25003,10 @@ const ENGAPPS=[
  {id:'engmep',ic:'⚡',n:'C-OS MEP AI™',p:'Mechanical, electrical, plumbing, HVAC and fire. Today: pipe and cable take-off, commissioning and asset records. Design tools are planned.',
   open:[['drawings','📏','Pipe & cable take-off'],['reg:comm','🔌','Commissioning'],['reg:asset','🏷','Asset register (O&M)'],['reg:ppm','🛠','PPM schedule']],
   S:[['Mechanical','Heating~y~calcs~Room heat loss (fabric and ventilation), radiator sizing at real temperatures (EN 442) and heat source size;Cooling~y~calcs~Room cooling load – sensible and latent from people, lighting, equipment, solar, fabric and fresh air; SHR and supply air;Ventilation~y~calcs~Fresh air by air changes, per person and floor area, and CO₂ dilution; the largest governs;Ductwork~y~calcs~Duct size for a velocity; pressure loss (Darcy–Weisbach, Colebrook, Huebscher De), fittings and fan power;Pipework~p~drawings~Pipe lengths in take-off;Plant equipment~p~reg:asset~Asset register;Pumps~y~calcs~Pump power and motor size, and NPSH available against NPSH required;Equipment schedules~p~reg:asset~Asset register;Flow calculations~p~calcs~Duct and pipe velocity;Pressure losses~y~calcs~Water pipes and ducts (Darcy–Weisbach) with fitting K factors'],
-   ['Electrical','Lighting~p~calcs~Lumen method – number of luminaires;Circuits~y~calcs~Circuit design: Ib ≤ In ≤ Iz with correction factors, and voltage drop against BS 7671 limits;Cable routes~p~drawings~Cable lengths in take-off;Cable containment~n;Distribution boards~n;Load calculations~y~calcs~Design current from load, power factor and diversity;Earthing~y~calcs~Earth fault loop impedance for B/C/D breakers and protective conductor size (adiabatic equation);Emergency lighting~n;Schematics~n;Single-line diagrams~n'],
+   ['Electrical','Lighting~y~calcs~Lumen method (number of luminaires) and point-by-point illuminance with uniformity;Circuits~y~calcs~Circuit design: Ib ≤ In ≤ Iz with correction factors, and voltage drop against BS 7671 limits;Cable routes~p~drawings~Cable lengths in take-off;Cable containment~n;Distribution boards~n;Load calculations~y~calcs~Design current from load, power factor and diversity;Earthing~y~calcs~Earth fault loop impedance for B/C/D breakers and protective conductor size (adiabatic equation);Emergency lighting~n;Schematics~n;Single-line diagrams~n'],
    ['Plumbing','Domestic water~n;Hot water~y~calcs~Heat-up time and storage temperature check; outlet mixing, instantaneous heater power and draw-off volume;Cold water~n;Wastewater~n;Soil and vent systems~n;Water storage~n;Pipe sizing~p~calcs~Smallest bore for a velocity, pressure loss;Pumps~y~calcs~Pump power, motor size and suction NPSH;Plumbing fixtures~n'],
    ['Fire engineering','Fire alarm coordination~n;Detection systems~n;Fire suppression~n;Fire protection interfaces~n;Fire strategy coordination~n;Fire safety documentation~p~doclib~Fire documents in C-OS HSEQ'],
-   ['Building performance','Energy modelling~n;Thermal calculations~p~calcs~Room heat loss;Lighting calculations~p~calcs~Lumen method;Ventilation calculations~y~calcs~Air changes, per-person rates, CO₂ dilution, duct size and pressure loss;Equipment efficiency~p~calcs~Power factor correction;Sustainability assessments~p~reg:carbon~Carbon & energy register'],
+   ['Building performance','Energy modelling~n;Thermal calculations~p~calcs~Room heat loss;Lighting calculations~y~calcs~Lumen method and point-by-point illuminance and uniformity;Ventilation calculations~y~calcs~Air changes, per-person rates, CO₂ dilution, duct size and pressure loss;Equipment efficiency~p~calcs~Power factor correction;Sustainability assessments~p~reg:carbon~Carbon & energy register'],
    ['MEP AI','Assist equipment selection~n;Suggest routing alternatives~n;Identify model conflicts~n;Prepare equipment schedules~p~reg:asset~From the asset register;Analyse system information~n;Generate technical reports~n']]},
  {id:'eng3d',ic:'🧊',n:'C-OS 3D & BIM AI™',p:'3D models, BIM coordination, assets and digital twin, and construction plant in 3D.',
   open:[['bim','🧊','3D BIM models'],['reg:models','⚠','BIM models & clash log'],['reg:assets','🏢','Building assets (FM)'],['reg:iot','📡','Sensors & building monitoring'],['reg:wo','🛠','Work orders & helpdesk'],['reg:props','🏠','Properties & leases']],
@@ -27081,6 +27081,25 @@ const STR10_CALCS=[
      ['Result',ok?'✅ MEd ≤ Mb,Rd':'❌ Over the buckling resistance – add restraints or a larger section','']],pass:ok,
     fx:'Mcr = C1 π²EIz/L² · √(Iw/Iz + L²GIt/(π²EIz))   (k = kw = 1, load at the shear centre)\nλLT = √(Wy fy / Mcr);  ΦLT = ½[1 + αLT(λLT − 0.2) + λLT²];  χLT = 1/(ΦLT + √(ΦLT² − λLT²)) ≤ 1\nMb,Rd = χLT Wy fy / γM1. E 210 000, G 81 000 N/mm². The UK NA prefers the rolled-section method of 6.3.2.3 (often a little higher); loads above the shear centre lower Mcr.'}}}];
 STR10_CALCS.forEach(c=>{const i=CL.findIndex(x=>x.id===c.id);if(i>=0)CL.splice(i,1,c);else CL.push(c);CL_BY[c.id]=c});
+</script>
+
+<script>
+/* ---------- ELECTRICAL 3: lighting – point-by-point direct illuminance on the working plane from a regular grid of luminaires
+   (inverse square and cosine laws, intensity I(θ) = I0·cos^n θ), giving the average, minimum and uniformity Emin/Eav.
+   Direct light only (no inter-reflections), so it reads a little low against the lumen method. */
+const LI_F=(x,d)=>Number(x).toFixed(d);
+const ELEC3_CALCS=[
+ {id:'ptlight',cat:'Electrical',ic:'💡',n:'Lighting – point-by-point illuminance and uniformity',d:'Direct illuminance over a room from a grid of luminaires; average, minimum and uniformity on the working plane.',
+  i:[['W','Room width','m',6],['L','Room length','m',8],['nx','Luminaires across the width','',2],['ny','Luminaires along the length','',3],['hm','Mounting height above the working plane','m',2.1],
+     ['I0','Luminaire intensity straight down I0','cd',1200],['n','Distribution exponent n (1 = cosine/Lambertian, higher = narrower)','',1],['mf','Maintenance factor','',0.8],['Ereq','Average illuminance needed','lx',300],['Ureq','Uniformity needed Emin/Eav','',0.6]],
+  run:v=>{const W=+v.W,L=+v.L,nx=Math.round(+v.nx),ny=Math.round(+v.ny),h=+v.hm,I0=+v.I0,n=+v.n||1,mf=+v.mf||1;if(!(W>0&&L>0&&nx>=1&&ny>=1&&h>0&&I0>0))return {rows:[['Give the room, grid, height and intensity','','']],pass:false};
+   const lum=[];for(let i=0;i<nx;i++)for(let j=0;j<ny;j++)lum.push([(i+0.5)*W/nx,(j+0.5)*L/ny]);const G=20;let sum=0,mn=Infinity,mx=0,cnt=0;
+   for(let a=0;a<G;a++)for(let b=0;b<G;b++){const x=(a+0.5)*W/G,y=(b+0.5)*L/G;let E=0;lum.forEach(([lx,ly])=>{const r2=(x-lx)**2+(y-ly)**2,d2=r2+h*h,c=h/Math.sqrt(d2);E+=I0*Math.pow(c,n)*c/d2});E*=mf;sum+=E;mn=Math.min(mn,E);mx=Math.max(mx,E);cnt++}
+   const Eav=sum/cnt,U=mn/Eav,okE=Eav>=(+v.Ereq||0),okU=U>=(+v.Ureq||0);
+   return {rows:[['Luminaires',String(nx*ny)+' ('+LI_F(W/nx,2)+' × '+LI_F(L/ny,2)+' m spacing)',''],['Spacing to height ratio',LI_F(Math.max(W/nx,L/ny)/h,2),''],['Average illuminance Eav',LI_F(Eav,0),'lx'],['Minimum / maximum',LI_F(mn,0)+' / '+LI_F(mx,0),'lx'],
+     ['Uniformity Emin/Eav',LI_F(U,2),''],['Result',(okE&&okU)?'✅ Meets '+(+v.Ereq)+' lx and '+(+v.Ureq)+' uniformity':'❌ '+(!okE?'Too dark – more or brighter luminaires':'Too uneven – closer spacing or wider distribution'),'']],pass:okE&&okU,
+    fx:'E at a point = Σ I(θ) · cos θ / d²,  I(θ) = I0 · cos^n θ,  cos θ = h/d\nEvaluated on a 20 × 20 grid over the room; × maintenance factor. Direct light only.\nTake I0 and the distribution from the luminaire photometry (cd/klm × lamp klm). Check requirements against BS EN 12464-1 for the task.'}}}];
+ELEC3_CALCS.forEach(c=>{const i=CL.findIndex(x=>x.id===c.id);if(i>=0)CL.splice(i,1,c);else CL.push(c);CL_BY[c.id]=c});
 </script>
 
 </body>
