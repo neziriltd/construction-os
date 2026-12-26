@@ -6,10 +6,13 @@ await p.goto('http://localhost:8796/');await p.waitForTimeout(7000);await p.eval
 const ck=(k,v,i)=>R[k]=v?'ok':'FAIL '+JSON.stringify(i===undefined?'':i).slice(0,400);
 const clk=async sel=>{await p.evaluate(()=>{try{closeSheet()}catch(e){}});await p.waitForTimeout(150);await p.click(sel)};
 const btns=()=>p.evaluate(()=>[...document.querySelectorAll('#main > #qat .qab')].map(x=>x.dataset.k));
+const toCad=async()=>{await p.evaluate(async()=>{if(!window.__qaCad){window.__qaCad=await ofCreate('cad',{title:'QA file',data:{cad:{ents:[],layers:[{n:'0',c:'#e2e8f0',on:true}],grid:1000}},noOpen:true})}CADX.C.id=window.__qaCad;CADX.C.loaded=null;go('cad')});await p.waitForTimeout(1500)};
 try{
-ck('strip is the first thing on the home page with its 10 buttons and the settings cog (Back/Forward are in each header, addable with ⚙)',JSON.stringify(await btns())===JSON.stringify(QAT_DEF=['undo','redo','save','saveas','vers','bin','home','recent','cmd','ai','set']),await btns());
+ck('no quick toolbar on the home screen',(await btns()).length===0,await btns());
+await toCad();
+ck('strip is the first thing in an open file with its 10 buttons and the settings cog (Back/Forward are in each header, addable with ⚙)',JSON.stringify(await btns())===JSON.stringify(QAT_DEF=['undo','redo','save','saveas','vers','bin','home','recent','cmd','ai','set']),await btns());
 // pages: strip follows every view
-for(const v of ['actions','drawings','bin','plans']){await p.evaluate(v=>go(v),v);await p.waitForTimeout(400);ck('strip on '+v,(await btns()).length===11)}
+for(const v of ['actions','drawings','bin','plans']){await p.evaluate(v=>go(v),v);await p.waitForTimeout(400);ck('no strip on list screen '+v,(await btns()).length===0)}
 // back / forward move pages and do not undo
 await p.evaluate(()=>go('home'));await p.waitForTimeout(300);await p.evaluate(()=>go('drawings'));await p.waitForTimeout(300);
 await p.keyboard.press('Alt+ArrowLeft');await p.waitForTimeout(400);const v1=await p.evaluate(()=>S.view);
@@ -33,13 +36,13 @@ ck('CAD saves keep a version, and restoring it brings the drawing back and keeps
 const Q=await p.evaluate(()=>({off:QAT.qaCmdList('offset').map(x=>x.t+' | '+x.g).slice(0,5),und:QAT.qaCmdList('undo').length,act:QAT.qaCmdList('actions').length}));
 ck('command search finds CAD Offset, Undo and app pages',Q.off.some(s=>/offset/i.test(s))&&Q.und>0&&Q.act>0,Q);
 await p.evaluate(()=>go('home'));await p.waitForTimeout(300);await p.keyboard.press('Control+Shift+P');await p.waitForTimeout(400);
-ck('Ctrl+Shift+P opens command search',await p.evaluate(()=>!!document.querySelector('#qa_q')));await p.evaluate(()=>closeSheet());
+ck('Ctrl+Shift+P opens command search',await p.evaluate(()=>!!document.querySelector('#qa_q')));await p.evaluate(()=>closeSheet());await toCad();
 // personal layout and restore
 await clk('#qat [data-k=set]');await p.waitForTimeout(400);
 await p.evaluate(()=>{['ai','recent','saveas'].forEach(k=>{document.querySelector('#qa_rows .qa_on[value="'+k+'"]').checked=false})});
 await p.click('#qa_rows .item[data-k=bin] [data-d="-1"]');await p.click('[data-act=qaSaveMine]');await p.waitForTimeout(400);
 const L1=await btns();ck('personal layout saved: 3 removed, Recycle Bin moved up',L1.length===8&&!L1.includes('ai')&&L1.indexOf('bin')===L1.indexOf('vers')-1,L1);
-await p.evaluate(()=>go('actions'));await p.waitForTimeout(300);ck('personal layout kept on other pages',(await btns()).length===8);
+await p.evaluate(()=>go('home'));await p.waitForTimeout(300);await toCad();ck('personal layout kept when a file is opened again',(await btns()).length===8);
 await clk('#qat [data-k=set]');await p.waitForTimeout(300);await p.click('[data-act=qatReset]');await p.waitForTimeout(400);
 ck('Restore original brings back the default',(await btns()).length===11,await btns());
 // company default and lock (owner is admin)

@@ -5,6 +5,7 @@ await p.addInitScript(()=>{try{sessionStorage.setItem('cosSplash','1');localStor
 const ck=(k,v,i)=>R[k]=v?'ok':'FAIL '+JSON.stringify(i===undefined?'':i).slice(0,600);
 const run=f=>p.evaluate(f);
 try{
+await run(async()=>{const id=await ofCreate('cad',{title:'EB file',data:{cad:{ents:[],layers:[{n:'0',c:'#e2e8f0',on:true}],grid:1000}},noOpen:true});CADX.C.id=id;CADX.C.loaded=null;go('cad')});await p.waitForTimeout(1500);
 const Q=await run(()=>({k:[...document.querySelectorAll('#qat .qab')].map(b=>b.dataset.k),s:[...document.querySelectorAll('#qat .qab')].map(b=>b.dataset.s||''),sep:document.querySelectorAll('#qat .qsep').length,lab:getComputedStyle(document.querySelector('#qat .qab'),'::after').content}));
 ck('quick toolbar: no look-alike Back/Forward arrows by default',!Q.k.includes('back')&&!Q.k.includes('fwd'),Q.k);
 ck('every toolbar button shows a short label under its icon',Q.s.slice(0,10).join()==='Undo,Redo,Save,Copy,History,Bin,Home,Recent,Search,AI'&&/Undo/.test(Q.lab),Q);
