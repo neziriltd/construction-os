@@ -24986,7 +24986,7 @@ const ENGAPPS=[
    ['Architecture AI','Generate design options~n;Suggest layouts~n;Identify coordination issues~n;Compare design alternatives~n;Extract building quantities~y~takeoff;Planning documentation~p~reg:planning~Planning applications and conditions registers;Jurisdiction-specific design reviews~p~global~Standards by country as starting points']]},
  {id:'engstr',ic:'🏗',n:'C-OS Structural AI™',p:'Structural calculations, records and checking. Results are for preliminary checks – designs must be checked by a competent engineer.',
   open:[['calcs','📏','Calculations – design & site'],['reg:calc','🧮','Design calculations register'],['reg:designrev','✅','Design reviews'],['reg:tw','🏗','Temporary works register']],
-  S:[['Structures','Reinforced concrete~y~calcs~Bending, shear and links, short columns, anchorage and laps, span/depth deflection, crack width (EC2);Structural steel~p~calcs~I-section properties, bending, shear and column buckling; connections planned;Timber~n;Masonry~p~calcs~Quantities only;Composite structures~n;Foundations~p~calcs~Pad footing size from bearing;Piles~p~calcs~Single piles in clay and sand; pile groups and settlement to follow;Pile caps~n;Rafts~n;Retaining walls~p~calcs~Gravity and cantilever wall stability; stem and base reinforcement use the RC bending and shear calculations;Slabs~p~calcs~Bending reinforcement per metre and mesh; punching shear planned;Beams~y~calcs~Seven standard cases – simply supported, cantilever, fixed and propped;Columns~p~calcs~RC short column axial resistance; steel column buckling;Trusses~n;Bracing~n'],
+  S:[['Structures','Reinforced concrete~y~calcs~Bending, shear and links, short columns, anchorage and laps, span/depth deflection, crack width (EC2);Structural steel~p~calcs~I-section properties, bending, shear and column buckling; connections planned;Timber~n;Masonry~p~calcs~Quantities only;Composite structures~n;Foundations~p~calcs~Pad footing size from bearing;Piles~p~calcs~Single piles in clay and sand; pile groups and settlement to follow;Pile caps~n;Rafts~n;Retaining walls~p~calcs~Gravity and cantilever wall stability; stem and base reinforcement use the RC bending and shear calculations;Slabs~p~calcs~Bending reinforcement per metre and mesh; punching shear planned;Beams~y~calcs~Seven standard cases – simply supported, cantilever, fixed and propped;Columns~y~calcs~RC short columns; slender columns by nominal curvature with an N–M section check; biaxial bending (EC2 5.8.9); steel column buckling;Trusses~n;Bracing~n'],
    ['Structural calculations','Dead loads~y~calcs~Loads calculator: slab self-weight and build-up, per m² and on a tributary area;Live loads~y~calcs~Imposed load with EN 1990 ULS (6.10), characteristic and quasi-permanent combinations;Wind loads~y~calcs~Peak velocity pressure by height and terrain and net force on a building (EN 1991-1-4 recommended values; flat ground);Snow loads~p~calcs~UK NA ground snow and pitched-roof load; drifting planned;Seismic loads~n;Thermal loads~n;Load combinations~y~calcs~EN 1990 with UK National Annex – ULS 6.10/6.10a/6.10b, wind, SLS;Deflection~y~calcs~Seven standard beam cases;Stability~n;Buckling~p~calcs~Steel column flexural buckling (EC3);Modal analysis~n;Structural dynamics~n;Finite element analysis~n'],
    ['Reinforcement','Bar placement~n;Bar diameters~y~calcs;Cover~y~calcs~Nominal cover to EC2 4.4 (bond, Table 4.4N durability, Δcdev); BS 8500 for UK designs;Spacing~y~calcs~Bar spacing for the steel area needed;Lap lengths~y~calcs~EC2, α1–α5 taken as 1 (conservative);Anchorage~y~calcs~EC2 basic and design anchorage;Hooks~n;Links~p~calcs~Shear links by the variable strut method (EC2);Mesh~y~calcs~BS 4483 A and B meshes – lightest that works;Bar bending schedules~p~calcs~BS 8666 shape codes 00, 11 and 21; more shapes planned;Reinforcement quantities~y~drawings~From drawings and the calculator;Reinforcement drawings~n'],
    ['Steel engineering','Steel sections~p~calcs~Properties from dimensions – no section catalogue yet;Connection design~n;Bolting~n;Welding~n;Structural detailing~n;Connection schedules~n;Fabrication information~n'],
@@ -26976,6 +26976,51 @@ const GEO5_CALCS=[
    return {rows:[['L/B',ST_F(L/B,2),''],['Corner influence factor I (Steinbrenner)',ST_F(Ic,3),''],['Settlement at a corner (flexible)',ST_F(sC,1),'mm'],['Settlement at the centre (flexible)',ST_F(sM,1),'mm'],['Settlement of a rigid footing (≈ 0.8 × centre)',ST_F(sR,1),'mm']],
     fx:'Corner of a flexible rectangle: s = q B (1 − ν²) I / E, I = [ln(√(1+m²)+m) + m ln((√(1+m²)+1)/m)] / π, m = L/B\nCentre = four corner rectangles of B/2 × L/2;  rigid ≈ 0.8 × flexible centre\nDeep uniform elastic soil – for a firm layer at shallow depth, use the full Steinbrenner F1/F2 factors; add consolidation settlement for clays.'}}}];
 GEO5_CALCS.forEach(c=>{const i=CL.findIndex(x=>x.id===c.id);if(i>=0)CL.splice(i,1,c);else CL.push(c);CL_BY[c.id]=c});
+</script>
+
+<script>
+/* ---------- STRUCTURAL 6: RC column – slenderness and second-order moment by EN 1992-1-1 5.8.8 (nominal curvature) and the
+   section check of a symmetrically reinforced rectangle by strain compatibility (rectangular stress block, λ 0.8, εcu 0.0035)
+   about one axis. αcc 0.85 (UK NA), γc 1.5, γs 1.15, Es 200 GPa. Single curvature with M02 ≥ M01 ≥ 0 as typed. */
+const CC_F=(x,d)=>Number(x).toFixed(d);
+function ccMRd(b,h,d2,As,fcd,fyd,N){/* As total, half each face; returns MRd (kNm) at axial N (kN), or null if N beyond the section */
+ const A1=As/2,A2=As/2,d=h-d2,Es=200000,ecu=0.0035,sig=e=>Math.max(-fyd,Math.min(fyd,e*Es));
+ const NM=x=>{const a=Math.min(0.8*x,h),Fc=a*b*fcd,s2=sig(ecu*(x-d2)/x),s1=sig(ecu*(x-d)/x);return [(Fc+A2*s2+A1*s1)/1000,(Fc*(h/2-a/2)+A2*s2*(h/2-d2)-A1*s1*(d-h/2))/1e6]};
+ const Nmax=(b*h*fcd+As*fyd)/1000,Nmin=-As*fyd/1000;if(N>Nmax||N<Nmin)return null;let lo=1e-3,hi=h*50;if(NM(hi)[0]<N)return NM(hi)[1];
+ for(let i=0;i<200;i++){const m=(lo+hi)/2;if(NM(m)[0]<N)lo=m;else hi=m}return NM((lo+hi)/2)[1]}
+const STR6_CALCS=[
+ {id:'rccol2',cat:'Structures',ic:'🏛',n:'RC column – slenderness and section check (EC2)',d:'Slenderness limit, second-order moment by nominal curvature and the moment resistance at the axial load.',
+  i:[['b','Width b (perpendicular to bending)','mm',300],['h','Depth h (in the plane of bending)','mm',300],['d2','Cover to bar centres d2','mm',50],['As','Total longitudinal steel As (half each face)','mm²',1885],
+     ['fck','Concrete fck','MPa',32],['fyk','Steel fyk','MPa',500],['N','Axial load NEd','kN',1200],['M02','Larger end moment M02','kNm',40],['M01','Smaller end moment M01 (same sense)','kNm',20],['l0','Effective length l0','m',4.2],['phi','Effective creep ratio φef','',0]],
+  run:v=>{const b=+v.b,h=+v.h,d2=+v.d2,As=+v.As,fck=+v.fck,fyk=+v.fyk,N=+v.N,l0=+v.l0*1000;if(!(b>0&&h>2*d2&&d2>0&&As>0&&fck>0&&fyk>0&&N>0&&l0>0))return {rows:[['Give the section, steel, load and effective length','','']],pass:false};
+   const fcd=0.85*fck/1.5,fyd=fyk/1.15,Ac=b*h,i=h/Math.sqrt(12),lam=l0/i,n=N*1000/(Ac*fcd),om=As*fyd/(Ac*fcd);let M02=+v.M02||0,M01=+v.M01||0;if(Math.abs(M01)>Math.abs(M02))[M01,M02]=[M02,M01];
+   const rm=M02!==0?M01/M02:1,C=1.7-rm,A=(+v.phi>0)?1/(1+0.2*(+v.phi)):0.7,Bf=Math.sqrt(1+2*om),llim=20*A*Bf*C/Math.sqrt(n),slender=lam>llim;
+   const ei=l0/400,Mi=N*ei/1000,M2p=M02+Mi,M1p=M01+Mi,M0e=Math.max(0.6*M2p+0.4*M1p,0.4*M2p),e0=Math.max(h/30,20),Mmin=N*e0/1000;
+   let M2=0,Kr=1,Kp=1;if(slender){const nu=1+om;Kr=Math.min((nu-n)/(nu-0.4),1);const beta=0.35+fck/200-lam/150;Kp=Math.max(1,1+beta*(+v.phi||0));const d=h-d2,r0=(fyd/200000)/(0.45*d),c=10;M2=N*(Kr*Kp*r0*l0*l0/c)/1000}
+   const MEd=slender?Math.max(M0e+M2,M2p,M1p+0.5*M2,Mmin):Math.max(M2p,Mmin),MRd=ccMRd(b,h,d2,As,fcd,fyd,N),ok=MRd!=null&&MEd<=MRd;
+   return {rows:[['Slenderness λ = l0 / i',CC_F(lam,1),''],['Relative axial force n',CC_F(n,3),''],['Slenderness limit λlim = 20·A·B·C/√n',CC_F(llim,1),''],['Column',slender?'Slender – second-order moment added':'Short – first-order moments only',''],
+     ['Imperfection moment N·l0/400',CC_F(Mi,1),'kNm'],['Second-order moment M2'+(slender?' (Kr '+CC_F(Kr,3)+', Kφ '+CC_F(Kp,3)+')':''),CC_F(M2,1),'kNm'],['Design moment MEd',CC_F(MEd,1),'kNm'],
+     ['Moment resistance MRd at NEd',MRd!=null?CC_F(MRd,1):'axial load beyond the section','kNm'],['Result',ok?'✅ MEd ≤ MRd':'❌ Section not adequate – more steel or a larger section','']],pass:ok,
+    fx:'λ = l0/i, i = h/√12;  n = NEd/(Ac fcd);  λlim = 20·A·B·C/√n, A = 1/(1+0.2φef) (0.7 if unknown), B = √(1+2ω), C = 1.7 − M01/M02\nM2 = NEd · e2;  e2 = (1/r) l0²/10;  1/r = Kr·Kφ·εyd/(0.45 d);  Kr = (1+ω−n)/(0.6+ω) ≤ 1;  Kφ = 1 + βφef ≥ 1, β = 0.35 + fck/200 − λ/150\nMEd = max(M0e + M2, M02, M01 + ½M2, NEd·e0) with imperfections ei = l0/400 and e0 = max(h/30, 20 mm)\nMRd by strain compatibility, rectangular stress block. One axis only – check the other axis and biaxial bending (5.8.9) separately.'}}}];
+STR6_CALCS.forEach(c=>{const i=CL.findIndex(x=>x.id===c.id);if(i>=0)CL.splice(i,1,c);else CL.push(c);CL_BY[c.id]=c});
+window.CCX={ccMRd};
+</script>
+
+<script>
+/* ---------- STRUCTURAL 7: biaxial bending of a column – EN 1992-1-1 5.8.9 expression (5.39), with the exponent a from NEd/NRd
+   (rectangular sections). The moments about each axis, including second-order effects, come from the column check run for each
+   axis; NRd = Ac fcd + As fyd. */
+const BX_F=(x,d)=>Number(x).toFixed(d);
+const STR7_CALCS=[
+ {id:'biaxial',cat:'Structures',ic:'✳',n:'Column – biaxial bending check (EC2 5.8.9)',d:'Interaction of the design moments about both axes against the resistances, for a rectangular column.',
+  i:[['N','Axial load NEd','kN',1200],['b','Width b','mm',300],['h','Depth h','mm',300],['As','Total steel As','mm²',1885],['fck','Concrete fck','MPa',32],['fyk','Steel fyk','MPa',500],
+     ['Mz','Design moment about the z axis MEdz (with second order)','kNm',60],['MRz','Resistance MRdz at NEd','kNm',113.8],['My','Design moment about the y axis MEdy (with second order)','kNm',40],['MRy','Resistance MRdy at NEd','kNm',113.8]],
+  run:v=>{const fcd=0.85*(+v.fck)/1.5,fyd=(+v.fyk)/1.15,NRd=((+v.b)*(+v.h)*fcd+(+v.As)*fyd)/1000,N=+v.N;if(!(NRd>0&&N>0&&+v.MRz>0&&+v.MRy>0))return {rows:[['Give the section, load and both resistances','','']],pass:false};
+   const r=N/NRd,a=r<=0.1?1:r>=1?2:r<=0.7?1+(r-0.1)/0.6*0.5:1.5+(r-0.7)/0.3*0.5,uz=Math.abs(+v.Mz)/(+v.MRz),uy=Math.abs(+v.My)/(+v.MRy),u=Math.pow(uz,a)+Math.pow(uy,a),ok=u<=1;
+   return {rows:[['NRd = Ac fcd + As fyd',BX_F(NRd,0),'kN'],['NEd / NRd',BX_F(r,3),''],['Exponent a',BX_F(a,3),''],['MEdz/MRdz , MEdy/MRdy',BX_F(uz,3)+' , '+BX_F(uy,3),''],['(MEdz/MRdz)^a + (MEdy/MRdy)^a',BX_F(u,3),''],
+     ['Result',ok?'✅ ≤ 1.0':'❌ > 1.0 – more steel or a larger section','']],pass:ok,
+    fx:'(MEdz/MRdz)^a + (MEdy/MRdy)^a ≤ 1.0   (EN 1992-1-1 expression 5.39)\na = 1.0 at NEd/NRd ≤ 0.1, 1.5 at 0.7, 2.0 at 1.0, straight lines between\nRun the slender column check about each axis first; if the relative eccentricities satisfy 5.38a/b, the axes can be checked separately instead.'}}}];
+STR7_CALCS.forEach(c=>{const i=CL.findIndex(x=>x.id===c.id);if(i>=0)CL.splice(i,1,c);else CL.push(c);CL_BY[c.id]=c});
 </script>
 
 </body>
