@@ -91,3 +91,4 @@ mech2_test
 trav_test
 align_test
 duct_test
+cool_test

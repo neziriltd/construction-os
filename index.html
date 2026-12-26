@@ -25002,7 +25002,7 @@ const ENGAPPS=[
    ['Civil AI','Earthwork quantity calculations~y~calcs;Survey data analysis~p~calcs~Level book checks (not AI);Terrain comparison~n;Alignment checks~n;Drainage design assistance~n;Infrastructure coordination~n;Geotechnical reporting~n']]},
  {id:'engmep',ic:'⚡',n:'C-OS MEP AI™',p:'Mechanical, electrical, plumbing, HVAC and fire. Today: pipe and cable take-off, commissioning and asset records. Design tools are planned.',
   open:[['drawings','📏','Pipe & cable take-off'],['reg:comm','🔌','Commissioning'],['reg:asset','🏷','Asset register (O&M)'],['reg:ppm','🛠','PPM schedule']],
-  S:[['Mechanical','Heating~y~calcs~Room heat loss (fabric and ventilation), radiator sizing at real temperatures (EN 442) and heat source size;Cooling~p~calcs~Sensible cooling load and supply air;Ventilation~p~calcs~Air flow from air changes;Ductwork~y~calcs~Duct size for a velocity; pressure loss (Darcy–Weisbach, Colebrook, Huebscher De), fittings and fan power;Pipework~p~drawings~Pipe lengths in take-off;Plant equipment~p~reg:asset~Asset register;Pumps~p~calcs~Pump power and motor size;Equipment schedules~p~reg:asset~Asset register;Flow calculations~p~calcs~Duct and pipe velocity;Pressure losses~y~calcs~Water pipes and ducts (Darcy–Weisbach) with fitting K factors'],
+  S:[['Mechanical','Heating~y~calcs~Room heat loss (fabric and ventilation), radiator sizing at real temperatures (EN 442) and heat source size;Cooling~y~calcs~Room cooling load – sensible and latent from people, lighting, equipment, solar, fabric and fresh air; SHR and supply air;Ventilation~p~calcs~Air flow from air changes;Ductwork~y~calcs~Duct size for a velocity; pressure loss (Darcy–Weisbach, Colebrook, Huebscher De), fittings and fan power;Pipework~p~drawings~Pipe lengths in take-off;Plant equipment~p~reg:asset~Asset register;Pumps~p~calcs~Pump power and motor size;Equipment schedules~p~reg:asset~Asset register;Flow calculations~p~calcs~Duct and pipe velocity;Pressure losses~y~calcs~Water pipes and ducts (Darcy–Weisbach) with fitting K factors'],
    ['Electrical','Lighting~p~calcs~Lumen method – number of luminaires;Circuits~y~calcs~Circuit design: Ib ≤ In ≤ Iz with correction factors, and voltage drop against BS 7671 limits;Cable routes~p~drawings~Cable lengths in take-off;Cable containment~n;Distribution boards~n;Load calculations~y~calcs~Design current from load, power factor and diversity;Earthing~y~calcs~Earth fault loop impedance for B/C/D breakers and protective conductor size (adiabatic equation);Emergency lighting~n;Schematics~n;Single-line diagrams~n'],
    ['Plumbing','Domestic water~n;Hot water~p~calcs~Heat-up time and storage temperature check;Cold water~n;Wastewater~n;Soil and vent systems~n;Water storage~n;Pipe sizing~p~calcs~Smallest bore for a velocity, pressure loss;Pumps~p~calcs~Pump power;Plumbing fixtures~n'],
    ['Fire engineering','Fire alarm coordination~n;Detection systems~n;Fire suppression~n;Fire protection interfaces~n;Fire strategy coordination~n;Fire safety documentation~p~doclib~Fire documents in C-OS HSEQ'],
@@ -26812,6 +26812,24 @@ const MECH3_CALCS=[
      ['Velocity pressure',DU_F(pd,1),'Pa'],['Friction loss',DU_F(perM,2)+' Pa/m – '+DU_F(fr,1),'Pa'],['Fitting losses',DU_F(fit,1),'Pa'],['Total pressure loss',DU_F(tot,1),'Pa'],['Fan absorbed power',DU_F(P,0),'W']],
     fx:'De = 1.30 (a·b)^0.625 / (a + b)^0.25 for rectangular ducts\nRe = ρ v D / μ;  1/√f = −2 log10(ε/3.7D + 2.51/(Re √f))  (Colebrook–White; 64/Re if laminar)\nΔp friction = f (L/D) ½ρv²;  Δp fittings = ΣK · ½ρv²;  fan power = Q · Δp / η\nFor a rectangular duct the velocity pressure uses the actual area. Take K factors from CIBSE Guide C or the maker; add terminals, filters and coils.'}}}];
 MECH3_CALCS.forEach(c=>{const i=CL.findIndex(x=>x.id===c.id);if(i>=0)CL.splice(i,1,c);else CL.push(c);CL_BY[c.id]=c});
+</script>
+
+<script>
+/* ---------- MECHANICAL 4: room cooling load – sensible and latent gains from people, lighting, equipment, solar, fabric and fresh
+   air, the sensible heat ratio and the supply air flow. Steady-state peak (no thermal mass or diversity in time). */
+const CO_F=(x,d)=>Number(x).toFixed(d);
+const MECH4_CALCS=[
+ {id:'coolload',cat:'Mechanical',ic:'❄',n:'Cooling load – sensible and latent',d:'Peak cooling load of a room from internal, solar, fabric and fresh-air gains; sensible heat ratio and supply air flow.',
+  i:[['A','Floor area','m²',50],['ppl','Occupants','',6],['ps','Sensible gain per person','W',75],['pl','Latent gain per person','W',55],['lt','Lighting','W/m²',8],['eq','Small power / equipment','W/m²',15],
+     ['sol','Solar gain through glazing','W',900],['fab','Fabric gain (Σ U·A·ΔT)','W',250],['fa','Fresh air','l/s',60],['dT','Outdoor − room temperature','K',7],['dw','Outdoor − room moisture content','g/kg',2],['sup','Supply air temperature difference','K',8]],
+  run:v=>{const A=+v.A||0,n=+v.ppl||0;const peopleS=n*(+v.ps||0),peopleL=n*(+v.pl||0),light=A*(+v.lt||0),eqp=A*(+v.eq||0),q=(+v.fa||0)/1000;
+   const faS=1.2*1005*q*(+v.dT||0),faL=1.2*2450e3*q*(+v.dw||0)/1000;const S=peopleS+light+eqp+(+v.sol||0)+(+v.fab||0)+faS,L=peopleL+faL,T=S+L,shr=T>0?S/T:0;
+   const room=S-faS,sup=+v.sup>0?room/(1.2*1005*(+v.sup)):0;if(!(T>0))return {rows:[['Give the gains','','']],pass:false};
+   return {rows:[['People sensible / latent',CO_F(peopleS,0)+' / '+CO_F(peopleL,0),'W'],['Lighting',CO_F(light,0),'W'],['Equipment',CO_F(eqp,0),'W'],['Fresh air sensible / latent',CO_F(faS,0)+' / '+CO_F(faL,0),'W'],
+     ['Total sensible load',CO_F(S,0),'W'],['Total latent load',CO_F(L,0),'W'],['Total cooling load',CO_F(T/1000,2),'kW'],['Load per m²',A>0?CO_F(T/A,0):'–','W/m²'],['Sensible heat ratio',CO_F(shr,2),''],
+     ['Supply air for the room sensible load',CO_F(sup*1000,0),'l/s']],
+    fx:'Sensible = people + lighting + equipment + solar + fabric + fresh air (1.2 × 1005 × q × ΔT)\nLatent = people + fresh air (1.2 × 2450 kJ/kg × q × Δw)\nSHR = sensible / total;  supply air q = room sensible (without fresh air) / (1.2 × 1005 × ΔT supply)\nPeak steady-state estimate. Gains per person depend on activity (CIBSE Guide A Table 6.3); solar gain on orientation, glazing and shading. Size plant on a dynamic simulation for larger spaces.'}}}];
+MECH4_CALCS.forEach(c=>{const i=CL.findIndex(x=>x.id===c.id);if(i>=0)CL.splice(i,1,c);else CL.push(c);CL_BY[c.id]=c});
 </script>
 
 </body>

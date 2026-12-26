@@ -14,6 +14,6 @@ ck('maximum Zs matches the BS 7671 table values',mx.every(([n,a,e])=>Math.abs(a-
 r=await calc('zs',{ze:0.35,L:40,line:'2.5',cpc:'1.5',type:'C',In:'32'});ck('Zs too high is flagged',r.pass===false,r.rows);
 r=await calc('pfc',{P:100,pf1:0.75,pf2:0.95,ph:'3'});ck('power factor: kvar = P (tan φ1 − tan φ2)',num(val(r,'Capacitor bank'))===55.3&&/192\.5 → 151\.9/.test(val(r,'Current now')),r.rows);
 r=await calc('cooling',{A:60,occ:8,sp:75,eq:15,lt:8,sol:1200,tr:24,ts:14});ck('cooling: load and supply air',num(val(r,'Sensible cooling'))===3.18&&/= 263 l\/s/.test(val(r,'Supply air flow')),r.rows);
-const g=await p.evaluate(()=>ENGX.engAll().filter(i=>i.app.includes('MEP')&&['Earthing','Cooling'].includes(i.n)).map(i=>i.s).join(''));ck('engineering register updated (Earthing now live)',g==='py',g);
+const g=await p.evaluate(()=>ENGX.engAll().filter(i=>i.app.includes('MEP')&&['Earthing','Cooling'].includes(i.n)).map(i=>i.s).join(''));ck('engineering register updated (Cooling and Earthing now live)',g==='yy',g);
 }catch(e){R.EXC=e.message.slice(0,400)}
 R.errs=errs;console.log(JSON.stringify(R,null,1));await b.close()})();
