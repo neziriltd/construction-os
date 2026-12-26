@@ -175,7 +175,9 @@
   const CACHE = new Map(); let dbReady = false, loadedP = null; const LIS = new Set(); let es = null;
   const clone = v => v === undefined ? undefined : JSON.parse(JSON.stringify(v));
   const parentOf = p => p.split('/').slice(0, -1).join('/');
-  function startDb() { dbReady = true; loadedP = refresh().then(() => connectES()); return loadedP; }
+  /* instant start: the copy on this device is shown at once, then replaced by the server's data a moment later */
+  function startDb() { dbReady = true; loadedP = (async () => { const snap = await SNAP.get(); if (snap && Object.keys(snap).length) { CACHE.clear(); Object.entries(snap).forEach(([k, v]) => CACHE.set(k, v)); LIS.forEach(l => l.fire());
+        refresh().catch(() => { ME.offline = true; }).then(() => connectES()); return; } await refresh(); connectES(); })(); return loadedP; }
   async function refresh() { let j; try { j = await api('all'); SNAP.put(j.docs || {}); } catch (e) { if (e.status !== undefined) throw e; j = { docs: (await SNAP.get()) || {} }; ME.offline = true; } CACHE.clear(); Object.entries(j.docs || {}).forEach(([k, v]) => CACHE.set(k, v)); LIS.forEach(l => l.fire()); }
   let pollT = null, since = 0;
   function connectES() { since = Date.now() - 2000; clearInterval(pollT); const tick = async () => { if (document.hidden) return; try { const j = await api('changes?since=' + since); since = j.at || since; (j.changes || []).forEach(m => { if (m.d === null) CACHE.delete(m.p); else CACHE.set(m.p, m.d); notify(m.p); }); if ((j.changes || []).length) SNAP.later(); if (ME.offline) { ME.offline = false; refresh().catch(() => {}); } } catch (e) { if (e.status === 401 || e.status === 403) { clearInterval(pollT); showLogin(e.status === 401 ? 'Please sign in again.' : e.message); } } };
