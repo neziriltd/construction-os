@@ -115,3 +115,4 @@ pilecap_test
 sitegrid_test
 gnss_test
 surfcomp_test
+excstab_test

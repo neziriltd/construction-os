@@ -24998,7 +24998,7 @@ const ENGAPPS=[
    ['Infrastructure','Roads~n;Highways~n;Bridges~n;Railways~n;Tunnels~p~reg:tbm~TBM / tunnel progress register;Airports~n;Ports~n;Marine works~p~reg:marops~Marine operations register;Utilities~n;Drainage~p~calcs~Pipe fall, run-off, soakaway (BRE 365 method), attenuation, part-full and open-channel flow;Underground services~n;Flood defences~n'],
    ['Highway and road design','Alignments~y~calcs~Horizontal alignment from IPs with circular curves: key points, setting-out table, chainage and offset of any point (no transitions yet);Profiles~y~calcs~Vertical profile from VIPs with parabolic curves: grades, K, high/low points and levels at any chainage;Corridors~n;Cross-sections~n;Pavements~n;Junctions~n;Roundabouts~n;Road drainage~n;Highway setting out~y~calcs~Curve angles and chords, and full setting-out tables from the horizontal alignment and vertical profile'],
    ['Drainage and hydraulics','Pipe networks~n;Manholes~p~drawings~Counted and measured in take-off;Culverts~p~calcs~Open-channel flow capacity (Manning); inlet and outlet losses not included;Attenuation systems~p~calcs~Storage volume by the modified rational method; hydrograph modelling planned;Hydraulic calculations~y~calcs~Colebrook-White pipe-full capacity, part-full pipe and open-channel flow (Manning), pipe fall;Hydrology~p~calcs~Rational method run-off;Flood modelling~n;Pressure networks~n'],
-   ['Geotechnical','Borehole logs~n;Trial pits~n;Soil profiles~n;Groundwater~n;Bearing capacity~y~calcs~EC7 Annex D drained and undrained, DA1-C2 factors;Settlement~y~calcs~Consolidation settlement (mv or Cc), settlement over time (Terzaghi), immediate elastic settlement (Steinbrenner), plus monitoring points register;Slope stability~y~calcs~Infinite slope, and circular slips by the Bishop simplified method with a critical-circle search;Retaining walls~y~calcs~Gravity and RC cantilever walls: overturning, sliding and bearing pressure;Pile analysis~y~calcs~Single piles in clay (α method) and in sand or gravel (β method) with EC7 DA1-C2 design resistance;Excavation stability~n;Ground movement~p~reg:settle~Monitoring points register'],
+   ['Geotechnical','Borehole logs~n;Trial pits~n;Soil profiles~n;Groundwater~n;Bearing capacity~y~calcs~EC7 Annex D drained and undrained, DA1-C2 factors;Settlement~y~calcs~Consolidation settlement (mv or Cc), settlement over time (Terzaghi), immediate elastic settlement (Steinbrenner), plus monitoring points register;Slope stability~y~calcs~Infinite slope, and circular slips by the Bishop simplified method with a critical-circle search;Retaining walls~y~calcs~Gravity and RC cantilever walls: overturning, sliding and bearing pressure;Pile analysis~y~calcs~Single piles in clay (α method) and in sand or gravel (β method) with EC7 DA1-C2 design resistance;Excavation stability~y~calcs~Undrained vertical cut in clay (Taylor) with edge surcharge and tension cracks, and the steepest batter in sand or gravel dry or with seepage – a first check, not a temporary works design;Ground movement~p~reg:settle~Monitoring points register'],
    ['Civil AI','Earthwork quantity calculations~y~calcs;Survey data analysis~p~calcs~Level book checks (not AI);Terrain comparison~n;Alignment checks~n;Drainage design assistance~n;Infrastructure coordination~n;Geotechnical reporting~n']]},
  {id:'engmep',ic:'⚡',n:'C-OS MEP AI™',p:'Mechanical, electrical, plumbing, HVAC and fire. Today: pipe and cable take-off, commissioning and asset records. Design tools are planned.',
   open:[['drawings','📏','Pipe & cable take-off'],['reg:comm','🔌','Commissioning'],['reg:asset','🏷','Asset register (O&M)'],['reg:ppm','🛠','PPM schedule']],
@@ -27375,6 +27375,32 @@ const CIV9_CALCS=[
     svg:tinSvg(M,TM,C,iv),
     fx:'Each surface is triangulated (Delaunay). Points of either set lying on both surfaces get both levels; their triangulation carries the depth d = z₁ − z₂.\nEach triangle is a prism of depth d, split exactly where d = 0. Only the area covered by both surfaces is measured.\nThe merged points follow each surface exactly at the points; between them each surface is taken as planar – add points along ridges, toes and kerbs for accuracy. Volumes are solid (bank) measure.'}}}];
 CIV9_CALCS.forEach(c=>{const i=CL.findIndex(x=>x.id===c.id);if(i>=0)CL.splice(i,1,c);else CL.push(c);CL_BY[c.id]=c});
+</script>
+
+<script>
+/* ---------- GEOTECHNICAL 7: excavation stability – a first check of an unsupported dig.
+   Clay, short term (undrained): Taylor's stability number for a vertical face, Hc = 3.83·cu/γ, with surcharge at the edge,
+   and the depth of tension cracks 2·cu/γ. Sand and gravel: the steepest batter for a chosen factor of safety, dry and with water
+   seeping out of the face. A check for planning only – it is not a temporary works design. */
+const EXS_F=(x,d)=>Number(x).toFixed(d);
+const GEO7_CALCS=[
+ {id:'excstab',cat:'Geotechnical',ic:'🕳️',n:'Excavation stability – vertical cut and safe batter',d:'Undrained critical depth of a vertical face in clay with edge surcharge, tension cracks, and the steepest batter in sand or gravel, dry or with seepage.',
+  i:[['soil','Soil','','clay',{o:[['clay','Clay – short term (undrained)'],['gran','Sand / gravel (drained)']]}],
+     ['H','Depth of the dig','m',3],['g','Bulk unit weight γ','kN/m³',19],['cu','Undrained shear strength cu (clay)','kPa',40],['q','Surcharge at the edge (spoil, plant)','kPa',10],
+     ['phi','Angle of friction φ′ (sand / gravel)','°',35],['gs','Saturated unit weight (sand / gravel)','kN/m³',20],['F','Factor of safety wanted','',1.3]],
+  run:v=>{const H=+v.H,g=+v.g,F=+v.F;if(!(H>0&&g>0&&F>0))return {rows:[['Give depth, unit weight and factor of safety','','']],pass:false};
+   const note='A first check only: it is not a temporary works design. Nobody enters an unsupported dig until a competent person has confirmed it is safe, and conditions are re-inspected after rain, frost or nearby loading.';
+   if(v.soil==='clay'){const cu=+v.cu,q=+v.q||0;if(!(cu>0))return {rows:[['Give the undrained shear strength','','']],pass:false};
+    const Fs=3.83*cu/(g*H+q),Hc=(3.83*cu-q)/g,zc=2*cu/g;
+    return {rows:[['Stability number γH/cu',EXS_F(g*H/cu,2),''],['Factor of safety of a vertical face',EXS_F(Fs,2),'',Fs>=F?'ok':'bad'],['Critical depth with this surcharge',EXS_F(Math.max(0,Hc),2),'m'],
+      ['Tension crack depth',EXS_F(zc,2),'m'],['Result',Fs>=F?'vertical face adequate for '+F+' in the short term':'not adequate – support or batter the dig','',Fs>=F?'ok':'bad']],pass:Fs>=F,
+     fx:'Taylor, vertical face, undrained: Hc = 3.83·cu/γ;  F = 3.83·cu / (γH + q)\nTension cracks to zc = 2·cu/γ – water in them lowers the factor of safety sharply; the short-term strength falls with time as the clay softens.\n'+note}}
+   const ph=(+v.phi)*Math.PI/180,gs=+v.gs;if(!(ph>0&&gs>9.81))return {rows:[['Give φ′ and a saturated unit weight above 9.81','','']],pass:false};
+   const bd=Math.atan(Math.tan(ph)/F)*180/Math.PI,bw=Math.atan(Math.tan(ph)*(gs-9.81)/(gs*F))*180/Math.PI;
+   return {rows:[['Steepest batter – dry',EXS_F(bd,1)+'° ('+EXS_F(1/Math.tan(bd*Math.PI/180),2)+' : 1)',''],['Steepest batter – water seeping out of the face',EXS_F(bw,1)+'° ('+EXS_F(1/Math.tan(bw*Math.PI/180),2)+' : 1)',''],
+     ['Plan width of the batter, dry / seepage',EXS_F(H/Math.tan(bd*Math.PI/180),2)+' / '+EXS_F(H/Math.tan(bw*Math.PI/180),2),'m'],['Result','a vertical face in sand or gravel is not stable without support','','bad']],
+    fx:'Infinite slope, c′ = 0: dry tan β = tan φ′ / F;  seepage parallel to the face tan β = (γ′/γsat)·tan φ′ / F, γ′ = γsat − 9.81\nBatter ratio given as horizontal : vertical.\n'+note}}}];
+GEO7_CALCS.forEach(c=>{const i=CL.findIndex(x=>x.id===c.id);if(i>=0)CL.splice(i,1,c);else CL.push(c);CL_BY[c.id]=c});
 </script>
 
 </body>
