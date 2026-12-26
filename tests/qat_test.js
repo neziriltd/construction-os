@@ -7,14 +7,14 @@ const ck=(k,v,i)=>R[k]=v?'ok':'FAIL '+JSON.stringify(i===undefined?'':i).slice(0
 const clk=async sel=>{await p.evaluate(()=>{try{closeSheet()}catch(e){}});await p.waitForTimeout(150);await p.click(sel)};
 const btns=()=>p.evaluate(()=>[...document.querySelectorAll('#main > #qat .qab')].map(x=>x.dataset.k));
 try{
-ck('strip is the first thing on the home page with all 12 buttons and the settings cog',JSON.stringify(await btns())===JSON.stringify(QAT_DEF=['undo','redo','back','fwd','save','saveas','vers','bin','home','recent','cmd','ai','set']),await btns());
+ck('strip is the first thing on the home page with its 10 buttons and the settings cog (Back/Forward are in each header, addable with ⚙)',JSON.stringify(await btns())===JSON.stringify(QAT_DEF=['undo','redo','save','saveas','vers','bin','home','recent','cmd','ai','set']),await btns());
 // pages: strip follows every view
-for(const v of ['actions','drawings','bin','plans']){await p.evaluate(v=>go(v),v);await p.waitForTimeout(400);ck('strip on '+v,(await btns()).length===13)}
+for(const v of ['actions','drawings','bin','plans']){await p.evaluate(v=>go(v),v);await p.waitForTimeout(400);ck('strip on '+v,(await btns()).length===11)}
 // back / forward move pages and do not undo
 await p.evaluate(()=>go('home'));await p.waitForTimeout(300);await p.evaluate(()=>go('drawings'));await p.waitForTimeout(300);
-await clk('#qat [data-k=back]');await p.waitForTimeout(400);const v1=await p.evaluate(()=>S.view);
+await p.keyboard.press('Alt+ArrowLeft');await p.waitForTimeout(400);const v1=await p.evaluate(()=>S.view);
 ck('Back goes to the previous page',v1==='home',v1);
-await clk('#qat [data-k=fwd]');await p.waitForTimeout(400);const v2=await p.evaluate(()=>S.view);
+await p.keyboard.press('Alt+ArrowRight');await p.waitForTimeout(400);const v2=await p.evaluate(()=>S.view);
 ck('Forward returns',v2==='drawings',v2);
 // undo a deletion anywhere
 const D=await p.evaluate(async()=>{const id='qa_act_'+Date.now();await Store.put('actions',{id,title:'QA undo check',status:'Open'});await new Promise(r=>setTimeout(r,300));await Store.del('actions',id);await new Promise(r=>setTimeout(r,500));
@@ -38,10 +38,10 @@ ck('Ctrl+Shift+P opens command search',await p.evaluate(()=>!!document.querySele
 await clk('#qat [data-k=set]');await p.waitForTimeout(400);
 await p.evaluate(()=>{['ai','recent','saveas'].forEach(k=>{document.querySelector('#qa_rows .qa_on[value="'+k+'"]').checked=false})});
 await p.click('#qa_rows .item[data-k=bin] [data-d="-1"]');await p.click('[data-act=qaSaveMine]');await p.waitForTimeout(400);
-const L1=await btns();ck('personal layout saved: 3 removed, Recycle Bin moved up',L1.length===10&&!L1.includes('ai')&&L1.indexOf('bin')===L1.indexOf('vers')-1,L1);
-await p.evaluate(()=>go('actions'));await p.waitForTimeout(300);ck('personal layout kept on other pages',(await btns()).length===10);
+const L1=await btns();ck('personal layout saved: 3 removed, Recycle Bin moved up',L1.length===8&&!L1.includes('ai')&&L1.indexOf('bin')===L1.indexOf('vers')-1,L1);
+await p.evaluate(()=>go('actions'));await p.waitForTimeout(300);ck('personal layout kept on other pages',(await btns()).length===8);
 await clk('#qat [data-k=set]');await p.waitForTimeout(300);await p.click('[data-act=qatReset]');await p.waitForTimeout(400);
-ck('Restore original brings back the default',(await btns()).length===13,await btns());
+ck('Restore original brings back the default',(await btns()).length===11,await btns());
 // company default and lock (owner is admin)
 const admin=await p.evaluate(()=>typeof myRole==='function'&&myRole());
 if(admin==='Admin'){await clk('#qat [data-k=set]');await p.waitForTimeout(300);await p.evaluate(()=>{document.querySelector('#qa_rows .qa_on[value="ai"]').checked=false});await p.click('[data-act=qaSaveCo]');await p.waitForTimeout(800);
@@ -49,6 +49,6 @@ if(admin==='Admin'){await clk('#qat [data-k=set]');await p.waitForTimeout(300);a
  await clk('#qat [data-k=set]');await p.waitForTimeout(300);await p.click('[data-act=qaLock]');await p.waitForTimeout(800);const lk=await p.evaluate(()=>!!Store.c().qatLock);ck('lock saved',lk);
  await clk('#qat [data-k=set]');await p.waitForTimeout(300);await p.click('[data-act=qaLock]');await p.waitForTimeout(800);
  await p.evaluate(async()=>{const c=clone(Store.c());delete c.qat;delete c.qatLock;await Store.putCfg(c)});await p.waitForTimeout(500);await p.evaluate(()=>render());await p.waitForTimeout(300);
- ck('company default cleared again',(await btns()).length===13,await btns());}
+ ck('company default cleared again',(await btns()).length===11,await btns());}
 else ck('owner is an admin',false,admin);
 }catch(e){R.EXC=String(e.stack||e).slice(0,500)}R.errs=errs;console.log(JSON.stringify(R,null,1));await b.close()})();

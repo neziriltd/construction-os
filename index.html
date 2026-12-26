@@ -25598,12 +25598,14 @@ H.dvEditContent=async()=>{try{closeSheet()}catch(e){}if(!DV||!DV.doc)return;if(!
    Back and Forward move through the pages you visited and never undo work. Buttons can be chosen and reordered:
    Construction-OS default → company default (admins, can be locked) → personal layout; the original is always one tap away. */
 (()=>{
-const QA_ALL={undo:['↶','Undo','Ctrl+Z'],redo:['↷','Redo','Ctrl+Y'],back:['←','Back','Alt+←'],fwd:['→','Forward','Alt+→'],save:['💾','Save','Ctrl+S'],saveas:['⧉','Save a copy',''],vers:['🕘','Version history & restore',''],bin:['🗑','Recycle Bin',''],home:['⌂','Home',''],recent:['📂','Recent files',''],cmd:['⌘','Search commands','Ctrl+Shift+P'],ai:['✦','AI assistant','']};
-const QA_DEF=['undo','redo','back','fwd','save','saveas','vers','bin','home','recent','cmd','ai'];
+const QA_ALL={undo:['↶','Undo','Ctrl+Z'],redo:['↷','Redo','Ctrl+Y'],back:['‹','Back to the last page','Alt+←'],fwd:['›','Forward a page','Alt+→'],save:['💾','Save','Ctrl+S'],saveas:['⧉','Save a copy',''],vers:['🕘','Version history & restore',''],bin:['🗑','Recycle Bin',''],home:['⌂','Home',''],recent:['📂','Recent files',''],cmd:['⌘','Search commands','Ctrl+Shift+P'],ai:['✦','AI assistant','']};
+const QA_DEF=['undo','redo','save','saveas','vers','bin','home','recent','cmd','ai'];
+const QA_OLD='undo,redo,back,fwd,save,saveas,vers,bin,home,recent,cmd,ai';
+const QA_SL={undo:'Undo',redo:'Redo',back:'Back',fwd:'Forward',save:'Save',saveas:'Copy',vers:'History',bin:'Bin',home:'Home',recent:'Recent',cmd:'Search',ai:'AI'},QA_GRP={undo:1,redo:1,save:2,saveas:2,vers:2};
 const meK=()=>'cos_qat_'+(String(typeof me==='function'?me():'')||'me').toLowerCase().replace(/[^a-z0-9@._-]/g,'');
 const C0=()=>{try{return Store.c()||{}}catch(e){return {}}};
 const okList=l=>Array.isArray(l)?l.filter(k=>QA_ALL[k]).filter((k,i,a)=>a.indexOf(k)===i):null;
-function qaList(){const c=C0();if(c.qatLock&&okList(c.qat))return okList(c.qat);const p=okList(LS.get(meK(),null));if(p)return p;return okList(c.qat)||QA_DEF.slice()}
+function qaList(){const c=C0();if(c.qatLock&&okList(c.qat))return okList(c.qat);const p=okList(LS.get(meK(),null));if(p&&p.join()!==QA_OLD)return p;const cq=okList(c.qat);return cq&&cq.join()!==QA_OLD?cq:QA_DEF.slice()}
 const qaLevel=()=>{const c=C0();if(c.qatLock&&okList(c.qat))return 'company (locked)';if(okList(LS.get(meK(),null)))return 'personal';if(okList(c.qat))return 'company';return 'Construction-OS default'};
 /* ---- what each button does in the current app ---- */
 const QA={del:[],redo:[]};
@@ -25657,7 +25659,7 @@ H.qaRun=t=>qaRun(t.dataset.k);
 /* ---- the strip ---- */
 const canFwd=()=>{try{const T=nbTab();return !!(T&&T.i<T.h.length-1)}catch(e){return false}};
 function qaHTML(){const L=qaList();const dis={back:typeof nbCanBack==='function'&&!nbCanBack(),fwd:!canFwd()};
- return `<div id="qat" role="toolbar" aria-label="Quick access">${L.map(k=>{const a=QA_ALL[k];return `<button class="qab" data-act="qaRun" data-k="${k}" ${dis[k]?'disabled':''} title="${esc(a[1]+(a[2]?' ('+a[2]+')':''))}" aria-label="${esc(a[1])}">${a[0]}</button>`}).join('')}<button class="qab qas" data-act="qaRun" data-k="set" title="Customise the toolbar" aria-label="Customise the toolbar">⚙</button></div>`}
+ let pg=null;return `<div id="qat" role="toolbar" aria-label="Quick access">${L.map(k=>{const a=QA_ALL[k],g=QA_GRP[k]||3,sep=pg!==null&&g!==pg?'<span class="qsep" aria-hidden="true"></span>':'';pg=g;return sep+`<button class="qab" data-act="qaRun" data-k="${k}" data-s="${QA_SL[k]||''}" ${dis[k]?'disabled':''} title="${esc(a[1]+(a[2]?' ('+a[2]+')':''))}" aria-label="${esc(a[1])}">${a[0]}</button>`}).join('')}<button class="qab qas" data-act="qaRun" data-k="set" title="Customise the toolbar" aria-label="Customise the toolbar">⚙</button></div>`}
 function qaPut(){const m=$('#main');if(!m)return;let q=m.querySelector(':scope > #qat');const h=qaHTML();if(q){if(q.outerHTML!==h)q.outerHTML=h}else m.insertAdjacentHTML('afterbegin',h);document.body.classList.add('qaon')}
 {const _r=render;render=function(){const r=_r.apply(this,arguments);try{qaPut()}catch(e){}return r}}
 try{new MutationObserver(()=>{const m=$('#main');if(m&&!m.querySelector(':scope > #qat'))qaPut()}).observe($('#main'),{childList:true})}catch(e){}
@@ -25666,7 +25668,7 @@ document.head.insertAdjacentHTML('beforeend',`<style id="qat_css">#qat{position:
 #main.full>*{order:2}#main.full>.dv-top{order:0}#main.full>#qat{order:1;position:static;flex:none;margin:0;width:auto;max-width:none;border-radius:0;border-width:0 0 1px;box-shadow:none;padding:2px 6px;opacity:1}.dv-top{flex-wrap:wrap;row-gap:4px}.dv-top>.grow{min-width:120px!important}.dv-top .btn.sm{white-space:nowrap}@media(max-width:700px){.dv-top>.grow{flex:1 1 calc(100% - 120px)}}body.dark #qat,.dark #qat{background:#0f172a;border-color:#1e293b}body.dark .qab{color:#e2e8f0}
 @media print{#qat{display:none!important}}</style>`);
 /* ---- keyboard ---- */
-document.addEventListener('keydown',e=>{if(e.altKey&&!e.ctrlKey&&!e.metaKey&&(e.key==='ArrowLeft'||e.key==='ArrowRight')){const f=field();if(f)return;e.preventDefault();qaRun(e.key==='ArrowLeft'?'back':'fwd')}
+document.addEventListener('keydown',e=>{/* Alt+← / Alt+→ are handled once by the page navigator – not here as well */if(false&&e.altKey){}
  else if((e.ctrlKey||e.metaKey)&&e.shiftKey&&(e.key==='P'||e.key==='p')){e.preventDefault();qaCmd()}
  else if((e.ctrlKey||e.metaKey)&&!e.shiftKey&&(e.key==='s'||e.key==='S')&&!['cad'].includes(S.view)){e.preventDefault();qaSave()}});
 /* ---- undo a deletion anywhere: remember what this session sent to the Recycle Bin ---- */
@@ -26349,6 +26351,56 @@ const ARCH12_CALCS=[
    if(tg>0)rows.push(['Check against '+A12_F(tg,2),ok?'✓ Meets the target':'✗ Above the target – add insulation','',ok?'ok':'bad']);
    return {rows,pass:tg>0?ok:undefined,fx:'R = thickness (m) ÷ conductivity λ (W/mK) for each layer\nU = 1 ÷ (Rsi + ΣR + Rse)\nSurface resistances: BS EN ISO 6946. Typical design conductivities – repeating thermal bridges (studs, ties, fixings) are not corrected for; use manufacturers’ figures and a full calculation for compliance.'}}}];
 ARCH12_CALCS.forEach(c=>{const i=CL.findIndex(x=>x.id===c.id);if(i>=0)CL.splice(i,1,c);else CL.push(c);CL_BY[c.id]=c});
+</script>
+
+<script>
+/* ENGINEERING CONTROLS LAYOUT – clearer controls on the engineering screens.
+   Quick toolbar labels and groups (set in its own block). CAD: its own Undo/Redo pair is
+   hidden while the toolbar is there (the toolbar's Undo/Redo drive the drawing, and Ctrl+Z / Ctrl+Y still work).
+   Drawing screen: one labelled, scrollable row of tools under the title instead of three rows of mostly unlabelled icons. */
+(function(){
+ document.head.insertAdjacentHTML('beforeend',`<style id="engbar_css">
+ #qat .qab{display:inline-flex;flex-direction:column;align-items:center;justify-content:center;height:44px;min-width:44px;padding:2px 6px;gap:1px}
+ #qat .qab::after{content:attr(data-s);font-size:10px;line-height:1.1;font-weight:600;color:var(--muted,#64748b);white-space:nowrap}
+ #qat .qsep{flex:none;width:1px;align-self:stretch;margin:6px 4px;background:var(--line,#e2e8f0)}
+ body.qaon .cad-top [data-act=cadUndo],body.qaon .cad-top [data-act=cadRedo]{display:none!important}
+ .dv-top.dvt2{display:flex;flex-wrap:wrap;align-items:center;gap:6px}
+ .dv-top.dvt2>.dvstrip{order:9;flex:1 0 100%;display:flex;gap:4px;overflow-x:auto;scrollbar-width:none;padding:2px 0 4px;-webkit-overflow-scrolling:touch}
+ .dv-top.dvt2>.dvstrip::-webkit-scrollbar{display:none}
+ .dvstrip .btn{flex:none;display:inline-flex;flex-direction:column;align-items:center;justify-content:center;min-width:58px;height:52px;padding:3px 6px;gap:2px;font-size:18px;line-height:1}
+ .dvstrip .btn .lb{font-size:10.5px;font-weight:600;white-space:nowrap}
+ .dvstrip .dvpg{flex:none;display:inline-flex;align-items:center;gap:2px;border:1px solid var(--line,#e2e8f0);border-radius:10px;padding:0 2px;height:52px}
+ .dvstrip .dvpg .btn{min-width:32px;height:44px;border:0;background:transparent}
+ .dvstrip .dvpg span{font-size:12px;font-weight:600;min-width:30px;text-align:center}
+ .dvstrip .dvsep{flex:none;width:1px;margin:8px 2px;background:var(--line,#e2e8f0)}
+ .dv-top.dvt2>.grow{flex:1 1 0!important;min-width:0!important}
+ .dv-top.dvt2>[data-act=dvLive],.dv-top.dvt2>#dv_live{flex:none}
+ .cad-top.cadt2{flex-wrap:wrap}
+ .cad-top.cadt2>.cadstrip{order:9;flex:1 0 100%;display:flex;gap:4px;overflow-x:auto;scrollbar-width:none;padding:4px 0 2px;-webkit-overflow-scrolling:touch}
+ .cad-top.cadt2>.cadstrip::-webkit-scrollbar{display:none}
+ .cadstrip>button{flex:none;display:inline-flex;flex-direction:column;align-items:center;justify-content:center;min-width:62px;height:50px;padding:3px 6px;gap:2px;font-size:17px;line-height:1}
+ .cadstrip>button .lb{font-size:10.5px;font-weight:600;white-space:nowrap}
+ </style>`);
+ /* drawing header: one labelled strip, in working order */
+ const ORDER=[['dvMk','🗂','Markups'],['dvEditContent','✏️','Edit'],['qtoMenu','📦','Take-off'],['dvList','Σ','Totals'],['|'],['dvrOpen','🔎','Read'],['dckOpen','🧐','Check'],['dvCmpOpen','🆚','Compare'],['p5Open','🔍','Search'],['|'],['dvMore','⋯','More'],['dvSave','⬇️','PDF']];
+ function tidy(){const t=document.querySelector('.dv-top');if(!t)return;t.classList.add('dvt2');let s=t.querySelector(':scope>.dvstrip');
+  if(!s){s=document.createElement('div');s.className='dvstrip';s.setAttribute('role','toolbar');s.setAttribute('aria-label','Drawing tools');t.appendChild(s)}
+  const pg=[...t.querySelectorAll(':scope>[data-act=dvPage],:scope>span.small')];
+  if(pg.length){let w=s.querySelector('.dvpg');if(!w){w=document.createElement('div');w.className='dvpg';w.setAttribute('aria-label','Pages');s.prepend(w)}pg.forEach(e=>w.appendChild(e));const b=w.querySelectorAll('[data-act=dvPage]');if(b[0])b[0].setAttribute('aria-label','Previous page');if(b[1])b[1].setAttribute('aria-label','Next page')}
+  ORDER.forEach(o=>{if(o[0]==='|'){return}const b=t.querySelector(':scope>[data-act='+o[0]+']')||s.querySelector('[data-act='+o[0]+']');if(!b)return;
+   if(!b.dataset.lb){b.dataset.lb=1;b.innerHTML='<span aria-hidden="true">'+o[1]+'</span><span class="lb">'+o[2]+'</span>';if(!b.getAttribute('aria-label'))b.setAttribute('aria-label',b.title||o[2])}});
+  /* always in the same order, with the same separators; anything other features add joins before More */
+  ORDER.forEach((o,i)=>{if(o[0]==='|'){let d=s.querySelector('.dvsep[data-i="'+i+'"]');if(!d){d=document.createElement('span');d.className='dvsep';d.dataset.i=i;d.setAttribute('aria-hidden','true')}s.appendChild(d);return}const b=t.querySelector('[data-act='+o[0]+']');if(b)s.appendChild(b)});
+  [...t.querySelectorAll(':scope>button.btn')].forEach(b=>{if(['dvBack','tutPlay','dvLive'].includes(b.dataset.act)||b.id==='dv_live')return;const m=s.querySelector('[data-act=dvMore]');s.insertBefore(b,m||null)})}
+ /* CAD header: title line stays; every other button goes into one labelled row */
+ const CADL={cadFit:['⤢','Fit'],cadLayers:['🗂','Layers'],cadCmds:['⌨️','Commands'],cadAI:['✦','AI sketch'],cadImp:['⬆️','Import'],cad3d:['🧱','3D'],cadExp:['⬇️','Export']};
+ function tidyCad(){const t=document.querySelector('.cad-top');if(!t||t.dataset.eb==='1'&&!t.querySelector(':scope>button[data-act]:not([data-act=cadBack]):not([data-act=cadUndo]):not([data-act=cadRedo])'))return;t.dataset.eb='1';t.classList.add('cadt2');
+  let s=t.querySelector(':scope>.cadstrip');if(!s){s=document.createElement('div');s.className='cadstrip';s.setAttribute('role','toolbar');s.setAttribute('aria-label','Drawing commands');t.appendChild(s)}
+  [...t.querySelectorAll(':scope>button[data-act]')].forEach(b=>{const k=b.dataset.act;if(['cadBack','cadUndo','cadRedo'].includes(k))return;if(!b.dataset.lb){const L=CADL[k];const txt=b.textContent.trim();const ic=L?L[0]:([...txt][0]||'•'),lb=L?L[1]:txt.replace(/^[^A-Za-z0-9]+/,'').trim().slice(0,12)||txt;b.dataset.lb=1;if(!b.getAttribute('aria-label'))b.setAttribute('aria-label',b.title||lb);b.innerHTML='<span aria-hidden="true">'+ic+'</span><span class="lb">'+lb+'</span>'}s.appendChild(b)})}
+ if(typeof dvTop==='function'){const _t=dvTop;dvTop=function(){const r=_t.apply(this,arguments);try{tidy()}catch(e){console.error(e)}return r}}
+ try{new MutationObserver(()=>{const t=document.querySelector('.dv-top');if(t&&(!t.classList.contains('dvt2')||t.querySelector(':scope>button.btn:not([data-act=dvBack]):not([data-act=tutPlay]):not([data-act=dvLive]):not(#dv_live)')))tidy();if(document.querySelector('.cad-top'))tidyCad()}).observe(document.getElementById('main'),{childList:true,subtree:true})}catch(e){}
+ window.ENGBAR={tidy,tidyCad};
+})();
 </script>
 
 </body>
