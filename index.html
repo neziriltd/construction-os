@@ -26391,14 +26391,14 @@ ARCH12_CALCS.forEach(c=>{const i=CL.findIndex(x=>x.id===c.id);if(i>=0)CL.splice(
    if(!b.dataset.lb){b.dataset.lb=1;b.innerHTML='<span aria-hidden="true">'+o[1]+'</span><span class="lb">'+o[2]+'</span>';if(!b.getAttribute('aria-label'))b.setAttribute('aria-label',b.title||o[2])}});
   /* always in the same order, with the same separators; anything other features add joins before More */
   ORDER.forEach((o,i)=>{if(o[0]==='|'){let d=s.querySelector('.dvsep[data-i="'+i+'"]');if(!d){d=document.createElement('span');d.className='dvsep';d.dataset.i=i;d.setAttribute('aria-hidden','true')}s.appendChild(d);return}const b=t.querySelector('[data-act='+o[0]+']');if(b)s.appendChild(b)});
-  [...t.querySelectorAll(':scope>button.btn')].forEach(b=>{if(['dvBack','tutPlay','dvLive'].includes(b.dataset.act)||b.id==='dv_live')return;const m=s.querySelector('[data-act=dvMore]');s.insertBefore(b,m||null)})}
+  [...t.querySelectorAll(':scope>button.btn')].forEach(b=>{if(['dvBack','tutPlay','dvLive','fsToggle'].includes(b.dataset.act)||b.id==='dv_live')return;const m=s.querySelector('[data-act=dvMore]');s.insertBefore(b,m||null)})}
  /* CAD header: title line stays; every other button goes into one labelled row */
  const CADL={cadFit:['⤢','Fit'],cadLayers:['🗂','Layers'],cadCmds:['⌨️','Commands'],cadAI:['✦','AI sketch'],cadImp:['⬆️','Import'],cad3d:['🧱','3D'],cadExp:['⬇️','Export']};
- function tidyCad(){const t=document.querySelector('.cad-top');if(!t||t.dataset.eb==='1'&&!t.querySelector(':scope>button[data-act]:not([data-act=cadBack]):not([data-act=cadUndo]):not([data-act=cadRedo])'))return;t.dataset.eb='1';t.classList.add('cadt2');
+ function tidyCad(){const t=document.querySelector('.cad-top');if(!t||t.dataset.eb==='1'&&!t.querySelector(':scope>button[data-act]:not([data-act=cadBack]):not([data-act=cadUndo]):not([data-act=cadRedo]):not([data-act=fsToggle])'))return;t.dataset.eb='1';t.classList.add('cadt2');
   let s=t.querySelector(':scope>.cadstrip');if(!s){s=document.createElement('div');s.className='cadstrip';s.setAttribute('role','toolbar');s.setAttribute('aria-label','Drawing commands');t.appendChild(s)}
-  [...t.querySelectorAll(':scope>button[data-act]')].forEach(b=>{const k=b.dataset.act;if(['cadBack','cadUndo','cadRedo'].includes(k))return;if(!b.dataset.lb){const L=CADL[k];const txt=b.textContent.trim();const ic=L?L[0]:([...txt][0]||'•'),lb=L?L[1]:txt.replace(/^[^A-Za-z0-9]+/,'').trim().slice(0,12)||txt;b.dataset.lb=1;if(!b.getAttribute('aria-label'))b.setAttribute('aria-label',b.title||lb);b.innerHTML='<span aria-hidden="true">'+ic+'</span><span class="lb">'+lb+'</span>'}s.appendChild(b)})}
+  [...t.querySelectorAll(':scope>button[data-act]')].forEach(b=>{const k=b.dataset.act;if(['cadBack','cadUndo','cadRedo','fsToggle'].includes(k))return;if(!b.dataset.lb){const L=CADL[k];const txt=b.textContent.trim();const ic=L?L[0]:([...txt][0]||'•'),lb=L?L[1]:txt.replace(/^[^A-Za-z0-9]+/,'').trim().slice(0,12)||txt;b.dataset.lb=1;if(!b.getAttribute('aria-label'))b.setAttribute('aria-label',b.title||lb);b.innerHTML='<span aria-hidden="true">'+ic+'</span><span class="lb">'+lb+'</span>'}s.appendChild(b)})}
  if(typeof dvTop==='function'){const _t=dvTop;dvTop=function(){const r=_t.apply(this,arguments);try{tidy()}catch(e){console.error(e)}return r}}
- try{new MutationObserver(()=>{const t=document.querySelector('.dv-top');if(t&&(!t.classList.contains('dvt2')||t.querySelector(':scope>button.btn:not([data-act=dvBack]):not([data-act=tutPlay]):not([data-act=dvLive]):not(#dv_live)')))tidy();if(document.querySelector('.cad-top'))tidyCad()}).observe(document.getElementById('main'),{childList:true,subtree:true})}catch(e){}
+ try{new MutationObserver(()=>{const t=document.querySelector('.dv-top');if(t&&(!t.classList.contains('dvt2')||t.querySelector(':scope>button.btn:not([data-act=dvBack]):not([data-act=tutPlay]):not([data-act=dvLive]):not(#dv_live):not([data-act=fsToggle])')))tidy();if(document.querySelector('.cad-top'))tidyCad()}).observe(document.getElementById('main'),{childList:true,subtree:true})}catch(e){}
  window.ENGBAR={tidy,tidyCad};
 })();
 </script>
@@ -26422,6 +26422,119 @@ const STR3_CALCS=[
      ['h/d',S3_F(hd,2),''],['cpe windward (D) / leeward (E)',S3_F(cD,2)+' / '+S3_F(cE,2),''],['Net pressure on the building',S3_F(net/1000,3),'kN/m²'],['Total horizontal force (cs·cd = 1)',S3_F(F,1),'kN']],
     fx:'vb = cdir · cseason · vb,0;  qb = ½ ρ vb²\nkr = 0.19 (z0/0.05)^0.07;  cr = kr ln(z/z0) with z ≥ zmin;  vm = cr · vb (flat ground, co = 1)\nIv = 1 / ln(z/z0);  qp = (1 + 7 Iv) · ½ ρ vm²\nForce = (cpe,D − cpe,E) · qp · b · h, cpe from Table 7.1 on h/d\nEN 1991-1-4 recommended values – use your National Annex (for the UK, the NA method differs) and check orography, funnelling and dynamic effects.'}}}];
 STR3_CALCS.forEach(c=>{const i=CL.findIndex(x=>x.id===c.id);if(i>=0)CL.splice(i,1,c);else CL.push(c);CL_BY[c.id]=c});
+</script>
+
+<script>
+/* ENGINEERING WORKSPACE 2 – desktop-CAD and PDF-markup style layouts on the engineering screens.
+   CAD: a ribbon of tabs (Home, Insert, Annotate, Architecture, Structure, MEP, 3D, View, Output) with labelled panels of every
+   command and tool, the old single tool strip hidden while it is on, and drawing aids (grid, snap, point snap, straight) kept in
+   the bar under the canvas. Drawings: a menu bar (File, Edit, View, Document, Markup, Measure, Tools) – drop-down menus on wide
+   screens and a ☰ Menu sheet on phones – over the labelled tool row. Both: ⛶ Full screen (the browser's own full screen where it
+   is allowed, otherwise a focus layout), Esc or ⛶ to leave; on phones full screen starts with the first touch on the drawing.
+   Every entry calls an existing command, tool or action – nothing new is drawn by the menus themselves. */
+(function(){
+ const fire=(act,data)=>{const h=H[act];if(typeof h!=='function')return false;const el=document.createElement('button');Object.entries(data||{}).forEach(([k,v])=>el.dataset[k]=v);h(el);return true};
+ /* ---------- CAD ribbon ---------- */
+ const RB=[
+  ['Home',[['Draw',[['t','line','╱','Line'],['t','pline','〰','Polyline'],['t','circle','◯','Circle'],['t','arc','◠','Arc'],['t','rect','▭','Rectangle'],['t','polygon','⬡','Polygon'],['t','ellipse','⬭','Ellipse'],['t','spline','∿','Spline'],['t','hatch','▦','Hatch'],['t','point','·','Point'],['t','xline','⟷','Constr. line'],['t','revcloud','☁','Rev. cloud']]],
+   ['Modify',[['t','select','↖','Select'],['t','move','✥','Move'],['t','copy','⧉','Copy'],['t','rotate','⟳','Rotate'],['t','scale','⤢','Scale'],['t','mirror','⇋','Mirror'],['t','offset','⫴','Offset'],['t','array','▦','Array'],['t','trim','✂','Trim'],['t','extend','⇥','Extend'],['t','fillet','◜','Fillet'],['t','chamfer','◸','Chamfer'],['t','stretch','↔','Stretch'],['t','break','⫶','Break'],['t','join','⊕','Join'],['t','explode','✳','Explode'],['t','align','⇲','Align'],['c','lengthen','↦','Lengthen'],['t','erase','⌫','Erase']]],
+   ['Layers',[['h','cadLayers','🗂','Layers'],['c','layiso','◉','Isolate'],['c','layuniso','◎','Unisolate'],['c','layoff','○','Off'],['c','layon','●','On'],['c','layfrz','❄','Freeze'],['c','laythw','☀','Thaw'],['c','laylock','🔒','Lock'],['c','layulk','🔓','Unlock'],['t','matchprop','🖌','Match props']]],
+   ['Utilities',[['t','measure','📏','Measure'],['t','area','⬠','Area'],['t','id','⌖','ID point'],['c','list','☰','List'],['h','cadCmds','⌨','Commands'],['h','cadAI','✦','AI sketch']]]]],
+  ['Insert',[['Block',[['t','block','▣','Block'],['t','attdef','🏷','Define attr.'],['t','attedit','✎','Edit attr.'],['c','wblock','💾','Write block'],['c','bcount','#','Count']]],
+   ['Reference',[['c','xref','🔗','Xref'],['c','pdfimport','📄','PDF import'],['c','rastertrace','🖼','Trace image'],['c','svgin','◇','SVG in'],['h','cadImp','⬆','Import DXF']]],
+   ['Location',[['c','georef','🌍','Geo-reference'],['c','geoimport','🗺','Geo import'],['c','geomap','🛰','Map'],['c','surveyin','📍','Survey in'],['c','surveyout','📤','Survey out']]]]],
+  ['Annotate',[['Text',[['t','text','T','Text'],['t','mleader','↗','Leader'],['c','table','▤','Table'],['t','centermark','⊕','Centre mark']]],
+   ['Dimensions',[['t','dim','↔','Linear'],['t','dimangular','∠','Angular'],['t','dimradius','R','Radius'],['t','dimdiameter','⌀','Diameter'],['t','dimcontinue','⇉','Continue'],['t','dimbaseline','⇶','Baseline'],['c','tolerance','±','Tolerance']]],
+   ['Markup',[['t','revcloud','☁','Rev. cloud'],['c','revision','🔁','Revision'],['c','dataextraction','📊','Data extract']]]]],
+  ['Architecture',[['Build',[['c','wall','🧱','Wall'],['c','door','🚪','Door'],['c','window','🪟','Window'],['c','stair','🪜','Stair'],['c','railing','🛤','Railing'],['c','curtainwall','▥','Curtain wall'],['c','ceiling','⬜','Ceiling'],['c','roof','🏠','Roof']]],
+   ['Rooms',[['c','roomtag','🏷','Room tag'],['c','roomsched','📋','Room sched.'],['c','schedule','🗒','Door/window'],['c','matsched','🧾','Materials'],['c','accesscheck','♿','Access check']]],
+   ['Views',[['c','sectioncut','✂','Section'],['c','elevation','🏙','Elevation'],['c','buildmodel','🏗','3D model']]]]],
+  ['Structure',[['Frame',[['c','gridlines','#','Grid lines'],['c','columns','🏛','Columns'],['c','beams','━','Beams'],['c','footings','⬛','Footings']]],
+   ['Steelwork',[['c','bolt','🔩','Bolt'],['c','nut','⬡','Nut'],['c','washer','◎','Washer']]]]],
+  ['MEP',[['Services',[['c','duct','▭','Duct'],['c','pipe','═','Pipe'],['c','valve','⋈','Valve'],['c','flange','⦶','Flange'],['c','elsym','⚡','Electrical'],['c','wirenum','🔢','Wire nos.']]],
+   ['Schedules',[['c','ductsched','📋','Ducts'],['c','cablesched','📋','Cables']]]]],
+  ['3D',[['Model',[['c','model3d','🧊','3D view'],['c','box','▢','Box'],['c','cylinder','⬮','Cylinder'],['c','sphere','●','Sphere'],['c','cone','▲','Cone'],['c','extrude','⬆','Extrude'],['c','revolve','↻','Revolve'],['c','sweep','〰','Sweep'],['c','loft','⧖','Loft']]],
+   ['Edit',[['c','union','∪','Union'],['c','subtract','∖','Subtract'],['c','intersect','∩','Intersect'],['c','3dmove','✥','3D move'],['c','3drotate','⟳','3D rotate'],['c','sectionplane','✂','Section plane'],['c','massprop','⚖','Mass props']]],
+   ['Output',[['c','render','🎨','Render'],['c','import3d','⬇','Import 3D'],['c','export3d','⬆','Export 3D']]]]],
+  ['View',[['Navigate',[['h','cadFit','⤢','Fit'],['t','pan','✋','Pan'],['c','regen','↻','Regen'],['c','view','👁','Views'],['c','ucs','⊾','UCS']]],
+   ['Aids',[['g','grid','#','Grid'],['g','snap','⌗','Snap'],['g','osnap','⌖','Point snap'],['g','ortho','⊥','Straight'],['c','polar','✳','Polar']]],
+   ['Screen',[['f','','⛶','Full screen']]]]],
+  ['Output',[['Plot',[['c','plot','🖨','Plot'],['c','pagesetup','📄','Page setup'],['c','layout','📐','Layout'],['c','sheetset','🗂','Sheet set'],['c','publish','📚','Publish'],['h','cadExp','⬇','Export']]],
+   ['Clean up',[['c','purge','🧹','Purge'],['c','audit','🔎','Audit'],['c','overkill','✂','Overkill'],['c','recover','🛟','Recover'],['c','units','📏','Units']]]]]];
+ window.CADRIB=RB;
+ function cadDo(type,key){const X=window.CADX;if(!X)return;
+  if(type==='t'){X.setTool(key)}else if(type==='c'){X.runCmd(key)}else if(type==='h'){fire(key)}else if(type==='g'){const b=document.querySelector('[data-act=cadTog][data-k='+key+']');if(b)b.click();else X.runCmd(key)}else if(type==='f'){fsToggle()}
+  setTimeout(ribMark,60)}
+ function ribMark(){const X=window.CADX,t=X&&X.C&&X.C.tool;document.querySelectorAll('#cadrib .rbb').forEach(b=>{b.classList.toggle('on',(b.dataset.ty==='t'&&b.dataset.k===t)||(b.dataset.ty==='g'&&!!(X&&X.C&&X.C[b.dataset.k])))})}
+ function ribHTML(i){const T=RB[i];return `<div class="rbtabs" role="tablist">${RB.map((x,j)=>`<button class="rbt${j===i?' on':''}" role="tab" aria-selected="${j===i}" data-act="ribTab" data-i="${j}">${x[0]}</button>`).join('')}</div><div class="rbpan" role="tabpanel" aria-label="${T[0]}">${T[1].map(P=>`<div class="rbg"><div class="rbgb">${P[1].map(([ty,k,ic,lb])=>`<button class="rbb" data-act="ribDo" data-ty="${ty}" data-k="${k}" title="${lb}${ty==='c'?' ('+k.toUpperCase()+')':''}" aria-label="${lb}"><span class="ri" aria-hidden="true">${ic}</span><span class="rl">${lb}</span></button>`).join('')}</div><div class="rbgl">${P[0]}</div></div>`).join('')}</div>`}
+ H.ribTab=t=>{const i=+t.dataset.i||0;LS.set('ribTab',i);const r=document.getElementById('cadrib');if(r)r.innerHTML=ribHTML(i);ribMark()};
+ H.ribDo=t=>cadDo(t.dataset.ty,t.dataset.k);
+ function putRibbon(){const top=document.querySelector('.cad-top');if(!top)return;let r=document.getElementById('cadrib');if(r&&r.parentElement===top.parentElement)return;
+  r=document.createElement('div');r.id='cadrib';r.setAttribute('aria-label','Ribbon');const i=Math.min(RB.length-1,+LS.get('ribTab',0)||0);r.innerHTML=ribHTML(i);top.insertAdjacentElement('afterend',r);
+  document.body.classList.add('ribon');ribMark();const ct=top.querySelector('.cadstrip');if(ct)ct.classList.add('rbhide')}
+ /* ---------- drawing menu bar ---------- */
+ const MB=[['File',[['dvSave',{},'⬇ Save / download PDF'],['dvMore',{},'⋯ Add files, delete, more'],['dvBack',{},'‹ Close the drawing']]],
+  ['Edit',[['dvUndo',{},'↶ Undo'],['dvRedo',{},'↷ Redo'],['dvEditContent',{},'✏ Edit the drawing’s lines and text'],['p5Open',{},'🔍 Search the drawing']]],
+  ['View',[['dvFit',{},'⤢ Fit page'],['dvZoom',{d:'1'},'＋ Zoom in'],['dvZoom',{d:'-1'},'－ Zoom out'],['dvPage',{d:'-1'},'‹ Previous page'],['dvPage',{d:'1'},'› Next page'],['dvBm',{},'🔖 Bookmarks'],['fs',{},'⛶ Full screen']]],
+  ['Document',[['dckOpen',{},'🧐 Check the drawing'],['dvCmpOpen',{},'🆚 Compare revisions'],['p5OvOpen',{},'🧅 Overlay pages'],['dvrOpen',{},'🔎 Read title block, rooms, RFIs'],['dvLegend',{},'🗺 Legend'],['dvOrig',{},'📄 Original / markups']]],
+  ['Markup',[['dvTool',{t:'pen'},'✏️ Pen'],['dvTool',{t:'hl'},'🖍 Highlight'],['dvTool',{t:'text'},'T Text'],['dvTool',{t:'arrow'},'↗ Arrow'],['dvTool',{t:'rect'},'▭ Rectangle'],['dvTool',{t:'cloud'},'☁ Cloud'],['dvTool',{t:'stamp'},'🔖 Stamp'],['dvTool',{t:'sym'},'🔣 Find symbols'],['dvTool',{t:'sign'},'✍ Sign'],['dvTool',{t:'pin'},'📍 Pin'],['dvMk',{},'🗂 Markups list'],['p5ChestOpen',{},'🧰 Tool chest']]],
+  ['Measure',[['dvScaleSheet',{},'📐 Set scale'],['dvTool',{t:'len'},'📏 Length'],['dvTool',{t:'area'},'⬠ Area'],['dvTool',{t:'count'},'# Count'],['dvList',{},'Σ Totals'],['qtoMenu',{},'📦 Take-off & 3D']]],
+  ['Tools',[['dvLive',{},'👥 Working together'],['tutPlay',{},'🎬 How to'],['dvTool',{t:'pan'},'✋ Move / pan'],['dvTool',{t:'sel'},'👆 Select']]]];
+ window.DVMENU=MB;
+ const mbItems=i=>MB[i][1].filter(([a])=>a==='fs'||typeof H[a]==='function');
+ function menuRun(i,j){const it=mbItems(i)[j];if(!it)return;closeMenu();try{closeSheet()}catch(e){}if(it[0]==='fs')return fsToggle();fire(it[0],it[1])}
+ function closeMenu(){const d=document.getElementById('dvmdrop');if(d)d.remove();document.querySelectorAll('#dvmbar .on').forEach(b=>b.classList.remove('on'))}
+ H.dvMenu=t=>{const i=+t.dataset.i;const open=t.classList.contains('on');closeMenu();if(open)return;t.classList.add('on');const r=t.getBoundingClientRect();
+  const d=document.createElement('div');d.id='dvmdrop';d.setAttribute('role','menu');d.style.left=Math.max(4,Math.min(r.left,innerWidth-264))+'px';d.style.top=(r.bottom+2)+'px';
+  d.innerHTML=mbItems(i).map((it,j)=>`<button role="menuitem" data-act="dvMenuGo" data-i="${i}" data-j="${j}">${it[2]}</button>`).join('');document.body.appendChild(d)};
+ H.dvMenuGo=t=>menuRun(+t.dataset.i,+t.dataset.j);
+ H.dvMenuAll=()=>{sheet(`<h3>☰ Menu</h3>${MB.map((m,i)=>`<h4 style="margin:12px 0 4px">${m[0]}</h4><div class="mnugrid">${mbItems(i).map((it,j)=>`<button class="btn" data-act="dvMenuGo" data-i="${i}" data-j="${j}">${it[2]}</button>`).join('')}</div>`).join('')}<div class="sbtns"><button class="btn" data-act="closeSheet">Close</button></div>`)};
+ document.addEventListener('pointerdown',e=>{if(!e.target.closest('#dvmdrop')&&!e.target.closest('#dvmbar'))closeMenu()},true);
+ function putMenu(){const t=document.querySelector('.dv-top');if(!t)return;if(!t.querySelector(':scope>#dvmbar')){const m=document.createElement('div');m.id='dvmbar';m.setAttribute('role','menubar');m.innerHTML=MB.map((x,i)=>`<button role="menuitem" aria-haspopup="true" data-act="dvMenu" data-i="${i}">${x[0]}</button>`).join('');t.appendChild(m)}
+  const s=t.querySelector('.dvstrip');const old=s&&s.querySelector('[data-act=dvMenuAll]');if(old&&s.firstElementChild!==old)s.prepend(old);if(s&&!old){const b=document.createElement('button');b.className='btn dvmall';b.dataset.act='dvMenuAll';b.dataset.lb=1;b.setAttribute('aria-label','Menu');b.innerHTML='<span aria-hidden="true">☰</span><span class="lb">Menu</span>';s.prepend(b)}}
+ /* ---------- full screen ---------- */
+ const fsEl=()=>document.fullscreenElement||document.webkitFullscreenElement;
+ function fsSet(on){document.body.classList.toggle('cosfs',on);document.querySelectorAll('[data-act=fsToggle]').forEach(b=>{b.setAttribute('aria-pressed',on);b.title=on?'Leave full screen (Esc)':'Full screen'})}
+ function fsToggle(){const on=!document.body.classList.contains('cosfs');if(on){const de=document.documentElement,rq=de.requestFullscreen||de.webkitRequestFullscreen;try{const p=rq&&rq.call(de);if(p&&p.catch)p.catch(()=>{})}catch(e){}fsSet(true)}
+  else{try{if(fsEl())(document.exitFullscreen||document.webkitExitFullscreen).call(document)}catch(e){}fsSet(false);FS.auto=false}}
+ const FS={auto:true};window.COSFS={toggle:fsToggle,set:fsSet,FS};
+ H.fsToggle=()=>fsToggle();
+ document.addEventListener('fullscreenchange',()=>{if(!fsEl()&&document.body.classList.contains('cosfs')&&FS.native)fsSet(false);FS.native=!!fsEl()});
+ document.addEventListener('keydown',e=>{if(e.key==='Escape'&&document.body.classList.contains('cosfs')&&!document.querySelector('#sheetWrap.show,#sheetWrap.on'))fsSet(false)});
+ const engView=()=>['cad','drawing'].includes(S.view);
+ document.addEventListener('pointerdown',e=>{if(!FS.auto||document.body.classList.contains('cosfs')||innerWidth>820||!engView())return;if(!e.target.closest('#dv_vp,#cad_cv,canvas'))return;fsToggle()},true);
+ function putFsBtn(){[['.dv-top',':scope>.grow'],['.cad-top','#cad_st']].forEach(([sel,after])=>{const t=document.querySelector(sel);if(!t||t.querySelector('[data-act=fsToggle]'))return;const b=document.createElement('button');b.className='btn sm fsbtn';b.dataset.act='fsToggle';b.title='Full screen';b.setAttribute('aria-label','Full screen');b.setAttribute('aria-pressed',document.body.classList.contains('cosfs'));b.textContent='⛶';const a=t.querySelector(after);if(a&&a.parentElement===t)a.insertAdjacentElement('afterend',b);else t.appendChild(b)})}
+ function leaveIfNotEng(){if(!engView()&&document.body.classList.contains('cosfs')){fsSet(false);try{if(fsEl())(document.exitFullscreen||document.webkitExitFullscreen).call(document)}catch(e){}}}
+ document.head.insertAdjacentHTML('beforeend',`<style id="engui2_css">
+ #cadrib{background:#111827;border-bottom:1px solid #1f2937;color:#e5e7eb}
+ #cadrib .rbtabs{display:flex;gap:2px;overflow-x:auto;scrollbar-width:none;padding:2px 6px 0}#cadrib .rbtabs::-webkit-scrollbar{display:none}
+ #cadrib .rbt{flex:none;border:0;background:transparent;color:#9ca3af;font-weight:600;font-size:13px;padding:7px 12px;border-radius:8px 8px 0 0;cursor:pointer}
+ #cadrib .rbt.on{background:#1f2937;color:#fbbf24}
+ #cadrib .rbpan{display:flex;gap:6px;overflow-x:auto;scrollbar-width:none;background:#1f2937;padding:6px 6px 2px;-webkit-overflow-scrolling:touch}#cadrib .rbpan::-webkit-scrollbar{display:none}
+ #cadrib .rbg{flex:none;display:flex;flex-direction:column;border-right:1px solid #374151;padding-right:6px}
+ #cadrib .rbgb{display:flex;flex-wrap:wrap;gap:2px;max-width:780px}
+ @media(max-width:700px){#cadrib .rbgb{flex-wrap:nowrap;max-width:none}}
+ #cadrib .rbgl{font-size:10px;color:#9ca3af;text-align:center;padding:2px 0 3px;letter-spacing:.04em;text-transform:uppercase}
+ #cadrib .rbb{display:inline-flex;flex-direction:column;align-items:center;justify-content:center;width:62px;height:50px;border:1px solid transparent;border-radius:8px;background:transparent;color:#e5e7eb;cursor:pointer;padding:2px}
+ #cadrib .rbb:hover{background:#374151}#cadrib .rbb.on{background:#f59e0b;color:#111827}
+ #cadrib .ri{font-size:17px;line-height:1.1}#cadrib .rl{font-size:10px;line-height:1.15;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:60px}
+ body.ribon #cad_tools [data-act=cadTool]{display:none!important}
+ body.ribon .cad-top .cadstrip.rbhide{display:none}
+ #dvmbar{order:8;flex:1 0 100%;display:flex;gap:2px;font-size:13px}
+ #dvmbar button{border:0;background:transparent;padding:4px 10px;border-radius:6px;font-weight:600;color:var(--ink,#0f172a);cursor:pointer}
+ #dvmbar button:hover,#dvmbar button.on{background:rgba(37,99,235,.12)}
+ #dvmdrop{position:fixed;z-index:9999;min-width:240px;max-width:260px;background:var(--card,#fff);border:1px solid var(--line,#e2e8f0);border-radius:10px;box-shadow:0 12px 30px rgba(15,23,42,.25);padding:4px;display:flex;flex-direction:column}
+ #dvmdrop button{text-align:left;border:0;background:transparent;padding:8px 10px;border-radius:6px;font-size:13.5px;cursor:pointer;color:var(--ink,#0f172a)}#dvmdrop button:hover{background:rgba(37,99,235,.1)}
+ .mnugrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:6px}.mnugrid .btn{text-align:left;justify-content:flex-start}
+ @media(max-width:899px){#dvmbar{display:none}}@media(min-width:900px){.dvstrip .dvmall{display:none}}
+ .fsbtn{flex:none;font-size:16px}
+ body.cosfs #qat .qab::after{display:none}body.cosfs #qat .qab{height:34px}
+ body.cosfs #sideEdge,body.cosfs #tuckPill,body.cosfs #swpInd{display:none!important}
+ </style>`);
+ function tick(){try{if(S.view==='cad'){putRibbon();putFsBtn();ribMark();const ct=document.querySelector('.cad-top .cadstrip');if(ct)ct.classList.add('rbhide')}if(S.view==='drawing'){putMenu();putFsBtn()}else closeMenu();leaveIfNotEng()}catch(e){console.error(e)}}
+ {const _r=render;render=function(){const r=_r.apply(this,arguments);tick();return r}}
+ try{new MutationObserver(()=>{if((S.view==='cad'&&document.querySelector('.cad-top')&&!document.getElementById('cadrib'))||(S.view==='drawing'&&document.querySelector('.dv-top')&&(!document.getElementById('dvmbar')||(document.querySelector('.dvstrip')&&!document.querySelector('.dvstrip [data-act=dvMenuAll]'))))||(engView()&&!document.querySelector('[data-act=fsToggle]'))||(S.view==='cad'&&document.querySelector('.cad-top .cadstrip:not(.rbhide)'))||(S.view!=='drawing'&&document.getElementById('dvmdrop')))tick()}).observe(document.getElementById('main'),{childList:true,subtree:true})}catch(e){}
+})();
 </script>
 
 </body>
