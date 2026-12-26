@@ -118,3 +118,4 @@ surfcomp_test
 excstab_test
 dewater_test
 raftwink_test
+compbeam_test
