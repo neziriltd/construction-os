@@ -33,13 +33,19 @@ const D=await p.evaluate(async()=>{const d=Object.values(Store.drawings||{})[0];
 ck('offline: a PDF drawing uploads – kept on the device and queued',D.n>=1&&D.q>=1&&!!D.file,D);
 const oid=D.file&&D.file[1];
 ck('offline: the queued drawing opens from the device',oid?await p.evaluate(async id=>{const r=await fetch('/_blob/'+id);return r.ok&&(await r.arrayBuffer()).byteLength>500},oid):false);
+const big=await p.evaluate(async()=>{const a=await cap('assets');const f=new File([new Uint8Array(92*1048576).fill(7)],'site-survey.bin',{type:'application/octet-stream'});const r=await a.upload(f);return r&&r.id});
+ck('offline: a 92 MB file is accepted too and queued',/^o[0-9a-z]{12,40}$/.test(big||''),big);
+const AI=await p.evaluate(async()=>{const s=await aiS();const pr=s('hello',{}).then(()=>'answered',()=>'tried');await new Promise(r=>setTimeout(r,300));window.__aiP=pr;return {fn:typeof s,waiting:AIOFF.n}});
+ck('offline: an AI request is not refused – it waits on the device',AI.fn==='function'&&AI.waiting===1,AI);
 /* --- connection back --- */
 await c.setOffline(false);await p.evaluate(()=>window.dispatchEvent(new Event('online')));
 let synced=false;for(let i=0;i<20&&!synced;i++){await p.waitForTimeout(1500);const all=await (await c.request.get('http://localhost:8796/api/all')).json();synced=!!(all.docs||{})['actions/off_b']}
 ck('back online: the record made offline reaches the server',synced);
 ck('back online: the outbox empties',await p.evaluate(()=>OUT.size)===0);
-let up=false;for(let i=0;i<20&&!up;i++){await p.evaluate(()=>COS_UPQ.send());await p.waitForTimeout(1000);up=(await p.evaluate(()=>COS_UPQ.pending()))===0}
+ck('back online: the waiting AI request runs by itself',await p.evaluate(async()=>{const r=await Promise.race([window.__aiP,new Promise(x=>setTimeout(()=>x('still waiting'),8000))]);return r!=='still waiting'&&AIOFF.n===0}));
+let up=false;for(let i=0;i<60&&!up;i++){await p.evaluate(()=>COS_UPQ.send());await p.waitForTimeout(1500);up=(await p.evaluate(()=>COS_UPQ.pending()))===0}
 ck('back online: the queued drawing is sent to the server under the same id',up&&oid&&(await c.request.get('http://localhost:8796/_blob/'+oid)).ok());
+const bg=big?await c.request.get('http://localhost:8796/_blob/'+big):null;ck('back online: the 92 MB file is sent in parts and joined under the same id',!!bg&&bg.ok()&&(await bg.body()).length===92*1048576,bg&&bg.status());
 /* --- sign out clears the device copy --- */
 const cleared=await p.evaluate(async()=>{localStorage.removeItem('cos_off_me');const s=await COS_OFF.snapshot();return !!s});
 ck('the device copy exists while signed in',cleared);

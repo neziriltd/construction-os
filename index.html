@@ -27137,5 +27137,14 @@ const CIV6_CALCS=[
 CIV6_CALCS.forEach(c=>{const i=CL.findIndex(x=>x.id===c.id);if(i>=0)CL.splice(i,1,c);else CL.push(c);CL_BY[c.id]=c});
 </script>
 
+<script>
+/* ---------- AI WITH NO SIGNAL – an AI request made offline is not refused: it waits on the device and runs by itself the moment the
+   connection returns, and the answer lands where it was asked. Everything else keeps working meanwhile. */
+{const _ai=aiS;const AIW={n:0};window.AIOFF=AIW;
+ aiS=async function(){if(navigator.onLine!==false)return _ai.apply(this,arguments);
+  toast('📶 No signal – AI will answer by itself as soon as the connection returns. Keep working.');
+  return (...args)=>new Promise((res,rej)=>{AIW.n++;const go=async()=>{window.removeEventListener('online',go);AIW.n--;try{const s=await _ai();res(await s(...args))}catch(e){rej(e)}};window.addEventListener('online',go)})}}
+</script>
+
 </body>
 </html>

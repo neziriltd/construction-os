@@ -217,13 +217,15 @@
       try { const c = await caches.open('cos-blobs-1'); await c.put('/_blob/' + id, new Response(file, { headers: { 'content-type': type, 'content-length': String(file.size || 0) } })); } catch (e) {}
       await SNAP.run('readwrite', st => st.put({ id, type, name: file.name || 'file', blob: file, at: Date.now() }), 'up'); setTimeout(() => UPQ.send(), 1000); return { id }; },
     async pending() { return (await SNAP.run('readonly', st => st.getAll(), 'up')) || []; },
-    async send() { if (this.busy || navigator.onLine === false) return; this.busy = true; try { for (const q of await this.pending()) { try { const r = await fetch('/api/blob', { method: 'POST', credentials: 'same-origin', headers: { 'x-type': q.type, 'x-id': q.id }, body: q.blob });
+    async big(q) { const size = q.blob.size, n = Math.ceil(size / PART), done = q.parts || []; for (let i = 0; i < n; i++) { if (done[i]) continue; const j = await upOne(q.blob.slice(i * PART, Math.min(size, (i + 1) * PART)), 'application/octet-stream'); done[i] = j.id; q.parts = done; await SNAP.run('readwrite', st => st.put(q), 'up'); }
+      return fetch('/api/blob/join', { method: 'POST', credentials: 'same-origin', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ parts: done, size, type: q.type, id: q.id }) }); },
+    async send() { if (this.busy || navigator.onLine === false) return; this.busy = true; try { for (const q of await this.pending()) { try { const r = q.blob.size > 90 * 1048576 ? await this.big(q) : await fetch('/api/blob', { method: 'POST', credentials: 'same-origin', headers: { 'x-type': q.type, 'x-id': q.id }, body: q.blob });
             if (r.ok || r.status === 409 || r.status === 400) await SNAP.run('readwrite', st => st.delete(q.id), 'up'); else if (r.status >= 500 || r.status === 429) break; } catch (e) { break; } } } finally { this.busy = false; } } };
   addEventListener('online', () => setTimeout(() => UPQ.send(), 1500)); setInterval(() => UPQ.send(), 20000); setTimeout(() => UPQ.send(), 4000);
   window.COS_UPQ = { pending: () => UPQ.pending().then(L => L.length), send: () => UPQ.send() };
   const assets = { upload: async (file, o) => { const type = (o && o.type) || file.type || 'application/octet-stream'; const size = file.size || 0;
       if (size <= 90 * 1048576) { if (navigator.onLine === false) return UPQ.keep(file, type); upEv(file.name, 0, size); let j; try { j = await upOne(file, type); } catch (e) { if (e && e.code === 'failed') return UPQ.keep(file, type); throw e; } upEv(file.name, size, size); return { id: j.id }; }
-      if (navigator.onLine === false) throw { code: 'failed', message: 'Files over 90 MB need a connection' };
+      if (navigator.onLine === false) return UPQ.keep(file, type);
       /* large file: sent in parts, each kept if the connection drops – choosing the same file again carries on where it stopped */
       const key = 'cosUp:' + (file.name || '') + ':' + size + ':' + (file.lastModified || 0); let done = []; try { done = JSON.parse(localStorage.getItem(key) || '[]'); } catch (e) {}
       const n = Math.ceil(size / PART); for (let i = 0; i < n; i++) { if (done[i]) { upEv(file.name, Math.min(size, (i + 1) * PART), size); continue; } const j = await upOne(file.slice(i * PART, Math.min(size, (i + 1) * PART)), 'application/octet-stream'); done[i] = j.id; try { localStorage.setItem(key, JSON.stringify(done)); } catch (e) {} upEv(file.name, Math.min(size, (i + 1) * PART), size); }
