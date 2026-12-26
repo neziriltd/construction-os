@@ -95,3 +95,4 @@ cool_test
 vent_test
 npsh_test
 dhw_test
+bishop_test

@@ -24998,7 +24998,7 @@ const ENGAPPS=[
    ['Infrastructure','Roads~n;Highways~n;Bridges~n;Railways~n;Tunnels~p~reg:tbm~TBM / tunnel progress register;Airports~n;Ports~n;Marine works~p~reg:marops~Marine operations register;Utilities~n;Drainage~p~calcs~Pipe fall, run-off, soakaway (BRE 365 method), attenuation, part-full and open-channel flow;Underground services~n;Flood defences~n'],
    ['Highway and road design','Alignments~y~calcs~Horizontal alignment from IPs with circular curves: key points, setting-out table, chainage and offset of any point (no transitions yet);Profiles~y~calcs~Vertical profile from VIPs with parabolic curves: grades, K, high/low points and levels at any chainage;Corridors~n;Cross-sections~n;Pavements~n;Junctions~n;Roundabouts~n;Road drainage~n;Highway setting out~y~calcs~Curve angles and chords, and full setting-out tables from the horizontal alignment and vertical profile'],
    ['Drainage and hydraulics','Pipe networks~n;Manholes~p~drawings~Counted and measured in take-off;Culverts~p~calcs~Open-channel flow capacity (Manning); inlet and outlet losses not included;Attenuation systems~p~calcs~Storage volume by the modified rational method; hydrograph modelling planned;Hydraulic calculations~y~calcs~Colebrook-White pipe-full capacity, part-full pipe and open-channel flow (Manning), pipe fall;Hydrology~p~calcs~Rational method run-off;Flood modelling~n;Pressure networks~n'],
-   ['Geotechnical','Borehole logs~n;Trial pits~n;Soil profiles~n;Groundwater~n;Bearing capacity~y~calcs~EC7 Annex D drained and undrained, DA1-C2 factors;Settlement~p~calcs~Consolidation settlement (mv or Cc), plus monitoring points register;Slope stability~p~calcs~Infinite slope; circular slips planned;Retaining walls~p~calcs~Gravity wall overturning, sliding and bearing;Pile analysis~p~calcs~Bored pile in clay (α method);Excavation stability~n;Ground movement~p~reg:settle~Monitoring points register'],
+   ['Geotechnical','Borehole logs~n;Trial pits~n;Soil profiles~n;Groundwater~n;Bearing capacity~y~calcs~EC7 Annex D drained and undrained, DA1-C2 factors;Settlement~p~calcs~Consolidation settlement (mv or Cc), plus monitoring points register;Slope stability~y~calcs~Infinite slope, and circular slips by the Bishop simplified method with a critical-circle search;Retaining walls~p~calcs~Gravity wall overturning, sliding and bearing;Pile analysis~p~calcs~Bored pile in clay (α method);Excavation stability~n;Ground movement~p~reg:settle~Monitoring points register'],
    ['Civil AI','Earthwork quantity calculations~y~calcs;Survey data analysis~p~calcs~Level book checks (not AI);Terrain comparison~n;Alignment checks~n;Drainage design assistance~n;Infrastructure coordination~n;Geotechnical reporting~n']]},
  {id:'engmep',ic:'⚡',n:'C-OS MEP AI™',p:'Mechanical, electrical, plumbing, HVAC and fire. Today: pipe and cable take-off, commissioning and asset records. Design tools are planned.',
   open:[['drawings','📏','Pipe & cable take-off'],['reg:comm','🔌','Commissioning'],['reg:asset','🏷','Asset register (O&M)'],['reg:ppm','🛠','PPM schedule']],
@@ -26880,6 +26880,35 @@ const MECH7_CALCS=[
      ['Stored hot water used by the draw-off',DH_F(vol,1),'litres'],['Energy of the draw-off',DH_F(q*(+v.min||0)*4.186*(tm-tc)/3600,2),'kWh']],
     fx:'Hot share = (t_mixed − t_cold) / (t_hot − t_cold);  q_hot = q × share\nInstantaneous power P = q (kg/s) × 4.186 kJ/kg·K × (t_mixed − t_cold) / η\nStored hot water used = q_hot × duration. Store at 60 °C and distribute at 55 °C or more for Legionella control (HSE L8, HSG274); fit TMVs where scalding is a risk.'}}}];
 MECH7_CALCS.forEach(c=>{const i=CL.findIndex(x=>x.id===c.id);if(i>=0)CL.splice(i,1,c);else CL.push(c);CL_BY[c.id]=c});
+</script>
+
+<script>
+/* ---------- GEOTECHNICAL 2: slope stability – circular slip by Bishop's simplified method for a simple slope (flat ground at the
+   toe and crest), effective stress with a pore pressure ratio ru, or undrained (φ = 0). One circle, or a search for the critical
+   circle through the toe over a grid of centres. Single uniform soil; no tension crack, surcharge or water table. */
+const BI_F=(x,d)=>Number(x).toFixed(d);
+function biGround(x,H,L){return x<=0?0:x>=L?H:x*H/L}
+function biCircle(o,xc,yc,R){/* o: {H,beta,c,phi,g,ru}; returns {F,W,arc,x1,x2} or null */
+ const L=o.H/Math.tan(o.beta*Math.PI/180),tp=Math.tan(o.phi*Math.PI/180);const below=x=>{const d=R*R-(x-xc)*(x-xc);return d>0&&yc-Math.sqrt(d)<biGround(x,o.H,L)-1e-9};
+ const N=600,xs=[];for(let i=0;i<=N;i++){const x=xc-R+2*R*i/N;if(below(x))xs.push(x)}if(xs.length<4)return null;
+ let x1=xs[0],x2=xs[xs.length-1];/* refine the ends by bisection */const ref=(a,b)=>{for(let k=0;k<40;k++){const m=(a+b)/2;if(below(m))b=m;else a=m}return b};x1=ref(x1-2*R/N,x1);const rr=(a,b)=>{for(let k=0;k<40;k++){const m=(a+b)/2;if(below(m))a=m;else b=m}return a};x2=rr(x2,x2+2*R/N);
+ const n=60,bw=(x2-x1)/n,S=[];let Wt=0;for(let i=0;i<n;i++){const xm=x1+(i+0.5)*bw,yb=yc-Math.sqrt(Math.max(R*R-(xm-xc)**2,0)),h=Math.max(biGround(xm,o.H,L)-yb,0),W=o.g*bw*h,al=Math.asin(Math.max(-1,Math.min(1,(xm-xc)/R)));S.push({b:bw,h,W,al});Wt+=W}
+ const drv=S.reduce((s,q)=>s+q.W*Math.sin(q.al),0);if(!(Math.abs(drv)>1e-9))return null;const sgn=drv>0?1:-1;let F=1.5;
+ for(let it=0;it<200;it++){let res=0;S.forEach(q=>{const a=sgn*q.al,m=Math.cos(a)*(1+Math.tan(a)*tp/F);const u=o.ru*o.g*q.h;res+=(o.c*q.b+Math.max(q.W-u*q.b,0)*tp)/m});const Fn=res/Math.abs(drv);if(Math.abs(Fn-F)<1e-7){F=Fn;break}F=Fn}
+ return {F,W:Wt,x1,x2,S}}
+const GEO2_CALCS=[
+ {id:'bishop',cat:'Geotechnical',ic:'⛰',n:'Slope stability – circular slip (Bishop)',d:'Factor of safety on a circular slip by Bishop\'s simplified method, for one circle or the critical circle through the toe.',
+  i:[['H','Slope height','m',8],['beta','Slope angle','°',30],['c','Cohesion c′ (or cu with φ = 0)','kPa',10],['phi','Friction angle φ′','°',25],['g','Unit weight γ','kN/m³',19],['ru','Pore pressure ratio ru','',0],
+     ['mode','Circle','','search',{o:[['search','Search for the critical circle through the toe'],['one','One circle – centre and radius below']]}],['xc','Centre x (toe at 0,0)','m',4],['yc','Centre y','m',14],['R','Radius','m',14.6],['Fmin','Factor of safety needed','',1.3]],
+  run:v=>{const o={H:+v.H,beta:+v.beta,c:+v.c||0,phi:+v.phi||0,g:+v.g,ru:+v.ru||0};if(!(o.H>0&&o.beta>0&&o.beta<90&&o.g>0)||(o.c<=0&&o.phi<=0))return {rows:[['Give height, angle (0–90°), γ and some strength','','']],pass:false};
+   let best=null,cx,cy,cr;if(v.mode==='one'){cx=+v.xc;cy=+v.yc;cr=+v.R;best=biCircle(o,cx,cy,cr)}else{const L=o.H/Math.tan(o.beta*Math.PI/180);
+    for(let i=0;i<=24;i++)for(let j=0;j<=24;j++){const x=-0.5*L+i*(2*L)/24,y=0.5*o.H+j*(2.5*o.H)/24,R=Math.hypot(x,y);const r=biCircle(o,x,y,R);if(r&&r.F>0&&r.x2-r.x1>0.2*L&&(!best||r.F<best.F)){best=r;cx=x;cy=y;cr=R}}}
+   if(!best)return {rows:[['The circle does not cut the slope – move the centre or change the radius','','']],pass:false};const ok=best.F>=(+v.Fmin||1.3);
+   return {rows:[['Circle centre (x, y) and radius','('+BI_F(cx,2)+', '+BI_F(cy,2)+'), R '+BI_F(cr,2),'m'],['Slip from x to x',BI_F(best.x1,2)+' → '+BI_F(best.x2,2),'m'],['Weight of the sliding mass',BI_F(best.W,0),'kN/m'],
+     ['Factor of safety (Bishop simplified)',BI_F(best.F,3),''],['Result',ok?'✅ At least '+(+v.Fmin||1.3):'❌ Below '+(+v.Fmin||1.3)+' – flatter slope, drainage or support','']],pass:ok,
+    fx:'F = Σ [c′b + (W − u b) tan φ′] / mα  ÷  Σ W sin α,   mα = cos α (1 + tan α tan φ′ / F), iterated\nu = ru · γ · h;  60 slices; the search tries 625 centres with circles through the toe\nHomogeneous slope only – layered ground, water tables, surcharges, tension cracks and non-circular slips need slope software. For EC7, apply partial factors to c′ and tan φ′ and require F ≥ 1.0.'}}}];
+GEO2_CALCS.forEach(c=>{const i=CL.findIndex(x=>x.id===c.id);if(i>=0)CL.splice(i,1,c);else CL.push(c);CL_BY[c.id]=c});
+window.BIX={biCircle};
 </script>
 
 </body>

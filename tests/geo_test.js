@@ -18,6 +18,6 @@ r=await calc('slope',{beta:25,z:2,g:19,phi:32,c:2,m:1});ck('infinite slope: wate
 r=await calc('settle',{mode:'mv',H:4,ds:50,mv:0.2});ck('settlement: mv method',num(val(r,'Primary'))===40,r.rows);
 r=await calc('settle',{mode:'cc',H:4,ds:50,s0:60,Cc:0.25,e0:0.9});ck('settlement: Cc method',num(val(r,'Primary'))===139,r.rows);
 r=await calc('pileclay',{D:0.6,L:15,cus:80,cub:120,a:0.5,F:2.5});ck('pile in clay: α method',num(val(r,'Shaft'))===1131&&num(val(r,'Base'))===305&&num(val(r,'Working'))===575,r.rows);
-const g=await p.evaluate(()=>ENGX.engAll().filter(i=>['Bearing capacity','Slope stability','Pile analysis'].includes(i.n)).map(i=>i.s).join(''));ck('engineering register updated',g==='ypp',g);
+const g=await p.evaluate(()=>ENGX.engAll().filter(i=>['Bearing capacity','Slope stability','Pile analysis'].includes(i.n)).map(i=>i.s).join(''));ck('engineering register updated (slope stability now live)',g==='yyp',g);
 }catch(e){R.EXC=e.message.slice(0,400)}
 R.errs=errs;console.log(JSON.stringify(R,null,1));await b.close()})();
