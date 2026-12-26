@@ -40,7 +40,7 @@ const B=await run(()=>{const S=(CADX.W.solids||[]).filter(s=>s.from==='build3d')
 ck('BUILDMODEL raises 10 walls (the 9 house pieces and the free wall) in brick at their heights',B.walls===10&&B.hs.includes(2700)&&B.hs.includes(1200)&&B.mat[0]==='brick',B);
 ck('house wall volume is 13.11 m² × 2.7 m = 35.40 m³',Math.abs(B.vol/1e9-35.397)<0.01,B.vol/1e9);
 ck('a 150 mm floor slab under and a 200 mm roof slab over each named room',B.fl.length===2&&B.fl.every(f=>f[1]===150&&f[2]===-150)&&B.rf.length===2&&B.rf.every(r=>r[1]===200&&r[2]===2700)&&B.fl.some(f=>/Kitchen/.test(f[0])),B);
-ck('the notice says openings are not cut yet (honest)',/openings are not cut yet/.test(B.t||''),B.t);
+ck('the notice says where openings come from',/doors and windows placed on WALL walls leave openings/.test(B.t||''),B.t);
 await run(()=>{try{closeSheet()}catch(e){}try{H.m3Close&&H.m3Close()}catch(e){}CADX.typed('BUILDMODEL')});await fill([0,0,'concrete',0]);await p.waitForTimeout(800);
 const B2=await run(()=>{const S=(CADX.W.solids||[]).filter(s=>s.from==='build3d');return {n:S.length,mat:[...new Set(S.map(s=>s.mat))]}});
 ck('running BUILDMODEL again replaces its own model (no duplicates); 0 means no slabs',B2.n===10&&B2.mat.length===1&&B2.mat[0]==='concrete',B2);
