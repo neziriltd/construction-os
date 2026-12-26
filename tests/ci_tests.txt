@@ -101,3 +101,4 @@ cantwall_test
 settime_test
 rccol2_test
 padecc_test
+punch_test
