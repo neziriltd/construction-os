@@ -98,3 +98,4 @@ dhw_test
 bishop_test
 pilesand_test
 cantwall_test
+settime_test

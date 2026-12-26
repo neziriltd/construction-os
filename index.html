@@ -24998,7 +24998,7 @@ const ENGAPPS=[
    ['Infrastructure','Roads~n;Highways~n;Bridges~n;Railways~n;Tunnels~p~reg:tbm~TBM / tunnel progress register;Airports~n;Ports~n;Marine works~p~reg:marops~Marine operations register;Utilities~n;Drainage~p~calcs~Pipe fall, run-off, soakaway (BRE 365 method), attenuation, part-full and open-channel flow;Underground services~n;Flood defences~n'],
    ['Highway and road design','Alignments~y~calcs~Horizontal alignment from IPs with circular curves: key points, setting-out table, chainage and offset of any point (no transitions yet);Profiles~y~calcs~Vertical profile from VIPs with parabolic curves: grades, K, high/low points and levels at any chainage;Corridors~n;Cross-sections~n;Pavements~n;Junctions~n;Roundabouts~n;Road drainage~n;Highway setting out~y~calcs~Curve angles and chords, and full setting-out tables from the horizontal alignment and vertical profile'],
    ['Drainage and hydraulics','Pipe networks~n;Manholes~p~drawings~Counted and measured in take-off;Culverts~p~calcs~Open-channel flow capacity (Manning); inlet and outlet losses not included;Attenuation systems~p~calcs~Storage volume by the modified rational method; hydrograph modelling planned;Hydraulic calculations~y~calcs~Colebrook-White pipe-full capacity, part-full pipe and open-channel flow (Manning), pipe fall;Hydrology~p~calcs~Rational method run-off;Flood modelling~n;Pressure networks~n'],
-   ['Geotechnical','Borehole logs~n;Trial pits~n;Soil profiles~n;Groundwater~n;Bearing capacity~y~calcs~EC7 Annex D drained and undrained, DA1-C2 factors;Settlement~p~calcs~Consolidation settlement (mv or Cc), plus monitoring points register;Slope stability~y~calcs~Infinite slope, and circular slips by the Bishop simplified method with a critical-circle search;Retaining walls~y~calcs~Gravity and RC cantilever walls: overturning, sliding and bearing pressure;Pile analysis~y~calcs~Single piles in clay (α method) and in sand or gravel (β method) with EC7 DA1-C2 design resistance;Excavation stability~n;Ground movement~p~reg:settle~Monitoring points register'],
+   ['Geotechnical','Borehole logs~n;Trial pits~n;Soil profiles~n;Groundwater~n;Bearing capacity~y~calcs~EC7 Annex D drained and undrained, DA1-C2 factors;Settlement~y~calcs~Consolidation settlement (mv or Cc), settlement over time (Terzaghi), immediate elastic settlement (Steinbrenner), plus monitoring points register;Slope stability~y~calcs~Infinite slope, and circular slips by the Bishop simplified method with a critical-circle search;Retaining walls~y~calcs~Gravity and RC cantilever walls: overturning, sliding and bearing pressure;Pile analysis~y~calcs~Single piles in clay (α method) and in sand or gravel (β method) with EC7 DA1-C2 design resistance;Excavation stability~n;Ground movement~p~reg:settle~Monitoring points register'],
    ['Civil AI','Earthwork quantity calculations~y~calcs;Survey data analysis~p~calcs~Level book checks (not AI);Terrain comparison~n;Alignment checks~n;Drainage design assistance~n;Infrastructure coordination~n;Geotechnical reporting~n']]},
  {id:'engmep',ic:'⚡',n:'C-OS MEP AI™',p:'Mechanical, electrical, plumbing, HVAC and fire. Today: pipe and cable take-off, commissioning and asset records. Design tools are planned.',
   open:[['drawings','📏','Pipe & cable take-off'],['reg:comm','🔌','Commissioning'],['reg:asset','🏷','Asset register (O&M)'],['reg:ppm','🛠','PPM schedule']],
@@ -26950,6 +26950,32 @@ const GEO4_CALCS=[
      ['Bearing pressure max / min',isFinite(qmax)?CW_F(qmax,1)+' / '+CW_F(qmin,1):'resultant outside the base','kPa'],['Bearing within '+(+v.qa)+' kPa',okB?'✅ Yes':'❌ No','']],pass:okO&&okS&&okB,
     fx:'Ka = (1 − sin φ′)/(1 + sin φ′);  Pa = ½ Ka γ H² at H/3;  Pq = Ka q H at H/2 (on the vertical plane through the heel)\nOverturning = Σ W·x / (Pa H/3 + Pq H/2);  sliding = μ Σ W / (Pa + Pq)\ne = B/2 − (Mr − Mo)/V;  q = V/B (1 ± 6e/B) when e ≤ B/6, otherwise 2V / 3(B/2 − e)\nTraditional lumped factors – for EC7 apply partial factors (DA1) instead. Passive resistance, a shear key, water pressure and compaction pressure are not included.'}}}];
 GEO4_CALCS.forEach(c=>{const i=CL.findIndex(x=>x.id===c.id);if(i>=0)CL.splice(i,1,c);else CL.push(c);CL_BY[c.id]=c});
+</script>
+
+<script>
+/* ---------- GEOTECHNICAL 5: settlement over time and immediate settlement ----------
+   • Time: Terzaghi one-dimensional consolidation – average degree of consolidation U against the time factor Tv = cv t / d²
+     (U < 60%: Tv = π/4 U²; otherwise Tv = 1.781 − 0.933 log10(100 − U%)), single or double drainage.
+   • Immediate: elastic settlement of a uniformly loaded rectangle, s = q B (1 − ν²) I / E, with the Steinbrenner corner influence
+     factor for a deep layer (flexible) – centre by superposition of four quarters – and 0.8 × centre for a rigid footing. */
+const ST_F=(x,d)=>Number(x).toFixed(d);
+function stTv(U){return U<=0.6?Math.PI/4*U*U:1.781-0.933*Math.log10(100-U*100)}
+function stU(Tv){if(Tv<=0)return 0;const u=Math.sqrt(4*Tv/Math.PI);if(u<=0.6)return u;let lo=0.6,hi=0.99999;for(let i=0;i<80;i++){const m=(lo+hi)/2;if(stTv(m)<Tv)lo=m;else hi=m}return (lo+hi)/2}
+function stI1(m){/* Steinbrenner F1 for a corner of an L×B rectangle on a half-space, m = L/B ≥ 1 */return (Math.log((Math.sqrt(1+m*m)+m))+m*Math.log((Math.sqrt(1+m*m)+1)/m))/Math.PI}
+const GEO5_CALCS=[
+ {id:'settime',cat:'Geotechnical',ic:'⏳',n:'Settlement over time – consolidation',d:'Time to reach a degree of consolidation, and the settlement reached after a given time (Terzaghi).',
+  i:[['sf','Final consolidation settlement','mm',80],['H','Clay layer thickness','m',6],['dr','Drainage','','double',{o:[['double','Both faces (d = H/2)'],['single','One face (d = H)']]}],['cv','Coefficient of consolidation cv','m²/year',2],['t','Time after loading','years',1],['U','Degree of consolidation to reach','%',90]],
+  run:v=>{const H=+v.H,cv=+v.cv,d=v.dr==='single'?H:H/2;if(!(H>0&&cv>0))return {rows:[['Give the layer thickness and cv','','']],pass:false};const Tv=cv*(+v.t||0)/(d*d),U=stU(Tv),Ut=Math.min(Math.max(+v.U/100,0.001),0.999),tU=stTv(Ut)*d*d/cv;
+   return {rows:[['Drainage path d',ST_F(d,2),'m'],['Time factor Tv at '+(+v.t)+' years',ST_F(Tv,4),''],['Degree of consolidation U',ST_F(U*100,1),'%'],['Settlement reached',ST_F((+v.sf||0)*U,1),'mm'],
+     ['Time to '+(+v.U)+'% consolidation (Tv '+ST_F(stTv(Ut),3)+')',ST_F(tU,2),'years']],
+    fx:'Tv = cv t / d²;  d = H/2 for double drainage, H for single\nU < 60%: Tv = (π/4) U²;  U ≥ 60%: Tv = 1.781 − 0.933 log10(100 − U%)\nSettlement at time t = U × final consolidation settlement. Secondary compression and construction time are not included.'}}},
+ {id:'elastic',cat:'Geotechnical',ic:'⬇',n:'Immediate settlement – elastic',d:'Elastic settlement of a uniformly loaded rectangular footing on a deep uniform soil (Steinbrenner).',
+  i:[['q','Net bearing pressure','kPa',150],['B','Footing width B','m',2],['L','Footing length L','m',3],['E','Soil Young\'s modulus (undrained Eu or drained E′)','MPa',30],['nu','Poisson\'s ratio (0.5 undrained)','',0.3]],
+  run:v=>{const q=+v.q,B=Math.min(+v.B,+v.L),L=Math.max(+v.B,+v.L),E=(+v.E)*1000,nu=+v.nu;if(!(q>0&&B>0&&E>0&&nu>=0&&nu<=0.5))return {rows:[['Give q, B, L, E and ν (0–0.5)','','']],pass:false};
+   const Ic=stI1(L/B),Icen=4*stI1(L/B)/2,sC=q*B*(1-nu*nu)*Ic/E*1000,sM=q*(B/2)*(1-nu*nu)*4*stI1(L/B)/E*1000,sR=0.8*sM;
+   return {rows:[['L/B',ST_F(L/B,2),''],['Corner influence factor I (Steinbrenner)',ST_F(Ic,3),''],['Settlement at a corner (flexible)',ST_F(sC,1),'mm'],['Settlement at the centre (flexible)',ST_F(sM,1),'mm'],['Settlement of a rigid footing (≈ 0.8 × centre)',ST_F(sR,1),'mm']],
+    fx:'Corner of a flexible rectangle: s = q B (1 − ν²) I / E, I = [ln(√(1+m²)+m) + m ln((√(1+m²)+1)/m)] / π, m = L/B\nCentre = four corner rectangles of B/2 × L/2;  rigid ≈ 0.8 × flexible centre\nDeep uniform elastic soil – for a firm layer at shallow depth, use the full Steinbrenner F1/F2 factors; add consolidation settlement for clays.'}}}];
+GEO5_CALCS.forEach(c=>{const i=CL.findIndex(x=>x.id===c.id);if(i>=0)CL.splice(i,1,c);else CL.push(c);CL_BY[c.id]=c});
 </script>
 
 </body>
