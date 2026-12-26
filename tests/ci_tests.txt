@@ -106,3 +106,4 @@ ltb_test
 ptlight_test
 effsave_test
 xsect_test
+offline_test

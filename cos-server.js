@@ -152,21 +152,33 @@
       const x = el.querySelector('#mf_x'); if (x) x.onclick = () => el.remove();
       el.querySelector('#mf_f').onsubmit = async e => { e.preventDefault(); const b = el.querySelector('.go'); busy(b, 'Checking…'); try { const j = await api('mfa/enable', { method: 'POST', body: { code: el.querySelector('#mf_c').value } }); ME.u = j.me; el.remove(); if (forced) afterLogin(); else toast2('🔐 Two-step verification is on'); } catch (er) { el.querySelector('#mf_e').textContent = er.message; busy(b); } };
     }); }
-  async function boot() { try { ME.st = await api('status'); } catch (e) { ME.st = { company: 'Construction-OS' };
+  async function boot() { try { ME.st = await api('status'); OFF.set('st', ME.st); } catch (e) { const cst = OFF.get('st'); if (e.status === undefined && cst) { ME.st = cst; ME.offline = true; } else ME.st = { company: 'Construction-OS' };
       /* this copy has no server behind it (e.g. a plain static host) – send people to the live sign-in site */
       try { const LIVE = 'https://construction-os-uk.pages.dev'; if (location.origin !== LIVE && !/^(localhost|127\.0\.0\.1|\[::1\])$/.test(location.hostname)) { const r = await fetch('/api/status', { cache: 'no-store' }); if (r.status === 404 || r.status === 405) { location.replace(LIVE + location.pathname + location.search + location.hash); return; } } } catch (x) {} }
-    if (ME.st.setup) return showSetup(); try { const r = await api('me'); ME.u = r.me; afterLogin(); } catch (e) { showLogin(); } }
+    if (ME.st.setup) return showSetup(); try { const r = await api('me'); ME.u = r.me; OFF.set('me', ME.u); afterLogin(); } catch (e) { const cu = OFF.get('me'); if (e.status === undefined && cu) { ME.u = cu; ME.offline = true; afterLogin(); } else { if (e.status === 401) OFF.clear(); showLogin(); } } }
   if (document.body) boot(); else document.addEventListener('DOMContentLoaded', boot);
   function toast2(m) { try { if (typeof toast === 'function') return toast(m); } catch (e) {} alert(m); }
+
+  /* ---------- offline: the last status, the signed-in person and a copy of all the data stay on this device, so the app opens and
+     works with no connection; changes queue in the app's outbox and sync when the connection comes back. Cleared on sign out. */
+  const OFF = { get: k => { try { return JSON.parse(localStorage.getItem('cos_off_' + k) || 'null'); } catch (e) { return null; } }, set: (k, v) => { try { localStorage.setItem('cos_off_' + k, JSON.stringify(v)); } catch (e) {} },
+    clear: () => { try { ['st', 'me'].forEach(k => localStorage.removeItem('cos_off_' + k)); } catch (e) {} } };
+  const SNAP = { db: null, t: 0, open() { if (this.db) return Promise.resolve(this.db); return new Promise((res, rej) => { try { const r = indexedDB.open('cos-offline', 2); r.onupgradeneeded = () => { const d = r.result; if (!d.objectStoreNames.contains('kv')) d.createObjectStore('kv'); if (!d.objectStoreNames.contains('up')) d.createObjectStore('up', { keyPath: 'id' }); }; r.onsuccess = () => { this.db = r.result; res(r.result); }; r.onerror = () => rej(r.error); } catch (e) { rej(e); } }); },
+    run(mode, fn, store) { return this.open().then(db => new Promise((res, rej) => { const t = db.transaction(store || 'kv', mode); const q = fn(t.objectStore(store || 'kv')); t.oncomplete = () => res(q && q.result); t.onerror = () => rej(t.error); })).catch(() => null); },
+    put(docs) { return this.run('readwrite', st => st.put({ at: Date.now(), docs }, 'all')); }, get() { return this.run('readonly', st => st.get('all')).then(v => v && v.docs); },
+    clear() { return this.run('readwrite', st => st.delete('all')); }, later() { if (this.t) return; this.t = setTimeout(() => { this.t = 0; this.put(Object.fromEntries(CACHE)); }, 800); }, now() { if (dbReady && CACHE.size) { clearTimeout(this.t); this.t = 0; this.put(Object.fromEntries(CACHE)); } } };
+  addEventListener('pagehide', () => SNAP.now()); document.addEventListener('visibilitychange', () => { if (document.hidden) SNAP.now(); });
+  window.COS_OFF = { snapshot: () => SNAP.get(), offline: () => !!ME.offline };
+  addEventListener('online', () => { if (ME.offline && dbReady) { ME.offline = false; refresh().catch(() => {}); } });
 
   /* ---------- shared live data (works like the cloud database the app expects) ---------- */
   const CACHE = new Map(); let dbReady = false, loadedP = null; const LIS = new Set(); let es = null;
   const clone = v => v === undefined ? undefined : JSON.parse(JSON.stringify(v));
   const parentOf = p => p.split('/').slice(0, -1).join('/');
   function startDb() { dbReady = true; loadedP = refresh().then(() => connectES()); return loadedP; }
-  async function refresh() { const j = await api('all'); CACHE.clear(); Object.entries(j.docs || {}).forEach(([k, v]) => CACHE.set(k, v)); LIS.forEach(l => l.fire()); }
+  async function refresh() { let j; try { j = await api('all'); SNAP.put(j.docs || {}); } catch (e) { if (e.status !== undefined) throw e; j = { docs: (await SNAP.get()) || {} }; ME.offline = true; } CACHE.clear(); Object.entries(j.docs || {}).forEach(([k, v]) => CACHE.set(k, v)); LIS.forEach(l => l.fire()); }
   let pollT = null, since = 0;
-  function connectES() { since = Date.now() - 2000; clearInterval(pollT); const tick = async () => { if (document.hidden) return; try { const j = await api('changes?since=' + since); since = j.at || since; (j.changes || []).forEach(m => { if (m.d === null) CACHE.delete(m.p); else CACHE.set(m.p, m.d); notify(m.p); }); } catch (e) { if (e.status === 401 || e.status === 403) { clearInterval(pollT); showLogin(e.status === 401 ? 'Please sign in again.' : e.message); } } };
+  function connectES() { since = Date.now() - 2000; clearInterval(pollT); const tick = async () => { if (document.hidden) return; try { const j = await api('changes?since=' + since); since = j.at || since; (j.changes || []).forEach(m => { if (m.d === null) CACHE.delete(m.p); else CACHE.set(m.p, m.d); notify(m.p); }); if ((j.changes || []).length) SNAP.later(); if (ME.offline) { ME.offline = false; refresh().catch(() => {}); } } catch (e) { if (e.status === 401 || e.status === 403) { clearInterval(pollT); showLogin(e.status === 401 ? 'Please sign in again.' : e.message); } } };
     pollT = setInterval(tick, 4000); document.addEventListener('visibilitychange', () => { if (!document.hidden) tick(); }); }
   function notify(p) { const par = parentOf(p); LIS.forEach(l => { if ((l.kind === 'doc' && l.path === p) || (l.kind === 'col' && l.q._p === par)) l.fire(); }); }
   const docSnap = p => { const d = CACHE.get(p); return { id: p.split('/').pop(), exists: d !== undefined, data: () => clone(d), get: k => (d || {})[k], ref: docRef(p), metadata: { fromCache: false, hasPendingWrites: false } }; };
@@ -175,9 +187,9 @@
     q._o.forEach(([f, dir]) => { L.sort((a, b) => { const x = (CACHE.get(a) || {})[f], y = (CACHE.get(b) || {})[f]; const c = x === y ? 0 : x === undefined ? 1 : y === undefined ? -1 : x > y ? 1 : -1; return dir === 'desc' ? -c : c; }); });
     if (q._l) L = L.slice(0, q._l); const docs = L.map(docSnap); return { docs, size: docs.length, empty: !docs.length, forEach: f => docs.forEach(f), docChanges: () => docs.map(d => ({ type: 'added', doc: d })), metadata: { fromCache: false } }; }
   async function write(p, data, merge, base) { if (!ME.u || ['viewer'].includes(ME.u.level)) throw Object.assign(new Error('View-only access'), { code: 'permission-denied' });
-    const prev = CACHE.get(p); CACHE.set(p, merge && prev ? Object.assign({}, prev, clone(data)) : clone(data)); notify(p);
+    const prev = CACHE.get(p); CACHE.set(p, merge && prev ? Object.assign({}, prev, clone(data)) : clone(data)); notify(p); SNAP.later();
     try { await api('doc', { method: 'POST', body: { path: p, data, merge: !!merge, sid: SID, base: base || 0 } }); } catch (e) { if (e.code === 'conflict' && e.current) { CACHE.set(p, e.current); notify(p); throw e; } if (e.code === 'permission-denied' || e.code === 'invalid-argument') { if (prev === undefined) CACHE.delete(p); else CACHE.set(p, prev); notify(p); } throw e; } }
-  async function del(p) { const prev = CACHE.get(p); CACHE.delete(p); notify(p); try { await api('doc?path=' + encodeURIComponent(p) + '&sid=' + SID, { method: 'DELETE' }); } catch (e) { if (e.code === 'permission-denied' && prev !== undefined) { CACHE.set(p, prev); notify(p); } throw e; } }
+  async function del(p) { const prev = CACHE.get(p); CACHE.delete(p); notify(p); SNAP.later(); try { await api('doc?path=' + encodeURIComponent(p) + '&sid=' + SID, { method: 'DELETE' }); } catch (e) { if (e.code === 'permission-denied' && prev !== undefined) { CACHE.set(p, prev); notify(p); } throw e; } }
   function docRef(p) { return { id: p.split('/').pop(), path: p, collection: c => query(p + '/' + c), get: async () => { await loadedP; return docSnap(p); }, set: (d, o) => write(p, d, o && o.merge, o && o.base), update: d => write(p, d, true), delete: () => del(p),
     onSnapshot: (cb, err) => { const l = { kind: 'doc', path: p, fire: () => { try { cb(docSnap(p)); } catch (e) { console.error(e); } } }; LIS.add(l); (loadedP || Promise.resolve()).then(() => l.fire(), err); return () => LIS.delete(l); } }; }
   function query(p, o) { const q = Object.assign({ _p: p, _o: [], _w: [], _l: 0 }, o || {}); return { _p: q._p,
@@ -199,8 +211,19 @@
   const upOne = async (body, type) => { let last; for (let a = 0; a < 4; a++) { try { const r = await fetch('/api/blob', { method: 'POST', credentials: 'same-origin', headers: { 'x-type': type }, body }); const j = await r.json().catch(() => ({})); if (r.ok) return j; last = { code: r.status === 403 ? 'not_granted' : r.status === 413 ? 'too_large' : r.status === 402 ? 'subscription' : 'failed', message: j.error }; if (r.status < 500 && r.status !== 429) throw last; } catch (e) { if (e && e.code && e.code !== 'failed') throw e; last = last || { code: 'failed', message: 'Connection lost' }; } await new Promise(z => setTimeout(z, 1500 * (a + 1))); } throw last; };
   const upEv = (name, done, total) => { try { window.dispatchEvent(new CustomEvent('cos-upload', { detail: { name, done, total } })); } catch (e) {} };
   const PART = 48 * 1048576;
+  /* files chosen with no connection: kept on this device under their final id, shown at once, and sent when the connection returns */
+  const UPQ = { busy: false,
+    async keep(file, type) { const id = 'o' + Date.now().toString(36) + Array.from(crypto.getRandomValues(new Uint8Array(10)), x => (x % 36).toString(36)).join('');
+      try { const c = await caches.open('cos-blobs-1'); await c.put('/_blob/' + id, new Response(file, { headers: { 'content-type': type, 'content-length': String(file.size || 0) } })); } catch (e) {}
+      await SNAP.run('readwrite', st => st.put({ id, type, name: file.name || 'file', blob: file, at: Date.now() }), 'up'); setTimeout(() => UPQ.send(), 1000); return { id }; },
+    async pending() { return (await SNAP.run('readonly', st => st.getAll(), 'up')) || []; },
+    async send() { if (this.busy || navigator.onLine === false) return; this.busy = true; try { for (const q of await this.pending()) { try { const r = await fetch('/api/blob', { method: 'POST', credentials: 'same-origin', headers: { 'x-type': q.type, 'x-id': q.id }, body: q.blob });
+            if (r.ok || r.status === 409 || r.status === 400) await SNAP.run('readwrite', st => st.delete(q.id), 'up'); else if (r.status >= 500 || r.status === 429) break; } catch (e) { break; } } } finally { this.busy = false; } } };
+  addEventListener('online', () => setTimeout(() => UPQ.send(), 1500)); setInterval(() => UPQ.send(), 20000); setTimeout(() => UPQ.send(), 4000);
+  window.COS_UPQ = { pending: () => UPQ.pending().then(L => L.length), send: () => UPQ.send() };
   const assets = { upload: async (file, o) => { const type = (o && o.type) || file.type || 'application/octet-stream'; const size = file.size || 0;
-      if (size <= 90 * 1048576) { upEv(file.name, 0, size); const j = await upOne(file, type); upEv(file.name, size, size); return { id: j.id }; }
+      if (size <= 90 * 1048576) { if (navigator.onLine === false) return UPQ.keep(file, type); upEv(file.name, 0, size); let j; try { j = await upOne(file, type); } catch (e) { if (e && e.code === 'failed') return UPQ.keep(file, type); throw e; } upEv(file.name, size, size); return { id: j.id }; }
+      if (navigator.onLine === false) throw { code: 'failed', message: 'Files over 90 MB need a connection' };
       /* large file: sent in parts, each kept if the connection drops – choosing the same file again carries on where it stopped */
       const key = 'cosUp:' + (file.name || '') + ':' + size + ':' + (file.lastModified || 0); let done = []; try { done = JSON.parse(localStorage.getItem(key) || '[]'); } catch (e) {}
       const n = Math.ceil(size / PART); for (let i = 0; i < n; i++) { if (done[i]) { upEv(file.name, Math.min(size, (i + 1) * PART), size); continue; } const j = await upOne(file.slice(i * PART, Math.min(size, (i + 1) * PART)), 'application/octet-stream'); done[i] = j.id; try { localStorage.setItem(key, JSON.stringify(done)); } catch (e) {} upEv(file.name, Math.min(size, (i + 1) * PART), size); }
@@ -268,7 +291,7 @@
         if (a === 'dev') { busy(t, '…'); await api('devices/' + t.dataset.u + '/' + t.dataset.d + '/' + t.dataset.k, { method: 'POST', body: {} }); return panel('sec'); }
         if (a === 'uout') { await api('people/' + P.edit + '/signout', { method: 'POST', body: {} }); t.textContent = '✓ Signed out'; return; }
         if (a === 'impdl') { const rows = [['Name', 'Email / username', 'Level', 'Temporary password', 'Address']].concat(P.imported.filter(x => !x.error).map(x => [x.name, x.login, LVN[x.level] || x.level, x.password, location.origin + '/'])); const csv = rows.map(r => r.map(v => /[",\n]/.test(String(v)) ? '"' + String(v).replace(/"/g, '""') + '"' : v).join(',')).join('\r\n'); const a2 = document.createElement('a'); a2.href = URL.createObjectURL(new Blob([csv], { type: 'text/csv' })); a2.download = 'Construction-OS-logins.csv'; a2.click(); return; }
-        if (a === 'close') return el.remove(); if (a === 'out') { await api('logout', { method: 'POST' }); location.reload(); return; } if (a === 'pw') { el.remove(); return showChange(false); }
+        if (a === 'close') return el.remove(); if (a === 'out') { await api('logout', { method: 'POST' }); OFF.clear(); await SNAP.clear(); try { navigator.serviceWorker && navigator.serviceWorker.controller && navigator.serviceWorker.controller.postMessage('cos-signout'); } catch (x) {} location.reload(); return; } if (a === 'pw') { el.remove(); return showChange(false); }
         if (a === 'new') { P.edit = 'new'; P.made = null; return panel(); } if (a === 'cancel') { P.edit = null; return panel(); } if (a === 'mdone') { P.made = null; return panel(); }
         if (t.dataset.e) { P.edit = t.dataset.e; P.made = null; return panel(); }
         if (a === 'copy') { const m = P.made; const txt = `Construction-OS login\nAddress: ${location.origin}/\n${m.login.includes('@') ? 'Email' : 'Username'}: ${m.login}\nPassword: ${m.pw || '(as agreed)'}\nYou will be asked to choose your own password when you first sign in.`; try { await navigator.clipboard.writeText(txt); t.textContent = '✓ Copied'; } catch (x) { prompt('Copy these details:', txt); } return; }

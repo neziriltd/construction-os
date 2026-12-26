@@ -1021,7 +1021,7 @@ async function dwUploadStart(file){if(!file)return;const isPdf=file.type==='appl
  <label class="lb">Drawing name / number</label><input class="in" id="dw_n" value="${esc(file.name.replace(/\.[^.]+$/,''))}">
  <div class="row"><div class="grow"><label class="lb">Revision</label><input class="in" id="dw_r" placeholder="e.g. C02"></div><div class="grow"><label class="lb">Project</label><select class="in" id="dw_p">${c.projects.map(p=>`<option value="${esc(p.id)}"${p.id===ap?' selected':''}>${esc(p.name)}</option>`).join('')}</select></div></div>
  <div class="sbtns"><button class="btn" data-act="closeSheet">Cancel</button><button class="btn pri" data-act="dwUpload">Upload</button></div>`)}
-async function dwUpload(btn){const file=DV.pending;if(!file)return;if(navigator.onLine===false){toast('Uploading a drawing needs signal – try again when connected');return}const isPdf=file.type==='application/pdf'||/\.pdf$/i.test(file.name);
+async function dwUpload(btn){const file=DV.pending;if(!file)return;const isPdf=file.type==='application/pdf'||/\.pdf$/i.test(file.name);
  const d={id:uid(),name:$('#dw_n').value.trim()||file.name,rev:$('#dw_r').value.trim(),projectId:$('#dw_p').value,kind:isPdf?'pdf':'img',pages:1,scales:DV.pendingScales||{},createdAt:Date.now(),by:me()};
  btn.disabled=true;btn.innerHTML='<span class="spin"></span> Uploading…';
  const a=await cap('assets');
