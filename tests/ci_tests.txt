@@ -84,3 +84,4 @@ engbar_test
 wind_test
 ws2_test
 bkcloud_test
+str4_test

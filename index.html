@@ -24986,9 +24986,9 @@ const ENGAPPS=[
    ['Architecture AI','Generate design options~n;Suggest layouts~n;Identify coordination issues~n;Compare design alternatives~n;Extract building quantities~y~takeoff;Planning documentation~p~reg:planning~Planning applications and conditions registers;Jurisdiction-specific design reviews~p~global~Standards by country as starting points']]},
  {id:'engstr',ic:'🏗',n:'C-OS Structural AI™',p:'Structural calculations, records and checking. Results are for preliminary checks – designs must be checked by a competent engineer.',
   open:[['calcs','📏','Calculations – design & site'],['reg:calc','🧮','Design calculations register'],['reg:designrev','✅','Design reviews'],['reg:tw','🏗','Temporary works register']],
-  S:[['Structures','Reinforced concrete~p~calcs~Bending, shear and links, short columns, anchorage and laps (EC2); deflection and cracking planned;Structural steel~p~calcs~I-section properties, bending, shear and column buckling; connections planned;Timber~n;Masonry~p~calcs~Quantities only;Composite structures~n;Foundations~p~calcs~Pad footing size from bearing;Piles~p~calcs~Single bored pile in clay;Pile caps~n;Rafts~n;Retaining walls~p~calcs~Gravity wall stability;Slabs~p~calcs~Bending reinforcement per metre and mesh; punching shear planned;Beams~y~calcs~Seven standard cases – simply supported, cantilever, fixed and propped;Columns~p~calcs~RC short column axial resistance; steel column buckling;Trusses~n;Bracing~n'],
-   ['Structural calculations','Dead loads~p~calcs~Typed into the beam calculation;Live loads~p~calcs~Typed into the beam calculation;Wind loads~y~calcs~Peak velocity pressure by height and terrain and net force on a building (EN 1991-1-4 recommended values; flat ground);Snow loads~p~calcs~UK NA ground snow and pitched-roof load; drifting planned;Seismic loads~n;Thermal loads~n;Load combinations~y~calcs~EN 1990 with UK National Annex – ULS 6.10/6.10a/6.10b, wind, SLS;Deflection~y~calcs~Seven standard beam cases;Stability~n;Buckling~p~calcs~Steel column flexural buckling (EC3);Modal analysis~n;Structural dynamics~n;Finite element analysis~n'],
-   ['Reinforcement','Bar placement~n;Bar diameters~y~calcs;Cover~p~calcs~Used for effective depth; durability cover not chosen for you;Spacing~y~calcs~Bar spacing for the steel area needed;Lap lengths~y~calcs~EC2, α1–α5 taken as 1 (conservative);Anchorage~y~calcs~EC2 basic and design anchorage;Hooks~n;Links~p~calcs~Shear links by the variable strut method (EC2);Mesh~y~calcs~BS 4483 A and B meshes – lightest that works;Bar bending schedules~p~calcs~BS 8666 shape codes 00, 11 and 21; more shapes planned;Reinforcement quantities~y~drawings~From drawings and the calculator;Reinforcement drawings~n'],
+  S:[['Structures','Reinforced concrete~y~calcs~Bending, shear and links, short columns, anchorage and laps, span/depth deflection, crack width (EC2);Structural steel~p~calcs~I-section properties, bending, shear and column buckling; connections planned;Timber~n;Masonry~p~calcs~Quantities only;Composite structures~n;Foundations~p~calcs~Pad footing size from bearing;Piles~p~calcs~Single bored pile in clay;Pile caps~n;Rafts~n;Retaining walls~p~calcs~Gravity wall stability;Slabs~p~calcs~Bending reinforcement per metre and mesh; punching shear planned;Beams~y~calcs~Seven standard cases – simply supported, cantilever, fixed and propped;Columns~p~calcs~RC short column axial resistance; steel column buckling;Trusses~n;Bracing~n'],
+   ['Structural calculations','Dead loads~y~calcs~Loads calculator: slab self-weight and build-up, per m² and on a tributary area;Live loads~y~calcs~Imposed load with EN 1990 ULS (6.10), characteristic and quasi-permanent combinations;Wind loads~y~calcs~Peak velocity pressure by height and terrain and net force on a building (EN 1991-1-4 recommended values; flat ground);Snow loads~p~calcs~UK NA ground snow and pitched-roof load; drifting planned;Seismic loads~n;Thermal loads~n;Load combinations~y~calcs~EN 1990 with UK National Annex – ULS 6.10/6.10a/6.10b, wind, SLS;Deflection~y~calcs~Seven standard beam cases;Stability~n;Buckling~p~calcs~Steel column flexural buckling (EC3);Modal analysis~n;Structural dynamics~n;Finite element analysis~n'],
+   ['Reinforcement','Bar placement~n;Bar diameters~y~calcs;Cover~y~calcs~Nominal cover to EC2 4.4 (bond, Table 4.4N durability, Δcdev); BS 8500 for UK designs;Spacing~y~calcs~Bar spacing for the steel area needed;Lap lengths~y~calcs~EC2, α1–α5 taken as 1 (conservative);Anchorage~y~calcs~EC2 basic and design anchorage;Hooks~n;Links~p~calcs~Shear links by the variable strut method (EC2);Mesh~y~calcs~BS 4483 A and B meshes – lightest that works;Bar bending schedules~p~calcs~BS 8666 shape codes 00, 11 and 21; more shapes planned;Reinforcement quantities~y~drawings~From drawings and the calculator;Reinforcement drawings~n'],
    ['Steel engineering','Steel sections~p~calcs~Properties from dimensions – no section catalogue yet;Connection design~n;Bolting~n;Welding~n;Structural detailing~n;Connection schedules~n;Fabrication information~n'],
    ['Structural AI','Assist calculation preparation~n;Check input completeness~p~calcs~Calculations wait for every figure;Identify possible inconsistencies~n;Suggest design alternatives~n;Generate calculation reports~y~reg:calc~Numbered calculation records, checked and printed;Link calculations to drawings~p~reg:calc~Records can be linked']]},
  {id:'engciv',ic:'🛣',n:'C-OS Civil & Infrastructure AI™',p:'Surveying, ground models, earthworks, drainage and infrastructure records.',
@@ -26562,6 +26562,66 @@ function bkCloudCard(I){const ago=t=>{const h=(Date.now()-t)/36e5;return h<1?'le
   <div class="row" style="margin-top:8px"><button class="btn pri" data-act="bkCloudNow">☁ Back up to the cloud now</button></div></div>`}
 H.bkCloudNow=async t=>{if(t)t.disabled=true;try{const s=await bkCloudRun();toast('☁ Cloud backup made – '+s.records+' rows, '+fmtSize(s.bytes));bkSheet()}catch(e){toast(e.message||'Cloud backup failed');if(t)t.disabled=false}};
 {const _s=bkSheet;bkSheet=async function(){const r=await _s.apply(this,arguments);try{const I=await bkCloudInfo();const sh=document.querySelector('#sheet .us');if(sh&&!sh.querySelector('.bkcloud')){const h=sh.querySelector('h3');(h||sh).insertAdjacentHTML(h?'afterend':'afterbegin',bkCloudCard(I))}}catch(e){console.error(e)}return r}}
+</script>
+
+<script>
+/* ---------- STRUCTURAL 4: loads, concrete cover and deflection ----------
+   • Loads: dead load from a slab and its build-up, imposed load as typed, combined to EN 1990 (6.10) for ULS and the characteristic
+     and quasi-permanent SLS combinations; per m² and over a tributary area (a column or wall load).
+   • Cover: nominal cover to EN 1992-1-1 4.4.1 with cmin,dur from Table 4.4N (recommended values) by exposure and structural class.
+   • Deflection: span/effective depth check to EN 1992-1-1 7.4.2 (expressions 7.16a/b, Table 7.4N K factors) with the 7.4.2(2)
+     adjustments. Recommended values only – the UK National Annex and BS 8500 can differ; a competent engineer checks the design. */
+const S4_F=(x,d)=>Number(x).toFixed(d);
+const COV_EXP=['X0','XC1','XC2/XC3','XC4','XD1/XS1','XD2/XS2','XD3/XS3'];
+const COV_T={S1:[10,10,10,15,20,25,30],S2:[10,10,15,20,25,30,35],S3:[10,10,20,25,30,35,40],S4:[10,15,25,30,35,40,45],S5:[15,20,30,35,40,45,50],S6:[20,25,35,40,45,50,55]};
+const DEF_K={ss:[1.0,'Simply supported beam or slab'],end:[1.3,'End span of a continuous beam or slab'],int:[1.5,'Interior span of a continuous beam or slab'],flat:[1.2,'Flat slab (longer span)'],cant:[0.4,'Cantilever']};
+function s4ld(fck,rho,rhoc,K){const r0=Math.sqrt(fck)*1e-3,sf=Math.sqrt(fck);if(rho<=r0)return K*(11+1.5*sf*r0/rho+3.2*sf*Math.pow(r0/rho-1,1.5));return K*(11+1.5*sf*r0/(rho-rhoc)+sf/12*Math.sqrt(rhoc/r0))}
+const STR4_CALCS=[
+ {id:'loads',cat:'Structures',ic:'⚖',n:'Loads – dead, imposed and combinations',d:'Dead load from a slab and finishes, imposed load, EN 1990 ULS (6.10) and SLS combinations, per m² and on a tributary area.',
+  i:[['t','Slab thickness','mm',200],['dens','Slab material weight density','kN/m³',25],['fin','Finishes / screed','kN/m²',1.2],['svc','Ceiling and services','kN/m²',0.5],['part','Partitions allowance','kN/m²',1.0],
+     ['qk','Imposed load qk (EN 1991-1-1 Table 6.2 / National Annex)','kN/m²',2.5],['gG','Partial factor γG','',1.35],['gQ','Partial factor γQ','',1.5],['psi2','ψ2 for the use category','',0.3],['area','Tributary area','m²',30]],
+  run:v=>{const t=+v.t,dens=+v.dens;if(!(t>0)||!(dens>0))return {rows:[['Give the slab thickness and weight density','','']],pass:false};
+   const slab=t/1000*dens,gk=slab+(+v.fin||0)+(+v.svc||0)+(+v.part||0),qk=+v.qk||0,uls=(+v.gG||1.35)*gk+(+v.gQ||1.5)*qk,sls=gk+qk,qp=gk+(+v.psi2||0)*qk,A=+v.area||0;
+   return {rows:[['Slab self-weight',S4_F(slab,2),'kN/m²'],['Dead load gk (slab + finishes + services + partitions)',S4_F(gk,2),'kN/m²'],['Imposed load qk',S4_F(qk,2),'kN/m²'],
+     ['ULS design load (6.10)',S4_F(uls,2),'kN/m²'],['SLS characteristic gk + qk',S4_F(sls,2),'kN/m²'],['SLS quasi-permanent gk + ψ2·qk',S4_F(qp,2),'kN/m²'],
+     ['ULS load on the tributary area',S4_F(uls*A,1),'kN'],['SLS characteristic load on the tributary area',S4_F(sls*A,1),'kN']],
+    fx:'gk = t · γconc + finishes + services + partitions\nULS (EN 1990 eq. 6.10) = γG·gk + γQ·qk;  SLS characteristic = gk + qk;  quasi-permanent = gk + ψ2·qk\nArea load × tributary area = load on the column or wall from this floor.\nOne variable action only. Take γ and ψ from your National Annex (the UK NA also allows 6.10a/6.10b) and qk for the use category from EN 1991-1-1 Table 6.2 / NA.'}}},
+ {id:'cover',cat:'Structures',ic:'🧱',n:'Concrete cover – nominal cover (EC2 4.4)',d:'Nominal cover from bond, durability (Table 4.4N) and the fixing tolerance.',
+  i:[['exp','Exposure class','','XC1',{o:COV_EXP.map(x=>[x,x])}],['sc','Structural class (S4 for 50 years)','','S4',{o:Object.keys(COV_T).map(k=>[k,k])}],['phi','Bar diameter φ','mm',16],['dev','Fixing tolerance Δcdev','mm',10]],
+  run:v=>{const row=COV_T[v.sc]||COV_T.S4,ix=Math.max(0,COV_EXP.indexOf(v.exp)),dur=row[ix],b=+v.phi||0,dev=+v.dev;if(!(b>0))return {rows:[['Give the bar diameter','','']],pass:false};
+   const cmin=Math.max(b,dur,10),cnom=cmin+(dev>=0?dev:10);
+   return {rows:[['cmin,b for bond (= φ)',S4_F(b,0),'mm'],['cmin,dur from Table 4.4N ('+v.exp+', '+v.sc+')',S4_F(dur,0),'mm'],['cmin = max(cmin,b; cmin,dur; 10 mm)',S4_F(cmin,0),'mm'],['Nominal cover cnom = cmin + Δcdev',S4_F(cnom,0),'mm']],
+    fx:'cnom = cmin + Δcdev;  cmin = max(cmin,b; cmin,dur + Δcdur,γ − Δcdur,st − Δcdur,add; 10 mm), with the Δ terms taken as 0\ncmin,dur from EN 1992-1-1 Table 4.4N (recommended values). Raise the structural class for a 100-year life, lower it for higher strength classes (Table 4.3N).\nIn the UK, durability cover comes from BS 8500 and the UK National Annex – use those for a UK design; add fire cover (EN 1992-1-2) separately.'}}},
+ {id:'deflect',cat:'Structures',ic:'📏',n:'Deflection – span/depth check (EC2 7.4.2)',d:'Limiting span/effective depth for an RC beam or slab against the actual ratio.',
+  i:[['sys','Structural system','','ss',{o:Object.entries(DEF_K).map(([k,x])=>[k,x[1]])}],['fck','Concrete fck','MPa',30],['rho','Tension steel needed ρ = As,req / bd','%',0.5],['rhoc','Compression steel ρ\'','%',0],
+     ['L','Span (cantilever: length)','m',6],['d','Effective depth d','mm',300],['ratio','As,prov / As,req','',1],['flg','Flanged section with b / bw > 3','','no',{o:[['no','No'],['yes','Yes']]}]],
+  run:v=>{const K=(DEF_K[v.sys]||DEF_K.ss)[0],fck=+v.fck,rho=(+v.rho)/100,rhoc=(+v.rhoc||0)/100,L=+v.L,d=+v.d;if(!(fck>0)||!(rho>0)||!(L>0)||!(d>0))return {rows:[['Give fck, ρ, span and d','','']],pass:false};
+   const base=s4ld(fck,rho,rhoc,K),fs=Math.min(Math.max(+v.ratio||1,1),1.5),ff=v.flg==='yes'?0.8:1,fl=(L>7&&v.sys!=='cant'&&v.sys!=='flat')?7/L:(L>8.5&&v.sys==='flat')?8.5/L:1,lim=base*fs*ff*fl,act=L*1000/d,ok=act<=lim;
+   return {rows:[['ρ0 = √fck × 10⁻³',S4_F(Math.sqrt(fck)*0.1,3),'%'],['Basic limiting l/d (K = '+K+')',S4_F(base,1),''],['Steel stress factor (As,prov/As,req, max 1.5)',S4_F(fs,2),''],['Flange factor',S4_F(ff,2),''],['Long-span factor',S4_F(fl,3),''],
+     ['Limiting l/d',S4_F(lim,1),''],['Actual l/d',S4_F(act,1),''],['Result',ok?'✅ Passes':'❌ Fails – deeper section, more steel or a deflection calculation','']],pass:ok,
+    fx:'ρ0 = √fck × 10⁻³\nρ ≤ ρ0: l/d = K [11 + 1.5 √fck ρ0/ρ + 3.2 √fck (ρ0/ρ − 1)^1.5]   (7.16a)\nρ > ρ0: l/d = K [11 + 1.5 √fck ρ0/(ρ − ρ′) + (1/12) √fck √(ρ′/ρ0)]   (7.16b)\n× As,prov/As,req (≤ 1.5), × 0.8 for flanged b/bw > 3, × 7/L for spans over 7 m (8.5/L for flat slabs over 8.5 m)\nK from Table 7.4N (recommended values). A pass means a deflection calculation is not needed under 7.4.2 – not that the member is designed.'}}}];
+STR4_CALCS.forEach(c=>{const i=CL.findIndex(x=>x.id===c.id);if(i>=0)CL.splice(i,1,c);else CL.push(c);CL_BY[c.id]=c});
+</script>
+
+<script>
+/* ---------- STRUCTURAL 5: crack width – EN 1992-1-1 7.3.4 for a rectangular section in bending, from the steel stress under the
+   quasi-permanent load. fct,eff = fctm and Ecm from Table 3.1 (fck ≤ 50 MPa), cracked elastic neutral axis with αe = Es/Ecm,
+   k1 = 0.8, k2 = 0.5, k3 = 3.4, k4 = 0.425 (recommended values). Bars at spacing ≤ 5(c + φ/2) assumed. */
+const S5_F=(x,d)=>Number(x).toFixed(d);
+const STR5_CALCS=[
+ {id:'crack',cat:'Structures',ic:'🪨',n:'Crack width – RC beam or slab (EC2 7.3.4)',d:'Calculated crack width wk from the steel stress under quasi-permanent load, against the limit.',
+  i:[['b','Width b','mm',1000],['h','Overall depth h','mm',250],['d','Effective depth d','mm',205],['As','Tension steel As','mm²',785],['phi','Bar diameter φ','mm',10],['c','Cover to the tension bars c','mm',40],
+     ['fck','Concrete fck (≤ 50)','MPa',30],['ss','Steel stress σs (quasi-permanent)','MPa',250],['kt','Load duration kt (0.4 long term, 0.6 short)','',0.4],['wmax','Crack width limit wmax','mm',0.3]],
+  run:v=>{const b=+v.b,h=+v.h,d=+v.d,As=+v.As,phi=+v.phi,c=+v.c,fck=+v.fck,ss=+v.ss,kt=+v.kt||0.4,wmax=+v.wmax||0.3,Es=200000;
+   if(!(b>0&&h>0&&d>0&&d<h&&As>0&&phi>0&&c>=0&&fck>0&&fck<=50&&ss>0))return {rows:[['Give b, h, d < h, As, φ, c, fck ≤ 50 and σs','','']],pass:false};
+   const fctm=0.3*Math.pow(fck,2/3),Ecm=22000*Math.pow((fck+8)/10,0.3),ae=Es/Ecm,rho=As/(b*d),x=d*(-ae*rho+Math.sqrt(Math.pow(ae*rho,2)+2*ae*rho));
+   const hce=Math.min(2.5*(h-d),(h-x)/3,h/2),Ace=b*hce,rpe=As/Ace,e1=(ss-kt*fctm/rpe*(1+ae*rpe))/Es,emin=0.6*ss/Es,eps=Math.max(e1,emin);
+   const sr=3.4*c+0.8*0.5*0.425*phi/rpe,wk=sr*eps,ok=wk<=wmax;
+   return {rows:[['fctm',S5_F(fctm,2),'MPa'],['Ecm',S5_F(Ecm/1000,1),'GPa'],['Modular ratio αe',S5_F(ae,2),''],['Neutral axis depth x (cracked)',S5_F(x,1),'mm'],['hc,eff',S5_F(hce,1),'mm'],
+     ['ρp,eff = As / Ac,eff',S5_F(rpe,4),''],['εsm − εcm',(eps*1000).toFixed(3)+(e1<emin?' (0.6σs/Es governs)':''),'‰'],['sr,max',S5_F(sr,1),'mm'],['Crack width wk',S5_F(wk,3),'mm'],
+     ['Result',ok?'✅ Within '+wmax+' mm':'❌ Over '+wmax+' mm – more or smaller bars, or lower stress','']],pass:ok,
+    fx:'fctm = 0.30 fck^(2/3);  Ecm = 22 [(fck + 8)/10]^0.3 GPa;  αe = Es/Ecm\nx = d [−αeρ + √((αeρ)² + 2αeρ)];  hc,ef = min{2.5(h − d); (h − x)/3; h/2};  ρp,eff = As / (b·hc,ef)\nεsm − εcm = [σs − kt fct,eff/ρp,eff (1 + αe ρp,eff)] / Es ≥ 0.6 σs/Es   (7.9)\nsr,max = k3 c + k1 k2 k4 φ / ρp,eff = 3.4c + 0.17 φ/ρp,eff   (7.11)\nwk = sr,max (εsm − εcm)   (7.8)\nRecommended values; wmax from Table 7.1N or your National Annex. Valid for bar spacing ≤ 5(c + φ/2).'}}}];
+STR5_CALCS.forEach(c=>{const i=CL.findIndex(x=>x.id===c.id);if(i>=0)CL.splice(i,1,c);else CL.push(c);CL_BY[c.id]=c});
 </script>
 
 </body>
