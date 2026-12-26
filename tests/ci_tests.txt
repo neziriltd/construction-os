@@ -120,3 +120,4 @@ dewater_test
 raftwink_test
 compbeam_test
 masonry_test
+sheetpile_test
