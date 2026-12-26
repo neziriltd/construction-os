@@ -111,3 +111,4 @@ speed_test
 timber_test
 frame2d_test
 seismic_test
+pilecap_test
