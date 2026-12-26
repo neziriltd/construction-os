@@ -24998,7 +24998,7 @@ const ENGAPPS=[
    ['Infrastructure','Roads~n;Highways~n;Bridges~n;Railways~n;Tunnels~p~reg:tbm~TBM / tunnel progress register;Airports~n;Ports~n;Marine works~p~reg:marops~Marine operations register;Utilities~n;Drainage~p~calcs~Pipe fall, run-off, soakaway (BRE 365 method), attenuation, part-full and open-channel flow;Underground services~n;Flood defences~n'],
    ['Highway and road design','Alignments~y~calcs~Horizontal alignment from IPs with circular curves: key points, setting-out table, chainage and offset of any point (no transitions yet);Profiles~y~calcs~Vertical profile from VIPs with parabolic curves: grades, K, high/low points and levels at any chainage;Corridors~n;Cross-sections~n;Pavements~n;Junctions~n;Roundabouts~n;Road drainage~n;Highway setting out~y~calcs~Curve angles and chords, and full setting-out tables from the horizontal alignment and vertical profile'],
    ['Drainage and hydraulics','Pipe networks~n;Manholes~p~drawings~Counted and measured in take-off;Culverts~p~calcs~Open-channel flow capacity (Manning); inlet and outlet losses not included;Attenuation systems~p~calcs~Storage volume by the modified rational method; hydrograph modelling planned;Hydraulic calculations~y~calcs~Colebrook-White pipe-full capacity, part-full pipe and open-channel flow (Manning), pipe fall;Hydrology~p~calcs~Rational method run-off;Flood modelling~n;Pressure networks~n'],
-   ['Geotechnical','Borehole logs~n;Trial pits~n;Soil profiles~n;Groundwater~n;Bearing capacity~y~calcs~EC7 Annex D drained and undrained, DA1-C2 factors;Settlement~y~calcs~Consolidation settlement (mv or Cc), settlement over time (Terzaghi), immediate elastic settlement (Steinbrenner), plus monitoring points register;Slope stability~y~calcs~Infinite slope, and circular slips by the Bishop simplified method with a critical-circle search;Retaining walls~y~calcs~Gravity and RC cantilever walls: overturning, sliding and bearing pressure;Pile analysis~y~calcs~Single piles in clay (α method) and in sand or gravel (β method) with EC7 DA1-C2 design resistance;Excavation stability~y~calcs~Undrained vertical cut in clay (Taylor) with edge surcharge and tension cracks, and the steepest batter in sand or gravel dry or with seepage – a first check, not a temporary works design;Ground movement~p~reg:settle~Monitoring points register'],
+   ['Geotechnical','Borehole logs~n;Trial pits~n;Soil profiles~n;Groundwater~y~calcs~Dewatering flow to an excavation as an equivalent well – Sichardt radius of influence, Dupuit–Thiem flow unconfined or confined – and wells needed;Bearing capacity~y~calcs~EC7 Annex D drained and undrained, DA1-C2 factors;Settlement~y~calcs~Consolidation settlement (mv or Cc), settlement over time (Terzaghi), immediate elastic settlement (Steinbrenner), plus monitoring points register;Slope stability~y~calcs~Infinite slope, and circular slips by the Bishop simplified method with a critical-circle search;Retaining walls~y~calcs~Gravity and RC cantilever walls: overturning, sliding and bearing pressure;Pile analysis~y~calcs~Single piles in clay (α method) and in sand or gravel (β method) with EC7 DA1-C2 design resistance;Excavation stability~y~calcs~Undrained vertical cut in clay (Taylor) with edge surcharge and tension cracks, and the steepest batter in sand or gravel dry or with seepage – a first check, not a temporary works design;Ground movement~p~reg:settle~Monitoring points register'],
    ['Civil AI','Earthwork quantity calculations~y~calcs;Survey data analysis~p~calcs~Level book checks (not AI);Terrain comparison~n;Alignment checks~n;Drainage design assistance~n;Infrastructure coordination~n;Geotechnical reporting~n']]},
  {id:'engmep',ic:'⚡',n:'C-OS MEP AI™',p:'Mechanical, electrical, plumbing, HVAC and fire. Today: pipe and cable take-off, commissioning and asset records. Design tools are planned.',
   open:[['drawings','📏','Pipe & cable take-off'],['reg:comm','🔌','Commissioning'],['reg:asset','🏷','Asset register (O&M)'],['reg:ppm','🛠','PPM schedule']],
@@ -27401,6 +27401,28 @@ const GEO7_CALCS=[
      ['Plan width of the batter, dry / seepage',EXS_F(H/Math.tan(bd*Math.PI/180),2)+' / '+EXS_F(H/Math.tan(bw*Math.PI/180),2),'m'],['Result','a vertical face in sand or gravel is not stable without support','','bad']],
     fx:'Infinite slope, c′ = 0: dry tan β = tan φ′ / F;  seepage parallel to the face tan β = (γ′/γsat)·tan φ′ / F, γ′ = γsat − 9.81\nBatter ratio given as horizontal : vertical.\n'+note}}}];
 GEO7_CALCS.forEach(c=>{const i=CL.findIndex(x=>x.id===c.id);if(i>=0)CL.splice(i,1,c);else CL.push(c);CL_BY[c.id]=c});
+</script>
+
+<script>
+/* ---------- GEOTECHNICAL 8: groundwater – dewatering flow to an excavation treated as one equivalent well.
+   Equivalent radius re = √(A/π); radius of influence by Sichardt R0 = 3000·s·√k, measured from the edge (R = R0 + re);
+   steady flow by Dupuit–Thiem: unconfined Q = πk(H² − h²)/ln(R/re), confined Q = 2πkDs/ln(R/re). Gives a first estimate of the
+   pumping rate and the number of wells; permeability from a pumping test governs. */
+const DW_F=(x,d)=>Number(x).toFixed(d);
+const GEO8_CALCS=[
+ {id:'dewater',cat:'Geotechnical',ic:'💧',n:'Groundwater – dewatering flow to an excavation',d:'Pumping rate to lower groundwater under a dig (equivalent well, Sichardt radius, Dupuit–Thiem), unconfined or confined, and wells needed.',
+  i:[['aq','Aquifer','','unc',{o:[['unc','Unconfined (water table)'],['con','Confined (under a clay layer)']]}],
+     ['k','Permeability k','m/s',0.0001],['H','Water table height above the impermeable base (unconfined)','m',10],['D','Aquifer thickness (confined)','m',6],
+     ['s','Drawdown needed at the dig','m',4],['L','Excavation length','m',20],['B','Excavation width','m',10],['qw','Yield of one well','l/s',3]],
+  run:v=>{const k=+v.k,s=+v.s,L=+v.L,B=+v.B,qw=+v.qw;if(!(k>0&&s>0&&L>0&&B>0))return {rows:[['Give permeability, drawdown and plan size','','']],pass:false};
+   const re=Math.sqrt(L*B/Math.PI),R0=3000*s*Math.sqrt(k),R=R0+re,ln=Math.log(R/re);let Q;
+   if(v.aq==='con'){const D=+v.D;if(!(D>0))return {rows:[['Give the aquifer thickness','','']],pass:false};Q=2*Math.PI*k*D*s/ln}
+   else{const H=+v.H;if(!(H>s))return {rows:[['The drawdown must be less than the water table height above the base','','']],pass:false};const h=H-s;Q=Math.PI*k*(H*H-h*h)/ln}
+   const ls=Q*1000,n=qw>0?Math.ceil(ls/qw):null;
+   return {rows:[['Equivalent radius of the dig',DW_F(re,2),'m'],['Radius of influence (from the dig edge)',DW_F(R0,1),'m'],['Flow to pump',DW_F(ls,2)+' l/s  ('+DW_F(Q*3600,1)+' m³/h)',''],
+     ['Wells needed at '+qw+' l/s each',n==null?'–':String(n),''],['Water to discharge per day',DW_F(Q*86400,0),'m³']],
+    fx:(v.aq==='con'?'Confined: Q = 2πkDs / ln(R/re)':'Unconfined: Q = πk(H² − h²) / ln(R/re), h = H − s')+'\nre = √(L·B/π);  R = re + 3000·s·√k (Sichardt, k in m/s)\nA first estimate for planning: permeability from a pumping test governs. Allow for settlement of nearby structures as the water table falls, and get the discharge consent before pumping to a sewer or watercourse.'}}}];
+GEO8_CALCS.forEach(c=>{const i=CL.findIndex(x=>x.id===c.id);if(i>=0)CL.splice(i,1,c);else CL.push(c);CL_BY[c.id]=c});
 </script>
 
 </body>
