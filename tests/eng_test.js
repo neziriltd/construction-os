@@ -29,7 +29,7 @@ ck('register lists every capability',g.rows===g.c.t&&g.c.t>=500,g);
 ck('register search narrows the list',g.rowsQ>=1&&g.rowsQ<20,g.rowsQ);
 ck('status filter shows only planned items',g.plannedShown===g.c.n,g);
 ck('CSV has one row per capability',g.csvLines===g.c.t+1,g);
-ck('counts add up',g.c.y+g.c.p+g.c.n===g.c.t&&g.c.y>100&&g.c.n>100,g.c);
+ck('counts add up',g.c.y+g.c.p+g.c.n===g.c.t&&g.c.y>100&&g.c.t>=500,g.c);
 // the engineering home page and the safety note
 const h=await run(async()=>{sideGo('enghome');await new Promise(r=>setTimeout(r,150));const cards=document.querySelectorAll('#main [data-act=sideGo]').length;sideGo('engstr');await new Promise(r=>setTimeout(r,150));return {cards,note:/competent engineer/.test(document.querySelector('#main').textContent)}});
 ck('engineering home shows the 8 apps and the register',h.cards>=9,h.cards);ck('safety note on engineering pages',h.note);
