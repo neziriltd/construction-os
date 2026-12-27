@@ -24969,7 +24969,7 @@ const ENGAPPS=[
    ['3D CAD','Extrusion~y~cadlist~EXTRUDE closed shapes (with base level); plan to 3D for walls and slabs;Revolve~y~cadlist~REVOLVE a profile about a line, any angle;Sweep~y~cadlist~SWEEP a profile along a path, mitred corners;Loft~y~cadlist~LOFT between profiles at heights;Solid modelling~y~cadlist~MODEL3D: extrude, revolve, sweep, loft, box, cylinder, sphere, cone; saved with the drawing;Surface modelling~y~cadlist~PLANESURF, EXTSURF, RULESURF and open revolves;Mesh modelling~y~cadlist~Meshes from booleans and STL / OBJ / GLB, MESHSMOOTH;Boolean operations~y~cadlist~UNION, SUBTRACT, INTERSECT (exact mesh booleans);Sectioning~y~cadlist~SECTIONPLANE: plan or vertical cuts written into the drawing; section box in the 3D viewer;Parametric constraints~y~cadlist~CONSTRAINT: horizontal, vertical, parallel, perpendicular, equal, joined, fixed; driving length and angle;3D transformations~y~cadlist~3DMOVE, 3DROTATE, 3DSCALE, MIRROR3D;Materials~y~cadlist~10 materials with density, or your own colour;Basic rendering~y~cadlist~RENDER: lit, shadowed image; shaded, wireframe and X-ray in the viewer'],
    ['Specialist toolsets','General CAD~y~cadlist;Architectural CAD~y~cadlist~Walls (MLINE), DOOR, WINDOW, STAIR, ROOMTAG and room schedule;Mechanical CAD~y~cadlist~ISO BOLT, NUT, WASHER; TOLERANCE frames; fillet, chamfer, centre marks;Electrical CAD~y~cadlist~ELSYM symbol library, WIRENUM, cable schedule;MEP CAD~y~cadlist~DUCT and PIPE double lines from centrelines, duct schedule;Plant and piping CAD~y~cadlist~PIPE with DN sizes and line numbers, VALVE, FLANGE, LINELIST;Map and GIS CAD~y~cadlist~GEOIMPORT GeoJSON and Shapefile, GEOEXPORT GeoJSON, GEOMAP on a live map;Raster drawing conversion~y~cadlist~RASTERTRACE: dark areas of a picture become closed outlines (check and tidy);Survey CAD~y~cadlist~SURVEYIN points with levels and line coding; SURVEYOUT setting-out tables'],
    ['CAD AI','Interpret drawing instructions~y~cadlist~DO: plain-English instructions (rule-based); AI sketch when the AI key is set;Suggest commands~y~cadlist~SUGGEST for the selection and the commands you use; did-you-mean for typos;Generate basic geometry~y~cadlist~DO draws rectangles, circles, lines, grids, polygons, rows, text; AI sketch too;Identify possible drawing errors~y~cadlist~CHECK: 9 rule-based checks (not AI) plus AUDIT;Compare revisions~y~cadlist~COMPARE against any revision, version or drawing (geometry comparison, not AI);Suggest drawing corrections~y~cadlist~CHECK suggests a fix for each problem; fix one group or all safe ones in one undo step;Extract measurements~y~cadlist~DATAEXTRACTION to CSV;Generate drawing schedules~y~cadlist~Room, door, window and block schedules, TABLE and data extraction;CAD automation~y~cadlist~Scripts, macros and named commands; one undo for a whole run;Scripts for approved execution~y~cadlist~Every run previewed and approved; company setting: only administrator-approved scripts'],
-   ['File compatibility (tested)','DWG~p~cadlist~Our own reader opens DWG 2000, 2004, 2010, 2013 and 2018 (lines, arcs, circles, polylines with bulges, ellipses, splines, points, text, hatch outlines, blocks, dimensions, layers) in Drawings and C-OS CAD; DWG 2007, multilines and saving as DWG are being built; DWG 2007, hatches, multilines and saving as DWG are being built;DXF~y~cadlist~Import and export;DGN~p~cadlist~Our own reader opens DGN V7 files (2D and 3D: lines, line strings, shapes, arcs, circles, ellipses, text, cells) in Drawings and C-OS CAD; DGN V8 reading and saving as DGN are being built;STEP~y~cadlist~IMPORT3D through OpenCascade (LGPL, loaded on demand);IGES~y~cadlist~IMPORT3D through OpenCascade (LGPL, loaded on demand);STL~y~cadlist~Import and export (EXPORT3D / IMPORT3D);OBJ~y~cadlist~Import and export (EXPORT3D / IMPORT3D);GLB~y~cadlist~Import and export (EXPORT3D / IMPORT3D);SVG~y~cadlist~Export, and SVGIN import at any scale;PDF~y~cadlist~Export to scale; markups in Drawings & PDFs']]},
+   ['File compatibility (tested)','DWG~p~cadlist~Our own reader opens DWG 2000, 2004, 2010, 2013 and 2018 (lines, arcs, circles, polylines with bulges, ellipses, splines, points, text, hatch outlines, blocks, dimensions, layers) in Drawings and C-OS CAD; C-OS CAD saves DWG 2000 with our own writer (layers, colours, lines, polylines, arcs, circles, text, points). Reading DWG 2007 and saving blocks and hatches in DWG are being built; DWG 2007, multilines and saving as DWG are being built; DWG 2007, hatches, multilines and saving as DWG are being built;DXF~y~cadlist~Import and export;DGN~p~cadlist~Our own reader opens DGN V7 files (2D and 3D: lines, line strings, shapes, arcs, circles, ellipses, text, cells) in Drawings and C-OS CAD; DGN V8 reading and saving as DGN are being built;STEP~y~cadlist~IMPORT3D through OpenCascade (LGPL, loaded on demand);IGES~y~cadlist~IMPORT3D through OpenCascade (LGPL, loaded on demand);STL~y~cadlist~Import and export (EXPORT3D / IMPORT3D);OBJ~y~cadlist~Import and export (EXPORT3D / IMPORT3D);GLB~y~cadlist~Import and export (EXPORT3D / IMPORT3D);SVG~y~cadlist~Export, and SVGIN import at any scale;PDF~y~cadlist~Export to scale; markups in Drawings & PDFs']]},
  {id:'engpdf',ic:'📑',n:'C-OS PDF & Bluebeam AI™',p:'Construction PDFs and drawings: open, edit, mark up, measure to scale, review and take off quantities.',
   open:[['drawings','🗺','Drawings & PDFs – markups & measuring'],['pdftools','🧰','PDF Tools'],['takeoff','📦','Take-off – bill of quantities'],['qto','💷','Estimate builder (Finance)'],['docsreview','🔎','C-OS Docs Review']],
   S:[['PDF management','Open~y~drawings;Create~y~pdftools;Edit~y~drawings~Edit text in place (exported PDFs are flattened); ✏ Edit turns the page into CAD with colours kept;Combine~y~pdftools;Split~y~pdftools;Extract~y~pdftools;Insert~y~pdftools~Blank pages, other PDFs or pictures after any page;Rotate~y~pdftools;Crop~y~pdftools;Compress~y~pdftools;OCR~y~pdftools~Scan to PDF and document reading;Search~y~drawings~Find words on the drawing, highlight every hit, turn hits into markups;Bookmarks~y~drawings~Name pages in the drawing viewer; written into the exported PDF as its bookmarks;Hyperlinks~y~drawings~Web, page and drawing links; clickable in the exported PDF;Digital signatures~y~pdftools~🔏 Certificate signatures (PKCS#7, SHA-256) with your .p12 or a personal certificate; several people can sign in turn; 🛡 Check signatures; checked with pyHanko;Secure redaction~y~pdftools;Batch conversion~y~pdftools~📚 Batch: one job on many PDFs, Word, Excel, PowerPoint or pictures – convert, combine, compress, number, watermark, rotate, to office files; one zip;PDF/A export~y~pdftools~🗄 PDF/A-2b archive copies: keeps the text when fonts are embedded, otherwise page pictures; copies pass the veraPDF validator;Drawing comparison~y~pdftools;Drawing overlays~y~drawings~Overlay another drawing in red, nudge and fade it'],
@@ -28266,6 +28266,217 @@ document.head.insertAdjacentHTML('beforeend',`<style id="qadk_css">#qat.qadocked
 window.COS_QADOCK={dock,target};
 }catch(e){console.warn('qadock',e)}})();
 
+</script>
+
+<script>
+/* ---------- CAD 4: save as AutoCAD DWG (2000 format, AC1015) – our own writer, written from the published DWG file format description.
+   Writes a complete drawing database: file header and section locators, header variables, classes, the symbol tables (layers with
+   colours and on/off, the Continuous/ByLayer/ByBlock line types, Standard text and dimension styles, the active viewport, the ACAD
+   application), the named object dictionary with groups, multiline styles, layouts and plot styles, model and paper space with their
+   layouts, and the entities: lines, light polylines (open/closed, with arc bulges), circles, arcs, text and points.
+   Every object carries its own CRC; the object map, second header and empty preview are written as AutoCAD expects.
+   DWG 2000 opens in every AutoCAD release since 2000 and in all programs that read DWG. */
+const DWGW=(()=>{
+ /* ---- CRC-16 as used throughout the DWG format ---- */
+ const CT=new Uint16Array(256);for(let i=0;i<256;i++){let c=i;for(let k=0;k<8;k++)c=c&1?(c>>>1)^0xA001:c>>>1;CT[i]=c}
+ const crc=(b,s,e,seed)=>{let c=seed;for(let i=s;i<e;i++)c=(c>>>8)^CT[(c^b[i])&0xff];return c};
+ /* ---- bit writer ---- */
+ class BW{constructor(){this.b=new Uint8Array(1024);this.p=0}
+  grow(n){if(((this.p+n)>>3)+2>=this.b.length){const nb=new Uint8Array(Math.max(this.b.length*2,((this.p+n)>>3)+1024));nb.set(this.b);this.b=nb}}
+  bit(v){this.grow(1);if(v)this.b[this.p>>3]|=0x80>>(this.p&7);this.p++}
+  bits(v,n){for(let i=n-1;i>=0;i--)this.bit((v/Math.pow(2,i))&1)}
+  rc(v){this.bits(v&0xff,8)} rs(v){v&=0xffff;this.rc(v);this.rc(v>>8)} rl(v){v=v>>>0;this.rs(v&0xffff);this.rs(v>>>16)}
+  rd(v){const d=new DataView(new ArrayBuffer(8));d.setFloat64(0,+v||0,true);for(let i=0;i<8;i++)this.rc(d.getUint8(i))}
+  bs(v){v&=0xffff;if(v===0)this.bits(2,2);else if(v===256)this.bits(3,2);else if(v<256){this.bits(1,2);this.rc(v)}else{this.bits(0,2);this.rs(v)}}
+  bl(v){v=v>>>0;if(v===0)this.bits(2,2);else if(v<256){this.bits(1,2);this.rc(v)}else{this.bits(0,2);this.rl(v)}}
+  bd(v){v=+v||0;if(v===0)this.bits(2,2);else if(v===1)this.bits(1,2);else{this.bits(0,2);this.rd(v)}}
+  dd(v,d){if((+v||0)===(+d||0))this.bits(0,2);else{this.bits(3,2);this.rd(v)}}
+  bt(v){if(!v)this.bit(1);else{this.bit(0);this.bd(v)}}
+  be(){this.bit(1)} /* extrusion 0,0,1 */
+  p3(a){this.bd(a[0]);this.bd(a[1]);this.bd(a[2]||0)}
+  r2(a){this.rd(a[0]);this.rd(a[1])}
+  h(code,v){v=Math.max(0,Math.floor(v||0));const by=[];while(v>0){by.unshift(v%256);v=Math.floor(v/256)}this.bits(code,4);this.bits(by.length,4);by.forEach(x=>this.rc(x))}
+  tv(s){s=String(s||'');const by=[];for(const ch of s){const c=ch.charCodeAt(0);by.push(c<256?c:63)}if(!by.length){this.bs(0);return}this.bs(by.length+1);by.forEach(x=>this.rc(x));this.rc(0)}
+  cmc(i){this.bs(i)}
+  patchRL(pos,v){const s=this.p;this.p=pos;for(let i=0;i<32;i++){const bit=pos+i;this.b[bit>>3]&=~(0x80>>(bit&7))}this.rl(v);this.p=s}
+  bytes(){return this.b.slice(0,(this.p+7)>>3)}
+  append(o){for(let i=0;i<o.p;i++)this.bit((o.b[i>>3]>>(7-(i&7)))&1)}}
+ const SENT={hdr:[0x95,0xA0,0x4E,0x28,0x99,0x82,0x1A,0xE5,0x5E,0x41,0xE0,0x5F,0x9D,0x3A,0x4D,0x00],
+  vars:[0xCF,0x7B,0x1F,0x23,0xFD,0xDE,0x38,0xA9,0x5F,0x7C,0x68,0xB8,0x4E,0x6D,0x33,0x5F],varsE:[0x30,0x84,0xE0,0xDC,0x02,0x21,0xC7,0x56,0xA0,0x83,0x97,0x47,0xB1,0x92,0xCC,0xA0],
+  cls:[0x8D,0xA1,0xC4,0xB8,0xC4,0xA9,0xF8,0xC5,0xC0,0xDC,0xF4,0x5F,0xE7,0xCF,0xB6,0x8A],clsE:[0x72,0x5E,0x3B,0x47,0x3B,0x56,0x07,0x3A,0x3F,0x23,0x0B,0xA0,0x18,0x30,0x49,0x75],
+  img:[0x1F,0x25,0x6D,0x07,0xD4,0x36,0x28,0x28,0x9D,0x57,0xCA,0x3F,0x9D,0x44,0x10,0x2B],imgE:[0xE0,0xDA,0x92,0xF8,0x2B,0xC9,0xD7,0xD7,0x62,0xA8,0x35,0xC0,0x62,0xBB,0xEF,0xD4],
+  h2:[0xD4,0x7B,0x21,0xCE,0x28,0x93,0x9F,0xBF,0x53,0x24,0x40,0x09,0x12,0x3C,0xAA,0x01],h2E:[0x2B,0x84,0xDE,0x31,0xD7,0x6C,0x60,0x40,0xAC,0xDB,0xBF,0xF6,0xED,0xC3,0x55,0xFE]};
+ const T={TEXT:1,BLOCK:4,ENDBLK:5,ARC:17,CIRCLE:18,LINE:19,POINT:27,DICTIONARY:42,BLOCK_CONTROL:48,BLOCK_HEADER:49,LAYER_CONTROL:50,LAYER:51,STYLE_CONTROL:52,STYLE:53,
+  LTYPE_CONTROL:56,LTYPE:57,VIEW_CONTROL:60,UCS_CONTROL:62,VPORT_CONTROL:64,VPORT:65,APPID_CONTROL:66,APPID:67,DIMSTYLE_CONTROL:68,DIMSTYLE:69,VX_CONTROL:70,MLINESTYLE:73,LWPOLYLINE:77,
+  WDFLT:500,PLACEHOLDER:501,LAYOUT:502};
+ const CLASSES=[[500,'ObjectDBX Classes','AcDbDictionaryWithDefault','ACDBDICTIONARYWDFLT'],[501,'ObjectDBX Classes','AcDbPlaceHolder','ACDBPLACEHOLDER'],[502,'ObjectDBX Classes','AcDbLayout','LAYOUT']];
+ /* fixed handles of the drawing database */
+ const H={BLKC:1,LAYC:2,STYC:3,LTC:5,VIEWC:6,UCSC:7,VPC:8,APPC:9,DIMC:0xA,VXC:0xB,NOD:0xC,GROUP:0xD,MLD:0xE,MLS:0xF,LAY0:0x10,STD:0x11,ACAD:0x12,
+  BYBLOCK:0x13,BYLAYER:0x14,CONT:0x15,DIMSTD:0x16,VPACT:0x17,MS:0x18,PS:0x19,MSB:0x1A,MSE:0x1B,PSB:0x1C,PSE:0x1D,LAYD:0x1E,LOM:0x1F,LO1:0x20,PSD:0x21,PSN:0x22,NORMAL:0x23,FIRST:0x24};
+ /* ---- one object: common start, data written by fn(d), handles written by hs(h) ---- */
+ function objRec(type,handle,fn,hs,ent){const w=new BW();w.bs(type);const rlp=w.p;w.rl(0);w.h(0,handle);w.bs(0);/* no extended data */
+  if(ent){w.bit(0);w.bits(ent.mode,2);w.bl(ent.react?1:0);w.bit(0);/* links stored */w.cmc(ent.color==null?256:ent.color);w.bd(1);w.bits(0,2);w.bits(0,2);w.bs(0);w.rc(29)}
+  else w.bl(0);
+  fn(w);w.patchRL(rlp,w.p);const hw=new BW();hs(hw);w.append(hw);return w.bytes()}
+ const ctl=(hw,owner)=>{hw.h(4,owner||0);hw.h(3,0)};
+ /* table record common start (name and xref flags) */
+ const tflags=(w,name)=>{w.tv(name);w.bit(0);w.bs(0);w.bit(0)};
+ function write(model){
+  const M=model||{},layIn=(M.layers||[]).filter(l=>l&&l.name&&l.name!=='0'),ents=M.ents||[];
+  const objs=new Map();let next=H.FIRST;const put=(h,bytes)=>objs.set(h,bytes);
+  const lay={'0':H.LAY0};const layH=[H.LAY0];
+  const layers=[{name:'0',color:7,on:true,h:H.LAY0}];
+  layIn.forEach(l=>{const nm=String(l.name).replace(/[<>\/\\":;?*|=,`]/g,'_').slice(0,255);if(lay[nm])return;const h=next++;lay[nm]=h;layH.push(h);layers.push({name:nm,color:Math.max(1,Math.min(255,l.color|0||7)),on:l.on!==false,h})});
+  /* entities: give each a handle so prev/next links are known */
+  const list=[];ents.forEach(e=>{if(!e)return;const ly=lay[String(e.ly||'0').replace(/[<>\/\\":;?*|=,`]/g,'_').slice(0,255)];if(ly===undefined){/* unknown layer: create it */const nm=String(e.ly).replace(/[<>\/\\":;?*|=,`]/g,'_').slice(0,255);const h=next++;lay[nm]=h;layH.push(h);layers.push({name:nm,color:7,on:true,h})}
+   list.push({e,ly:lay[String(e.ly||'0').replace(/[<>\/\\":;?*|=,`]/g,'_').slice(0,255)]})});
+  list.forEach(x=>x.h=next++);const seed=next;
+  /* extents */
+  let x0=1e20,y0=1e20,x1=-1e20,y1=-1e20;const ext=(x,y)=>{if(!isFinite(x)||!isFinite(y))return;x0=Math.min(x0,x);y0=Math.min(y0,y);x1=Math.max(x1,x);y1=Math.max(y1,y)};
+  list.forEach(({e})=>{if(e.t==='l'){ext(e.a[0],e.a[1]);ext(e.a[2],e.a[3])}else if(e.t==='p')for(let i=0;i+1<e.p.length;i+=2)ext(e.p[i],e.p[i+1]);else if(e.t==='c'||e.t==='a'){ext(e.c[0]-e.r,e.c[1]-e.r);ext(e.c[0]+e.r,e.c[1]+e.r)}else if(e.t==='t'){ext(e.p[0],e.p[1]);ext(e.p[0]+(e.h||1)*String(e.s||'').length*0.7,e.p[1]+(e.h||1))}else if(e.t==='pt')ext(e.c[0],e.c[1])});
+  if(x0>x1){x0=y0=0;x1=420;y1=297}
+  /* ---- control objects ---- */
+  const control=(h,type,entries,extra,pre)=>put(h,objRec(type,h,w=>{w.bs(entries.length);if(pre)pre(w)},hw=>{ctl(hw,0);entries.forEach(x=>hw.h(2,x));if(extra)extra(hw)}));
+  control(H.BLKC,T.BLOCK_CONTROL,[],hw=>{hw.h(3,H.MS);hw.h(3,H.PS)});
+  control(H.LAYC,T.LAYER_CONTROL,layH);
+  control(H.STYC,T.STYLE_CONTROL,[H.STD]);
+  control(H.LTC,T.LTYPE_CONTROL,[H.CONT],hw=>{hw.h(3,H.BYBLOCK);hw.h(3,H.BYLAYER)});
+  control(H.VIEWC,T.VIEW_CONTROL,[]);control(H.UCSC,T.UCS_CONTROL,[]);control(H.VPC,T.VPORT_CONTROL,[H.VPACT]);
+  control(H.APPC,T.APPID_CONTROL,[H.ACAD]);control(H.DIMC,T.DIMSTYLE_CONTROL,[H.DIMSTD],null,w=>w.rc(0));control(H.VXC,T.VX_CONTROL,[]);
+  /* ---- table records ---- */
+  const rec=(h,type,owner,name,fn,hs)=>put(h,objRec(type,h,w=>{tflags(w,name);fn(w)},hw=>{ctl(hw,owner);hw.h(5,0);/* xref */if(hs)hs(hw)}));
+  layers.forEach(L=>rec(L.h,T.LAYER,H.LAYC,L.name,w=>{w.bs(0x3F0|(L.on?0:2));w.cmc(L.on?L.color:(-L.color)&0xffff)},hw=>{hw.h(5,H.NORMAL);hw.h(5,H.CONT)}));
+  rec(H.STD,T.STYLE,H.STYC,'Standard',w=>{w.bit(0);w.bit(0);w.bd(0);w.bd(1);w.bd(0);w.rc(0);w.bd(2.5);w.tv('txt');w.tv('')});
+  const ltype=(h,name,desc)=>rec(h,T.LTYPE,H.LTC,name,w=>{w.tv(desc);w.bd(0);w.rc(65);w.rc(0);for(let i=0;i<256;i++)w.rc(0)});
+  ltype(H.BYBLOCK,'ByBlock','');ltype(H.BYLAYER,'ByLayer','');ltype(H.CONT,'Continuous','Solid line');
+  rec(H.ACAD,T.APPID,H.APPC,'ACAD',w=>w.rc(0));
+  rec(H.DIMSTD,T.DIMSTYLE,H.DIMC,'Standard',w=>{w.tv('');w.tv('');[1,2.5,0.625,3.75,1.25,0,0,0,0].forEach(v=>w.bd(v));[0,0,0,0,0,0].forEach(v=>w.bit(v));w.bs(1);w.bs(8);w.bs(0);
+   [2.5,2.5,0,0.03937007874015748,1,0,1,0.625,0].forEach(v=>w.bd(v));w.bit(0);w.bs(3);w.bit(1);w.bit(0);w.bit(0);w.bit(0);w.cmc(0);w.cmc(0);w.cmc(0);
+   [0,2,2,2,3,0,0,2,46,0,0].forEach(v=>w.bs(v));w.bit(0);w.bit(0);w.bs(1);w.bs(0);w.bs(0);w.bs(0);w.bit(0);w.bs(3);w.bs(0xfffe);w.bs(0xfffe);w.bit(0)},
+   hw=>{hw.h(5,H.STD);hw.h(5,0);hw.h(5,0);hw.h(5,0);hw.h(5,0)});
+  const vw=Math.max(x1-x0,1),vh=Math.max(y1-y0,1);
+  rec(H.VPACT,T.VPORT,H.VPC,'*Active',w=>{w.bd(vh*1.1);w.bd(vw*1.1);w.r2([(x0+x1)/2,(y0+y1)/2]);w.p3([0,0,0]);w.p3([0,0,1]);w.bd(0);w.bd(50);w.bd(0);w.bd(0);w.bits(0,4);w.rc(0);
+   w.r2([0,0]);w.r2([1,1]);w.bit(0);w.bs(1000);w.bit(1);w.bits(3,2);w.bit(0);w.r2([10,10]);w.bit(0);w.bit(0);w.bs(0);w.bd(0);w.r2([0,0]);w.r2([10,10]);
+   w.bit(1);w.bit(1);w.p3([0,0,0]);w.p3([1,0,0]);w.p3([0,1,0]);w.bd(0);w.bs(0)},hw=>{hw.h(5,0);hw.h(5,0)});
+  /* ---- blocks: model and paper space ---- */
+  const first=list.length?list[0].h:0,last=list.length?list[list.length-1].h:0;
+  const bh=(h,name,b,e,lo,f,l)=>put(h,objRec(T.BLOCK_HEADER,h,w=>{tflags(w,name);w.bit(0);w.bit(0);w.bit(0);w.bit(0);w.bit(0);w.p3([0,0,0]);w.tv('');w.rc(0);w.tv('');w.bl(0)},
+   hw=>{ctl(hw,H.BLKC);hw.h(5,0);hw.h(3,b);hw.h(4,f);hw.h(4,l);hw.h(3,e);hw.h(5,lo)}));
+  bh(H.MS,'*Model_Space',H.MSB,H.MSE,H.LOM,first,last);bh(H.PS,'*Paper_Space',H.PSB,H.PSE,H.LO1,0,0);
+  const ent0=(h,type,owner,fn,hs,mode)=>put(h,objRec(type,h,fn,hw=>{if(!mode)hw.h(4,owner);hw.h(3,0);hw.h(4,0);hw.h(4,0);/* prev,next */hw.h(5,H.LAY0);if(hs)hs(hw)},{mode:mode===undefined?0:mode}));
+  ent0(H.MSB,T.BLOCK,H.MS,w=>w.tv('*Model_Space'));ent0(H.MSE,T.ENDBLK,H.MS,()=>{});ent0(H.PSB,T.BLOCK,H.PS,w=>w.tv('*Paper_Space'),null,0);ent0(H.PSE,T.ENDBLK,H.PS,()=>{});
+  /* ---- dictionaries ---- */
+  const dict=(h,owner,items,react,type,extra)=>put(h,objRec(type||T.DICTIONARY,h,w=>{w.bl(items.length);w.bs(1);w.rc(0);items.forEach(x=>w.tv(x[0]))},hw=>{hw.h(4,owner);for(let i=0;i<react;i++)hw.h(4,owner);hw.h(3,0);items.forEach(x=>hw.h(2,x[1]));if(extra)extra(hw)}));
+  /* objects owned by a dictionary have one reactor: the dictionary */
+  const withReact=(type,h,owner,fn,hs)=>put(h,(()=>{const w=new BW();w.bs(type);const rlp=w.p;w.rl(0);w.h(0,h);w.bs(0);w.bl(1);fn(w);w.patchRL(rlp,w.p);const hw=new BW();hw.h(4,owner);hw.h(4,owner);hw.h(3,0);if(hs)hs(hw);w.append(hw);return w.bytes()})());
+  dict(H.NOD,0,[['ACAD_GROUP',H.GROUP],['ACAD_LAYOUT',H.LAYD],['ACAD_MLINESTYLE',H.MLD],['ACAD_PLOTSETTINGS',H.PSD],['ACAD_PLOTSTYLENAME',H.PSN]],0);
+  const subDict=(h,items,type,extra)=>put(h,(()=>{const w=new BW();w.bs(type||T.DICTIONARY);const rlp=w.p;w.rl(0);w.h(0,h);w.bs(0);w.bl(1);w.bl(items.length);w.bs(1);w.rc(0);items.forEach(x=>w.tv(x[0]));w.patchRL(rlp,w.p);
+   const hw=new BW();hw.h(4,H.NOD);hw.h(4,H.NOD);hw.h(3,0);items.forEach(x=>hw.h(2,x[1]));if(extra)extra(hw);w.append(hw);return w.bytes()})());
+  subDict(H.GROUP,[]);subDict(H.LAYD,[['Layout1',H.LO1],['Model',H.LOM]]);subDict(H.MLD,[['Standard',H.MLS]]);subDict(H.PSD,[]);
+  subDict(H.PSN,[['Normal',H.NORMAL]],T.WDFLT,hw=>hw.h(5,H.NORMAL));
+  withReact(T.PLACEHOLDER,H.NORMAL,H.PSN,()=>{});
+  withReact(T.MLINESTYLE,H.MLS,H.MLD,w=>{w.tv('Standard');w.tv('');w.bs(0);w.cmc(256);w.bd(Math.PI/2);w.bd(Math.PI/2);w.rc(2);[0.5,-0.5].forEach(o=>{w.bd(o);w.cmc(256);w.bs(0x7fff)})});
+  const layout=(h,name,tab,flags,blk,paper)=>withReact(T.LAYOUT,h,H.LAYD,w=>{
+   w.tv('none_device');w.tv(paper?'ISO_A3_(420.00_x_297.00_MM)':'ISO_A4_(210.00_x_297.00_MM)');w.bs(paper?688:1712);[7.5,20,7.5,20].forEach(v=>w.bd(v));w.bd(paper?420:210);w.bd(297);w.tv(paper?'ISO_A3_(420.00_x_297.00_MM)':'ISO_A4_(210.00_x_297.00_MM)');
+   w.bd(0);w.bd(0);w.bs(1);w.bs(0);w.bs(paper?5:0);w.bd(0);w.bd(0);w.bd(0);w.bd(0);w.tv('');w.bd(1);w.bd(1);w.tv('');w.bs(0);w.bd(1);w.bd(0);w.bd(0);
+   w.tv(name);w.bs(tab);w.bs(flags);w.p3([0,0,0]);w.r2([0,0]);w.r2(paper?[420,297]:[x1,y1]);w.p3([0,0,0]);w.p3([1,0,0]);w.p3([0,1,0]);w.bd(0);w.bs(0);w.p3(paper?[0,0,0]:[x0,y0,0]);w.p3(paper?[0,0,0]:[x1,y1,0])},
+   hw=>{hw.h(4,blk);hw.h(4,0);hw.h(5,0);hw.h(5,0)});
+  layout(H.LOM,'Model',0,1,H.MS,false);layout(H.LO1,'Layout1',1,1,H.PS,true);
+  /* ---- entities in model space ---- */
+  const ACI=c=>c==null?256:c;
+  list.forEach((x,i)=>{const e=x.e,h=x.h,prev=i?list[i-1].h:0,nxt=i<list.length-1?list[i+1].h:0;
+   const hs=hw=>{hw.h(3,0);hw.h(4,prev);hw.h(4,nxt);hw.h(5,x.ly)};
+   const ent=(type,fn,more)=>put(h,objRec(type,h,fn,hw=>{hs(hw);if(more)more(hw)},{mode:2,color:ACI(e.color)}));
+   if(e.t==='l'){const a=e.a.map(v=>+v||0);ent(T.LINE,w=>{w.bit(1);w.rd(a[0]);w.dd(a[2],a[0]);w.rd(a[1]);w.dd(a[3],a[1]);w.bt(0);w.be()})}
+   else if(e.t==='p'&&e.p&&e.p.length>=4){const n=Math.floor(e.p.length/2),bul=e.b&&e.b.some(v=>v);ent(T.LWPOLYLINE,w=>{w.bs((e.cl?512:0)|(bul?16:0));w.bl(n);if(bul)w.bl(n);
+     w.rd(e.p[0]);w.rd(e.p[1]);for(let k=1;k<n;k++){w.dd(e.p[2*k],e.p[2*k-2]);w.dd(e.p[2*k+1],e.p[2*k-1])}if(bul)for(let k=0;k<n;k++)w.bd(e.b[k]||0)})}
+   else if(e.t==='c')ent(T.CIRCLE,w=>{w.p3([e.c[0],e.c[1],0]);w.bd(e.r);w.bt(0);w.be()});
+   else if(e.t==='a')ent(T.ARC,w=>{w.p3([e.c[0],e.c[1],0]);w.bd(e.r);w.bt(0);w.be();w.bd((e.a1||0)*Math.PI/180);w.bd((e.a2||0)*Math.PI/180)});
+   else if(e.t==='pt')ent(T.POINT,w=>{w.bd(e.c[0]);w.bd(e.c[1]);w.bd(0);w.bt(0);w.be();w.bd(0)});
+   else if(e.t==='t'){const rot=+e.rot||0;ent(T.TEXT,w=>{w.rc(0x01|0x02|0x04|(rot?0:0x08)|0x10|0x20|0x40|0x80);w.r2([e.p[0],e.p[1]]);w.be();w.bt(0);if(rot)w.rd(rot);w.rd(+e.h||2.5);w.tv(String(e.s||'').replace(/[\r\n]+/g,' '))},hw=>hw.h(5,H.STD))}
+   else ent(T.POINT,w=>{const p=e.c||e.p||[0,0];w.bd(p[0]||0);w.bd(p[1]||0);w.bd(0);w.bt(0);w.be();w.bd(0)})});
+  /* ---- header variables ---- */
+  const now=Date.now(),jd=now/86400000+2440587.5,day=Math.floor(jd),ms=Math.round((jd-day)*86400000);
+  const v=new BW();[412148564080.0,1,1,1].forEach(x=>v.bd(x));['m','','',''].forEach(s=>v.tv(s));v.bl(24);v.bl(0);v.h(5,0);
+  v.bit(1);v.bit(1);/* DIMASO DIMSHO */[0,0,1,1,0,1,0].forEach(b=>v.bit(b));[1,0,0,0].forEach(b=>v.bit(b));[0,1,1,0,1,0,0].forEach(b=>v.bit(b));
+  v.bs(1);v.bs(3020);[2,4,0,0].forEach(x=>v.bs(x));v.bs(1);v.bs(0);[0,0,0,0,0].forEach(x=>v.bs(x));
+  [8,6,6,6,6,6,6,3,70,0,64,4,0,50].forEach(x=>v.bs(x));
+  [1,2.5,1,1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0.5,20,1].forEach(x=>v.bd(x));v.tv('acad');
+  v.bl(day);v.bl(ms);v.bl(day);v.bl(ms);v.bl(0);v.bl(0);v.bl(0);v.bl(0);v.cmc(256);
+  v.h(0,seed);v.h(5,H.LAY0);v.h(5,H.STD);v.h(5,H.BYLAYER);v.h(5,H.DIMSTD);v.h(5,H.MLS);v.bd(0);
+  v.p3([0,0,0]);v.p3([1e20,1e20,1e20]);v.p3([-1e20,-1e20,-1e20]);v.r2([0,0]);v.r2([420,297]);v.bd(0);v.p3([0,0,0]);v.p3([1,0,0]);v.p3([0,1,0]);v.h(5,0);
+  v.h(5,0);v.bs(0);v.h(5,0);for(let i=0;i<6;i++)v.p3([0,0,0]);
+  v.p3([0,0,0]);v.p3([x0,y0,0]);v.p3([x1,y1,0]);v.r2([0,0]);v.r2([Math.max(420,x1),Math.max(297,y1)]);v.bd(0);v.p3([0,0,0]);v.p3([1,0,0]);v.p3([0,1,0]);v.h(5,0);
+  v.h(5,0);v.bs(0);v.h(5,0);for(let i=0;i<6;i++)v.p3([0,0,0]);v.tv('');v.tv('');
+  [1,2.5,0.625,3.75,1.25,0,0,0,0].forEach(x=>v.bd(x));[0,0,0,0,0,0].forEach(b=>v.bit(b));v.bs(1);v.bs(8);v.bs(0);
+  [2.5,2.5,0,0.03937007874015748,1,0,1,0.625].forEach(x=>v.bd(x));v.bd(0);v.bit(0);v.bs(3);v.bit(1);v.bit(0);v.bit(0);v.bit(0);v.cmc(0);v.cmc(0);v.cmc(0);
+  [0,2,2,2,3,0,0,2,46,0,0].forEach(x=>v.bs(x));v.bit(0);v.bit(0);v.bs(1);v.bs(0);v.bs(0);v.bs(0);v.bit(0);v.bs(3);
+  v.h(5,H.STD);v.h(5,0);v.h(5,0);v.h(5,0);v.h(5,0);v.bs(0xfffe);v.bs(0xfffe);
+  v.h(3,H.BLKC);v.h(3,H.LAYC);v.h(3,H.STYC);v.h(3,H.LTC);v.h(3,H.VIEWC);v.h(3,H.UCSC);v.h(3,H.VPC);v.h(5,H.APPC);v.h(3,H.DIMC);v.h(3,H.VXC);
+  v.h(5,H.GROUP);v.h(5,H.MLD);v.h(5,H.NOD);v.bs(1);v.bs(70);v.tv('');v.tv('');v.h(5,H.LAYD);v.h(5,H.PSD);v.h(5,H.PSN);
+  v.bl(0x2A1D);v.bs(M.insunits==null?4:M.insunits);v.bs(0);
+  const g=()=>{const hx=n=>{let s='';for(let i=0;i<n;i++)s+='0123456789ABCDEF'[Math.floor(Math.random()*16)];return s};return '{'+hx(8)+'-'+hx(4)+'-'+hx(4)+'-'+hx(4)+'-'+hx(12)+'}'};
+  v.tv(g());v.tv(g());v.h(5,H.PS);v.h(5,H.MS);v.h(5,H.BYLAYER);v.h(5,H.BYBLOCK);v.h(5,H.CONT);
+  [33157,11426,52689,40600].forEach(x=>v.bs(x));
+  /* ---- assemble the file ---- */
+  const out=[];let pos=0;const push=a=>{for(const x of a)out.push(x);pos=out.length};
+  const u16=x=>[x&0xff,(x>>8)&0xff],u32=x=>[x&0xff,(x>>>8)&0xff,(x>>>16)&0xff,(x>>>24)&0xff];
+  const NSEC=5,hdrLen=0x19+NSEC*9+2+16;
+  for(let i=0;i<hdrLen;i++)out.push(0);pos=out.length;
+  /* empty preview */
+  const imgAt=pos;push(SENT.img);push(u32(1));push([0]);push(SENT.imgE);
+  /* header variables section */
+  const vb=v.bytes(),varAt=pos;push(SENT.vars);const vs=pos;push(u32(vb.length));push(vb);push(u16(crc(out,vs,pos,0xC0C1)));push(SENT.varsE);const varLen=pos-varAt;
+  /* classes section */
+  const cw=new BW();CLASSES.forEach(c=>{cw.bs(c[0]);cw.bs(0);cw.tv(c[1]);cw.tv(c[2]);cw.tv(c[3]);cw.bit(0);cw.bs(0x1F3)});
+  const cb=cw.bytes(),clsAt=pos;push(SENT.cls);const cs=pos;push(u32(cb.length));push(cb);push(u16(crc(out,cs,pos,0xC0C1)));push(SENT.clsE);const clsLen=pos-clsAt;
+  /* objects */
+  const loc=new Map();[...objs.keys()].sort((a,b)=>a-b).forEach(h=>{const ob=objs.get(h);loc.set(h,pos);const s=pos;
+   const ms=[];let n=ob.length;do{let w=n&0x7fff;n=Math.floor(n/32768);if(n)w|=0x8000;ms.push(w&0xff,w>>8)}while(n);push(ms);push(ob);push(u16(crc(out,s,pos,0xC0C1)))});
+  /* object map */
+  const mapAt=pos;const umc=v=>{const r=[];do{let b=v&0x7f;v=Math.floor(v/128);if(v)b|=0x80;r.push(b)}while(v);return r};
+  const smc=v=>{const neg=v<0;v=Math.abs(v);const r=[];for(;;){if(v<64){r.push(v|(neg?0x40:0));return r}r.push((v&0x7f)|0x80);v=Math.floor(v/128)}};
+  const hs=[...loc.keys()].sort((a,b)=>a-b);let i=0,lh=0,lo=0;
+  while(i<hs.length){const page=[];let ph=0,po=0;/* deltas restart from 0 in each page */
+   while(i<hs.length){const e=umc(hs[i]-ph).concat(smc(loc.get(hs[i])-po));if(page.length+e.length+2>2032)break;page.push(...e);ph=hs[i];po=loc.get(hs[i]);i++}
+   const s=pos;push([(page.length+2)>>8,(page.length+2)&0xff]);push(page);const c=crc(out,s,pos,0xC0C1);push([c>>8,c&0xff])}
+  {const s=pos;push([0,2]);const c=crc(out,s,pos,0xC0C1);push([c>>8,c&0xff])}
+  const mapLen=pos-mapAt;
+  /* second header */
+  const secs=[[0,varAt,varLen],[1,clsAt,clsLen],[2,mapAt,mapLen],[3,0,0],[4,0,0]];
+  const h2At=pos;push(SENT.h2);const h2s=pos;const s2=new BW();s2.rl(0);s2.bl(h2At);'AC1015'.split('').forEach(ch=>s2.rc(ch.charCodeAt(0)));for(let k=0;k<5;k++)s2.rc(0);s2.rc(15);s2.rc(1);s2.bs((0x1d<<8)|0x21);s2.rs(30);
+  s2.bs(secs.length);secs.forEach(x=>{s2.rc(x[0]);s2.bl(x[1]);s2.bl(x[2])});
+  const hb=x=>{const r=[];while(x>0){r.unshift(x&0xff);x=Math.floor(x/256)}return r.length?r:[0]};
+  const HL=[seed,H.BLKC,H.LAYC,H.STYC,H.LTC,H.VIEWC,H.UCSC,H.VPC,H.APPC,H.DIMC,H.VXC,H.NOD,H.MLD,H.GROUP];
+  s2.bs(14);HL.forEach((x,k)=>{const by=hb(x);s2.rc(by.length);s2.rc(k);by.forEach(y=>s2.rc(y))});
+  const s2b=s2.bytes();push(s2b);/* size patch */const sz=pos-h2s+16;out[h2s]=sz&0xff;out[h2s+1]=(sz>>8)&0xff;out[h2s+2]=(sz>>16)&0xff;out[h2s+3]=(sz>>>24)&0xff;
+  push(u16(crc(out,h2s,pos,0xC0C1)));push([0,0,0,0,0,0,0,0]);push(SENT.h2E);
+  /* template (measurement: metric) */
+  const tplAt=pos;push([0,0,1,0]);secs[4]=[4,tplAt,4];
+  /* file header */
+  const fh=[];'AC1015'.split('').forEach(c=>fh.push(c.charCodeAt(0)));fh.push(0,0,0,0,0,15,1);fh.push(...u32(imgAt));fh.push(0x21,0x1d);fh.push(...u16(30));fh.push(...u32(NSEC));
+  secs.forEach(x=>{fh.push(x[0]);fh.push(...u32(x[1]));fh.push(...u32(x[2]))});
+  for(let k=0;k<fh.length;k++)out[k]=fh[k];const c=crc(out,0,fh.length,0xC0C1);out[fh.length]=c&0xff;out[fh.length+1]=c>>8;SENT.hdr.forEach((x,k)=>out[fh.length+2+k]=x);
+  return new Uint8Array(out)}
+ /* from the CAD model (layers with hex colours) */
+ const HEX={'#ef4444':1,'#dc2626':1,'#facc15':2,'#eab308':2,'#22c55e':3,'#16a34a':3,'#06b6d4':4,'#0ea5e9':4,'#3b82f6':5,'#2563eb':5,'#a855f7':6,'#d946ef':6,'#f8fafc':7,'#ffffff':7,'#e2e8f0':7,'#94a3b8':8,'#64748b':8,'#f97316':30,'#92400e':34};
+ function aci(hex){if(typeof hex==='number')return hex;const h=String(hex||'').toLowerCase();if(HEX[h])return HEX[h];const m=/^#?([0-9a-f]{2})([0-9a-f]{2})([0-9a-f]{2})$/.exec(h);if(!m)return 7;
+  const r=parseInt(m[1],16),g=parseInt(m[2],16),b=parseInt(m[3],16);const P=[[1,255,0,0],[2,255,255,0],[3,0,255,0],[4,0,255,255],[5,0,0,255],[6,255,0,255],[7,255,255,255],[8,128,128,128],[9,192,192,192],[30,255,127,0],[34,165,82,0]];
+  let best=7,bd=1e9;P.forEach(p=>{const d=(p[1]-r)**2+(p[2]-g)**2+(p[3]-b)**2;if(d<bd){bd=d;best=p[0]}});return best}
+ function fromCad(W,dimGeo){dimGeo=dimGeo||(e=>{const [x1,y1,x2,y2]=e.a;const L=Math.hypot(x2-x1,y2-y1)||1;const nx=-(y2-y1)/L,ny=(x2-x1)/L;const o=e.o||0;return {p1:[x1+nx*o,y1+ny*o],p2:[x2+nx*o,y2+ny*o],L}});const ents=[];(W.ents||[]).forEach(e=>{if(e.t==='h'){(e.sg||[]).forEach(q=>ents.push({t:'l',a:q,ly:e.ly}));return}
+   if(e.t==='d'&&dimGeo){const g=dimGeo(e);ents.push({t:'l',a:[e.a[0],e.a[1],g.p1[0],g.p1[1]],ly:e.ly},{t:'l',a:[e.a[2],e.a[3],g.p2[0],g.p2[1]],ly:e.ly},{t:'l',a:[g.p1[0],g.p1[1],g.p2[0],g.p2[1]],ly:e.ly});
+    const ang=Math.atan2(g.p2[1]-g.p1[1],g.p2[0]-g.p1[0]);const h=Math.max(100,Math.round(g.L/40));ents.push({t:'t',p:[(g.p1[0]+g.p2[0])/2,(g.p1[1]+g.p2[1])/2+h*.4],s:String(Math.round(g.L)),h,rot:ang>Math.PI/2||ang<-Math.PI/2?ang+Math.PI:ang,ly:e.ly});return}
+   ents.push(e)});
+  return write({layers:(W.layers||[]).map(l=>({name:l.n,color:aci(l.c),on:l.on!==false})),ents})}
+ return {write,fromCad,aci,crc}})();
+if(typeof window!=='undefined'){window.COS_DWGW=DWGW;
+ /* C-OS CAD: Export → "DWG – AutoCAD 2000 drawing" next to DXF */
+ try{if(typeof H!=='undefined'&&H.cadExp){const _e=H.cadExp;H.cadExp=function(){const r=_e.apply(this,arguments);try{const d=document.querySelector('[data-act=cadExpGo][data-k=dxf]');if(d&&!document.querySelector('[data-act=cadExpGo][data-k=dwg]'))d.insertAdjacentHTML('beforebegin','<div class="item" data-act="cadExpGo" data-k="dwg"><span style="font-size:22px">📐</span><div class="grow"><div class="t">DWG – AutoCAD drawing (2000 format)</div><div class="meta">Opens in every AutoCAD since 2000 and in all DWG programs · layers, colours, lines, polylines, arcs, circles, text</div></div></div>')}catch(e){}return r}}
+  if(typeof H!=='undefined'&&H.cadExpGo){const _g=H.cadExpGo;H.cadExpGo=function(t){if(t&&t.dataset&&t.dataset.k==='dwg'){try{const X=window.CADX,W=X&&X.W;if(!W||!W.ents||!W.ents.length)return toast('Draw something first');
+     const d=Store.office&&X.C&&Store.office[X.C.id];const name=String(d&&d.name||'Drawing').replace(/\.(dxf|dwg)$/i,'').replace(/[\\/:*?"<>|]+/g,'-');
+     const b=DWGW.fromCad(W);outSheet(name+'.dwg',new Blob([b],{type:'image/vnd.dwg'}))}catch(e){console.error(e);toast('Couldn’t make the DWG file')}return}return _g.apply(this,arguments)}}
+  if(typeof GLX!=='undefined'&&GLX.FMT){const r=GLX.FMT.find(x=>x[0]==='DWG');if(r){r[2]='🟡';r[3]='2000, 2004, 2010, 2013 and 2018 open in Drawings and C-OS CAD with our own reader (hatches as outlines); C-OS CAD saves DWG 2000 with our own writer; 2007 next'}}}catch(e){console.warn('dwg save',e)}}
+if(typeof module!=='undefined')module.exports=DWGW;
 </script>
 
 </body>

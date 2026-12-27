@@ -138,3 +138,4 @@ plumb1_test
 firedet_test
 evergreen_test.js
 qadock_test.js
+dwgsave_test.js
