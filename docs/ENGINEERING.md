@@ -168,7 +168,7 @@ One menu section, **C-OS Engineering**, with exactly 8 apps. These tools moved i
 
 | Capability | Status | Where | Note |
 |---|---|---|---|
-| DWG | 🟡 | `cadlist` | Our own reader opens DWG 2000, 2004, 2010, 2013 and 2018 (lines, arcs, circles, polylines with bulges, ellipses, splines, points, text, blocks, dimensions, layers) in Drawings and C-OS CAD; DWG 2007, hatches, multilines and saving as DWG are being built |
+| DWG | 🟡 | `cadlist` | Our own reader opens DWG 2000, 2004, 2010, 2013 and 2018 (lines, arcs, circles, polylines with bulges, ellipses, splines, points, text, hatch outlines, blocks, dimensions, layers) in Drawings and C-OS CAD; DWG 2007, multilines and saving as DWG are being built; DWG 2007, hatches, multilines and saving as DWG are being built |
 | DXF | ✅ | `cadlist` | Import and export |
 | DGN | 🟡 | `cadlist` | Our own reader opens DGN V7 files (2D and 3D: lines, line strings, shapes, arcs, circles, ellipses, text, cells) in Drawings and C-OS CAD; DGN V8 reading and saving as DGN are being built |
 | STEP | ✅ | `cadlist` | IMPORT3D through OpenCascade (LGPL, loaded on demand) |
