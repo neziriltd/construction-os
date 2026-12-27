@@ -25003,7 +25003,7 @@ const ENGAPPS=[
  {id:'engmep',ic:'⚡',n:'C-OS MEP AI™',p:'Mechanical, electrical, plumbing, HVAC and fire. Today: pipe and cable take-off, commissioning and asset records. Design tools are planned.',
   open:[['drawings','📏','Pipe & cable take-off'],['reg:comm','🔌','Commissioning'],['reg:asset','🏷','Asset register (O&M)'],['reg:ppm','🛠','PPM schedule']],
   S:[['Mechanical','Heating~y~calcs~Room heat loss (fabric and ventilation), radiator sizing at real temperatures (EN 442) and heat source size;Cooling~y~calcs~Room cooling load – sensible and latent from people, lighting, equipment, solar, fabric and fresh air; SHR and supply air;Ventilation~y~calcs~Fresh air by air changes, per person and floor area, and CO₂ dilution; the largest governs;Ductwork~y~calcs~Duct size for a velocity; pressure loss (Darcy–Weisbach, Colebrook, Huebscher De), fittings and fan power;Pipework~p~drawings~Pipe lengths in take-off;Plant equipment~p~reg:asset~Asset register;Pumps~y~calcs~Pump power and motor size, and NPSH available against NPSH required;Equipment schedules~p~reg:asset~Asset register;Flow calculations~p~calcs~Duct and pipe velocity;Pressure losses~y~calcs~Water pipes and ducts (Darcy–Weisbach) with fitting K factors'],
-   ['Electrical','Lighting~y~calcs~Lumen method (number of luminaires) and point-by-point illuminance with uniformity;Circuits~y~calcs~Circuit design: Ib ≤ In ≤ Iz with correction factors, and voltage drop against BS 7671 limits;Cable routes~p~drawings~Cable lengths in take-off;Cable containment~n;Distribution boards~n;Load calculations~y~calcs~Design current from load, power factor and diversity;Earthing~y~calcs~Earth fault loop impedance for B/C/D breakers and protective conductor size (adiabatic equation);Emergency lighting~n;Schematics~n;Single-line diagrams~n'],
+   ['Electrical','Lighting~y~calcs~Lumen method (number of luminaires) and point-by-point illuminance with uniformity;Circuits~y~calcs~Circuit design: Ib ≤ In ≤ Iz with correction factors, and voltage drop against BS 7671 limits;Cable routes~p~drawings~Cable lengths in take-off;Cable containment~y~calcs~Trunking and conduit fill against a space factor, and tray width for one layer;Distribution boards~y~calcs~Phase balance of single-phase circuits – phase currents, out-of-balance, neutral current and auto-placement;Load calculations~y~calcs~Design current from load, power factor and diversity;Earthing~y~calcs~Earth fault loop impedance for B/C/D breakers and protective conductor size (adiabatic equation);Emergency lighting~n;Schematics~n;Single-line diagrams~n'],
    ['Plumbing','Domestic water~n;Hot water~y~calcs~Heat-up time and storage temperature check; outlet mixing, instantaneous heater power and draw-off volume;Cold water~n;Wastewater~n;Soil and vent systems~n;Water storage~n;Pipe sizing~p~calcs~Smallest bore for a velocity, pressure loss;Pumps~y~calcs~Pump power, motor size and suction NPSH;Plumbing fixtures~n'],
    ['Fire engineering','Fire alarm coordination~n;Detection systems~n;Fire suppression~n;Fire protection interfaces~n;Fire strategy coordination~n;Fire safety documentation~p~doclib~Fire documents in C-OS HSEQ'],
    ['Building performance','Energy modelling~n;Thermal calculations~y~calcs~Room heat loss, U-values, radiator and heat source sizing, cooling load;Lighting calculations~y~calcs~Lumen method and point-by-point illuminance and uniformity;Ventilation calculations~y~calcs~Air changes, per-person rates, CO₂ dilution, duct size and pressure loss;Equipment efficiency~y~calcs~Power factor correction; running cost, carbon and payback of efficiency upgrades and speed drives;Sustainability assessments~p~reg:carbon~Carbon & energy register'],
@@ -28027,6 +28027,42 @@ const CIV12_CALCS=[
    if(noA.length)rows.push(['Design points not surveyed',noA.join(', '),'','bad']);if(noD.length)rows.push(['Surveyed points with no design point',noD.join(', '),'']);
    return {rows,pass:n>0&&ok===n&&!noA.length,fx:'dE = E(as-built) − E(design), dN likewise, plan offset = √(dE² + dN²), level offset = Z(as-built) − Z(design)\nA point passes when its plan offset ≤ the plan tolerance and its level offset is within ± the level tolerance. Points are matched by name.\nUse the tolerances in the specification for the work (setting out, kerbs, drainage, steel, foundations).'}}}];
 CIV12_CALCS.forEach(c=>{const i=CL.findIndex(x=>x.id===c.id);if(i>=0)CL.splice(i,1,c);else CL.push(c);CL_BY[c.id]=c});
+</script>
+
+<script>
+/* ---------- ELECTRICAL 4: cable containment fill and distribution board load balance.
+   Containment: cables listed by overall diameter and number; the space they take (π·d²/4 each) against the inside of trunking or
+   conduit, checked against a space factor (45 % trunking and 40 % conduit are the usual limits – use the project's own), and for
+   tray or ladder the width of one layer laid side by side with a gap. Distribution board: single-phase circuits on three phases –
+   current per phase, the out-of-balance, the neutral current from the phasor sum, and a balanced arrangement when circuits are on
+   "auto" (largest first onto the lightest phase). */
+const CN_F=(x,d)=>Number(x).toFixed(d);
+const ELEC4_CALCS=[
+ {id:'contfill',cat:'Electrical',ic:'🧰',n:'Cable containment fill',d:'Trunking or conduit space factor, and tray width for one layer, from the cables to be installed.',
+  i:[['kind','Containment','','trunk',{o:[['trunk','Trunking (rectangular)'],['cond','Conduit (round)'],['tray','Tray or ladder – one layer']]}],
+     ['cab','Cables – one line each: overall diameter (mm), number','','10.5, 6\n13.2, 3\n7.8, 12',{t:'text'}],['w','Trunking width / tray width','mm',100],['h','Trunking depth','mm',50],['d','Conduit inside diameter','mm',32],
+     ['sf','Space factor limit','%',45],['gap','Gap between cables on tray (0 = touching)','mm',0]],
+  run:v=>{const C=String(v.cab||'').split(/\r?\n/).map(l=>l.split(/[,;\t ]+/).map(Number)).filter(a=>a[0]>0).map(a=>[a[0],Math.max(1,Math.round(a[1]||1))]);if(!C.length)return {rows:[['Give the cables: diameter, number','','']],pass:false};
+   const n=C.reduce((s,c)=>s+c[1],0),A=C.reduce((s,c)=>s+c[1]*Math.PI*c[0]*c[0]/4,0);
+   if(v.kind==='tray'){const W=+v.w,gap=+v.gap||0,need=C.reduce((s,c)=>s+c[1]*c[0],0)+gap*(n-1),ok=need<=W;
+    return {rows:[['Cables',String(n),''],['Width needed in one layer',CN_F(need,1),'mm'],['Tray width',CN_F(W,0),'mm',ok?'ok':'bad'],['Spare width',CN_F(W-need,1),'mm',ok?'ok':'bad']],pass:ok,
+     fx:'Width = Σ (number × diameter) + gap × (cables − 1). Check the tray loading (kg/m) and support spacing with the maker.'}}
+   const cap=v.kind==='cond'?Math.PI*(+v.d)**2/4:(+v.w)*(+v.h),sf=+v.sf,fill=cap>0?100*A/cap:Infinity,ok=fill<=sf;
+   return {rows:[['Cables',String(n),''],['Cable area',CN_F(A,0),'mm²'],[v.kind==='cond'?'Conduit inside area':'Trunking inside area',CN_F(cap,0),'mm²'],['Fill',CN_F(fill,1),'%',ok?'ok':'bad'],
+     ['Smallest size within '+sf+' %',v.kind==='cond'?'Ø '+CN_F(Math.sqrt(4*A/(Math.PI*sf/100)),1)+' mm inside':CN_F(A/(sf/100),0)+' mm² inside','']],pass:ok,
+    fx:'Fill = Σ(number × π·d²/4) / inside area. Usual limits: trunking 45 %, conduit 40 % (more than two cables) – the specification or maker may set others.\nAllow for grouping derating of the cables in the containment (see the cable sizing calculation).'}}},
+ {id:'dbload',cat:'Electrical',ic:'🔌',n:'Distribution board – phase balance',d:'Single-phase circuits across L1, L2, L3: phase currents, out-of-balance, neutral current, and auto-balancing.',
+  i:[['cc','Circuits – name, load (kW), power factor, phase (L1, L2, L3 or auto)','','Lighting 1, 2.0, 0.95, L1\nSockets 1, 4.6, 0.9, L1\nSockets 2, 4.6, 0.9, auto\nHeater, 3.0, 1, auto\nWelfare, 5.5, 0.95, auto\nLighting 2, 1.5, 0.95, L3',{t:'text'}],['U','Phase voltage','V',230]],
+  run:v=>{const U=+v.U;const C=String(v.cc||'').split(/\r?\n/).map(l=>l.split(/[,;\t]+/).map(s=>s.trim())).filter(a=>a.length>=2&&a[0]&&+a[1]>0).map(a=>({n:a[0],kw:+a[1],pf:Math.min(1,Math.max(0.1,+a[2]||1)),ph:/^l?([123])$/i.test(a[3]||'')?+(a[3].replace(/l/i,'')):0}));
+   if(!C.length||!(U>0))return {rows:[['Give the circuits: name, kW, power factor, phase','','']],pass:false};
+   C.forEach(c=>c.I=c.kw*1000/(U*c.pf));const I=[0,0,0,0];C.filter(c=>c.ph).forEach(c=>I[c.ph]+=c.I);
+   C.filter(c=>!c.ph).sort((a,b)=>b.I-a.I).forEach(c=>{let k=1;for(const j of [2,3])if(I[j]<I[k])k=j;c.ph=k;c.auto=1;I[k]+=c.I});
+   let re=0,im=0;C.forEach(c=>{const ang=(c.ph-1)*(-2*Math.PI/3)-Math.acos(c.pf);re+=c.I*Math.cos(ang);im+=c.I*Math.sin(ang)});const IN=Math.hypot(re,im);
+   const mx=Math.max(I[1],I[2],I[3]),avg=(I[1]+I[2]+I[3])/3,ub=avg>0?100*(mx-avg)/avg:0,ok=ub<=10;
+   const rows=[['L1 / L2 / L3 current',CN_F(I[1],1)+' / '+CN_F(I[2],1)+' / '+CN_F(I[3],1),'A'],['Out-of-balance (largest phase over the average)',CN_F(ub,1),'%',ok?'ok':'bad'],['Neutral current',CN_F(IN,1),'A'],['Total load',CN_F(C.reduce((s,c)=>s+c.kw,0),2),'kW']];
+   C.forEach(c=>rows.push([c.n+(c.auto?' (placed)':''),'L'+c.ph+' · '+CN_F(c.I,1)+' A','']));
+   return {rows,pass:ok,fx:'I = P / (U·pf) per circuit;  phase current = Σ circuits on that phase (arithmetic, a little conservative)\nNeutral = |Σ I∠(phase angle − acos pf)| with L1 0°, L2 −120°, L3 +120°\nOut-of-balance = (largest − average) / average; aim for 10 % or less. "auto" circuits are placed largest first on the lightest phase.'}}}];
+ELEC4_CALCS.forEach(c=>{const i=CL.findIndex(x=>x.id===c.id);if(i>=0)CL.splice(i,1,c);else CL.push(c);CL_BY[c.id]=c});
 </script>
 
 </body>
