@@ -127,3 +127,4 @@ boltweld_test
 dynamics_test
 barplace_test
 pressnet_test
+pipenet_test
