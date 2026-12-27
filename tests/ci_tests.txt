@@ -132,3 +132,5 @@ dgn_test
 dwg_test
 asbuilt_test
 elec4_test
+emlight_test
+sld_test

@@ -25003,7 +25003,7 @@ const ENGAPPS=[
  {id:'engmep',ic:'⚡',n:'C-OS MEP AI™',p:'Mechanical, electrical, plumbing, HVAC and fire. Today: pipe and cable take-off, commissioning and asset records. Design tools are planned.',
   open:[['drawings','📏','Pipe & cable take-off'],['reg:comm','🔌','Commissioning'],['reg:asset','🏷','Asset register (O&M)'],['reg:ppm','🛠','PPM schedule']],
   S:[['Mechanical','Heating~y~calcs~Room heat loss (fabric and ventilation), radiator sizing at real temperatures (EN 442) and heat source size;Cooling~y~calcs~Room cooling load – sensible and latent from people, lighting, equipment, solar, fabric and fresh air; SHR and supply air;Ventilation~y~calcs~Fresh air by air changes, per person and floor area, and CO₂ dilution; the largest governs;Ductwork~y~calcs~Duct size for a velocity; pressure loss (Darcy–Weisbach, Colebrook, Huebscher De), fittings and fan power;Pipework~p~drawings~Pipe lengths in take-off;Plant equipment~p~reg:asset~Asset register;Pumps~y~calcs~Pump power and motor size, and NPSH available against NPSH required;Equipment schedules~p~reg:asset~Asset register;Flow calculations~p~calcs~Duct and pipe velocity;Pressure losses~y~calcs~Water pipes and ducts (Darcy–Weisbach) with fitting K factors'],
-   ['Electrical','Lighting~y~calcs~Lumen method (number of luminaires) and point-by-point illuminance with uniformity;Circuits~y~calcs~Circuit design: Ib ≤ In ≤ Iz with correction factors, and voltage drop against BS 7671 limits;Cable routes~p~drawings~Cable lengths in take-off;Cable containment~y~calcs~Trunking and conduit fill against a space factor, and tray width for one layer;Distribution boards~y~calcs~Phase balance of single-phase circuits – phase currents, out-of-balance, neutral current and auto-placement;Load calculations~y~calcs~Design current from load, power factor and diversity;Earthing~y~calcs~Earth fault loop impedance for B/C/D breakers and protective conductor size (adiabatic equation);Emergency lighting~n;Schematics~n;Single-line diagrams~n'],
+   ['Electrical','Lighting~y~calcs~Lumen method (number of luminaires) and point-by-point illuminance with uniformity;Circuits~y~calcs~Circuit design: Ib ≤ In ≤ Iz with correction factors, and voltage drop against BS 7671 limits;Cable routes~p~drawings~Cable lengths in take-off;Cable containment~y~calcs~Trunking and conduit fill against a space factor, and tray width for one layer;Distribution boards~y~calcs~Phase balance of single-phase circuits – phase currents, out-of-balance, neutral current and auto-placement;Load calculations~y~calcs~Design current from load, power factor and diversity;Earthing~y~calcs~Earth fault loop impedance for B/C/D breakers and protective conductor size (adiabatic equation);Emergency lighting~y~calcs~Escape-route and open-area luminaire count from route lengths, points of emphasis and the maker spacing tables;Schematics~n;Single-line diagrams~y~calcs~Single-line diagram drawn from the board list – supply to final boards with device ratings and cables'],
    ['Plumbing','Domestic water~n;Hot water~y~calcs~Heat-up time and storage temperature check; outlet mixing, instantaneous heater power and draw-off volume;Cold water~n;Wastewater~n;Soil and vent systems~n;Water storage~n;Pipe sizing~p~calcs~Smallest bore for a velocity, pressure loss;Pumps~y~calcs~Pump power, motor size and suction NPSH;Plumbing fixtures~n'],
    ['Fire engineering','Fire alarm coordination~n;Detection systems~n;Fire suppression~n;Fire protection interfaces~n;Fire strategy coordination~n;Fire safety documentation~p~doclib~Fire documents in C-OS HSEQ'],
    ['Building performance','Energy modelling~n;Thermal calculations~y~calcs~Room heat loss, U-values, radiator and heat source sizing, cooling load;Lighting calculations~y~calcs~Lumen method and point-by-point illuminance and uniformity;Ventilation calculations~y~calcs~Air changes, per-person rates, CO₂ dilution, duct size and pressure loss;Equipment efficiency~y~calcs~Power factor correction; running cost, carbon and payback of efficiency upgrades and speed drives;Sustainability assessments~p~reg:carbon~Carbon & energy register'],
@@ -28063,6 +28063,58 @@ const ELEC4_CALCS=[
    C.forEach(c=>rows.push([c.n+(c.auto?' (placed)':''),'L'+c.ph+' · '+CN_F(c.I,1)+' A','']));
    return {rows,pass:ok,fx:'I = P / (U·pf) per circuit;  phase current = Σ circuits on that phase (arithmetic, a little conservative)\nNeutral = |Σ I∠(phase angle − acos pf)| with L1 0°, L2 −120°, L3 +120°\nOut-of-balance = (largest − average) / average; aim for 10 % or less. "auto" circuits are placed largest first on the lightest phase.'}}}];
 ELEC4_CALCS.forEach(c=>{const i=CL.findIndex(x=>x.id===c.id);if(i>=0)CL.splice(i,1,c);else CL.push(c);CL_BY[c.id]=c});
+</script>
+
+<script>
+/* ---------- ELECTRICAL 5: emergency lighting – how many luminaires for escape routes and open areas.
+   Escape routes: luminaires at every point the route needs one (each exit door, change of direction, change of floor level,
+   stairs, fire alarm call point and firefighting equipment, first-aid point, outside each final exit) plus enough in between so no
+   gap is longer than the maker's spacing for the required lux on the centre line. Open (anti-panic) areas: a grid at the maker's
+   spacing, with half spacing to the walls. Spacings come from the luminaire maker's tables for the mounting height. */
+const EM_F=(x,d)=>Number(x).toFixed(d);
+const ELEC5_CALCS=[
+ {id:'emlight',cat:'Electrical',ic:'🚨',n:'Emergency lighting – luminaire count',d:'Escape-route and open-area emergency luminaires from route lengths, points of emphasis and the maker\'s spacing tables.',
+  i:[['runs','Escape route straight runs – length of each (m), one per line','','24\n18\n9',{t:'text'}],['s','Maker\'s spacing on the route (luminaire to luminaire)','m',12],
+     ['pts','Points of emphasis on the routes (exits, turns, stairs, call points, fire and first-aid equipment)','',8],
+     ['L','Open area length','m',30],['W','Open area width','m',18],['sx','Maker\'s spacing in open areas','m',10],['dur','Duration required','h',3]],
+  run:v=>{const R=String(v.runs||'').split(/[\r\n,;]+/).map(Number).filter(x=>x>0),s=+v.s,pts=Math.max(0,Math.round(+v.pts||0)),L=+v.L||0,W=+v.W||0,sx=+v.sx;
+   if(!(s>0))return {rows:[['Give the maker\'s spacing for the route','','']],pass:false};
+   let route=0;R.forEach(l=>route+=Math.max(2,Math.ceil(l/s)+1));const shared=Math.max(0,R.length-1),onRoute=Math.max(0,route-shared);
+   const nx=L>0&&W>0&&sx>0?Math.max(1,Math.ceil(L/sx)):0,ny=L>0&&W>0&&sx>0?Math.max(1,Math.ceil(W/sx)):0,open=nx*ny;
+   const tot=Math.max(onRoute,pts)+open;
+   return {rows:[['Route luminaires to keep gaps within '+s+' m',String(onRoute),''],['Points of emphasis',String(pts),''],['Route luminaires to use (larger)',String(Math.max(onRoute,pts)),''],
+     ['Open area grid',nx+' × '+ny+' = '+open,''],['Total emergency luminaires',String(tot),''],['Battery duration',EM_F(+v.dur||3,0)+' h','']],
+    fx:'Each straight run: ⌈length / spacing⌉ + 1 luminaires, runs joined end to end share a luminaire;  route total is at least the number of points of emphasis – put a luminaire at each first, then fill gaps\nOpen area: ⌈L / s⌉ × ⌈W / s⌉ at the maker\'s anti-panic spacing, half a spacing from the walls\nSpacings must come from the luminaire maker\'s tables for the mounting height and lux needed. Check the design and the final layout by the competent person.'}}}];
+ELEC5_CALCS.forEach(c=>{const i=CL.findIndex(x=>x.id===c.id);if(i>=0)CL.splice(i,1,c);else CL.push(c);CL_BY[c.id]=c});
+</script>
+
+<script>
+/* ---------- ELECTRICAL 6: single-line diagram – drawn from a simple list of boards and what feeds them.
+   Each line names a board or item, the board it is fed from (SUPPLY for the incoming supply), its protective device rating and the
+   cable. The diagram is laid out as a tree from the supply, one level per column, with device and cable shown on each feed; any
+   item fed from a board that is not listed, or a loop, is reported. It can be printed or copied as SVG with the calculation. */
+const SL_F=(x,d)=>Number(x).toFixed(d);
+const slEsc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const ELEC6_CALCS=[
+ {id:'sld',cat:'Electrical',ic:'🗲',n:'Single-line diagram',d:'A single-line diagram drawn from your list of boards, feeds, device ratings and cables – supply to final boards.',
+  i:[['L','Items – name, fed from (SUPPLY or a board), device (A), cable','','MSB, SUPPLY, 400, 4c 240mm² SWA\nDB-L1, MSB, 100, 4c 35mm² SWA\nDB-L2, MSB, 100, 4c 35mm² SWA\nWelfare cabin, DB-L1, 63, 3c 16mm² SWA\nTower crane, MSB, 125, 4c 50mm² SWA\nSite lighting, DB-L2, 32, 3c 6mm² SWA',{t:'text'}]],
+  run:v=>{const I=String(v.L||'').split(/\r?\n/).map(l=>l.split(',').map(s=>s.trim())).filter(a=>a.length>=2&&a[0]).map(a=>({n:a[0],f:a[1],dev:a[2]||'',cab:a.slice(3).join(', ')}));
+   if(!I.length)return {rows:[['Give the items: name, fed from, device, cable','','']],pass:false};
+   const by=new Map(I.map(x=>[x.n,x])),bad=I.filter(x=>x.f.toUpperCase()!=='SUPPLY'&&!by.has(x.f)).map(x=>x.n);
+   const kids=new Map();I.forEach(x=>{const k=x.f.toUpperCase()==='SUPPLY'?'SUPPLY':x.f;(kids.get(k)||kids.set(k,[]).get(k)).push(x)});
+   const pos=new Map();let row=0,seen=new Set(),loop=false;
+   const place=(name,d)=>{if(seen.has(name)){loop=true;return}seen.add(name);const ch=kids.get(name)||[];const y0=row;ch.forEach(c=>place(c.n,d+1));if(!ch.length)row++;pos.set(name,{d,y:ch.length?(y0+row-1)/2:row-1})};
+   place('SUPPLY',0);const missed=I.filter(x=>!seen.has(x.n)).map(x=>x.n);
+   const CW=210,RH=64,maxD=Math.max(...[...pos.values()].map(p=>p.d)),H=Math.max(1,row)*RH+30,Wd=(maxD+1)*CW+40;
+   let s=`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${Wd} ${H}" width="100%" style="background:#fff;font:11px sans-serif">`;
+   const bx=p=>20+p.d*CW,by2=p=>20+p.y*RH;
+   I.forEach(x=>{const p=pos.get(x.n),q=pos.get(x.f.toUpperCase()==='SUPPLY'?'SUPPLY':x.f);if(!p||!q)return;const x1=bx(q)+130,y1=by2(q)+16,x2=bx(p),y2=by2(p)+16,xm=x2-40;
+    s+=`<path d="M${x1} ${y1} H${xm} V${y2} H${x2}" fill="none" stroke="#334155" stroke-width="1.5"/><circle cx="${xm+14}" cy="${y2}" r="4" fill="#fff" stroke="#b91c1c"/><text x="${xm+4}" y="${y2-6}" fill="#b91c1c">${slEsc(x.dev?x.dev+'A':'')}</text><text x="${x1+4}" y="${y2+14}" fill="#475569">${slEsc(x.cab).slice(0,28)}</text>`});
+   pos.forEach((p,n)=>{const sup=n==='SUPPLY';s+=`<rect class="sld-box" x="${bx(p)}" y="${by2(p)}" width="130" height="32" rx="4" fill="${sup?'#fef3c7':'#e0f2fe'}" stroke="#0f172a"/><text x="${bx(p)+65}" y="${by2(p)+20}" text-anchor="middle" font-weight="600">${slEsc(sup?'Incoming supply':n)}</text>`});
+   s+='</svg>';const ok=!bad.length&&!loop&&!missed.length;
+   const rows=[['Items drawn',String(pos.size-1),''],['Levels from the supply',String(maxD),'']];if(bad.length)rows.push(['Fed from a board that is not listed',bad.join(', '),'','bad']);if(loop||missed.length)rows.push(['Items in a loop or not reached from the supply',missed.join(', ')||'loop','','bad']);
+   return {rows,pass:ok,svg:s,fx:'Laid out as a tree from the incoming supply: one column per level, each item beside the board that feeds it, with its device rating (red) and cable.\nCheck ratings, discrimination and cable sizes with the cable sizing and fault level calculations.'}}}];
+ELEC6_CALCS.forEach(c=>{const i=CL.findIndex(x=>x.id===c.id);if(i>=0)CL.splice(i,1,c);else CL.push(c);CL_BY[c.id]=c});
 </script>
 
 </body>
