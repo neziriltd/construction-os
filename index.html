@@ -25004,7 +25004,7 @@ const ENGAPPS=[
   open:[['drawings','📏','Pipe & cable take-off'],['reg:comm','🔌','Commissioning'],['reg:asset','🏷','Asset register (O&M)'],['reg:ppm','🛠','PPM schedule']],
   S:[['Mechanical','Heating~y~calcs~Room heat loss (fabric and ventilation), radiator sizing at real temperatures (EN 442) and heat source size;Cooling~y~calcs~Room cooling load – sensible and latent from people, lighting, equipment, solar, fabric and fresh air; SHR and supply air;Ventilation~y~calcs~Fresh air by air changes, per person and floor area, and CO₂ dilution; the largest governs;Ductwork~y~calcs~Duct size for a velocity; pressure loss (Darcy–Weisbach, Colebrook, Huebscher De), fittings and fan power;Pipework~p~drawings~Pipe lengths in take-off;Plant equipment~p~reg:asset~Asset register;Pumps~y~calcs~Pump power and motor size, and NPSH available against NPSH required;Equipment schedules~p~reg:asset~Asset register;Flow calculations~p~calcs~Duct and pipe velocity;Pressure losses~y~calcs~Water pipes and ducts (Darcy–Weisbach) with fitting K factors'],
    ['Electrical','Lighting~y~calcs~Lumen method (number of luminaires) and point-by-point illuminance with uniformity;Circuits~y~calcs~Circuit design: Ib ≤ In ≤ Iz with correction factors, and voltage drop against BS 7671 limits;Cable routes~p~drawings~Cable lengths in take-off;Cable containment~y~calcs~Trunking and conduit fill against a space factor, and tray width for one layer;Distribution boards~y~calcs~Phase balance of single-phase circuits – phase currents, out-of-balance, neutral current and auto-placement;Load calculations~y~calcs~Design current from load, power factor and diversity;Earthing~y~calcs~Earth fault loop impedance for B/C/D breakers and protective conductor size (adiabatic equation);Emergency lighting~y~calcs~Escape-route and open-area luminaire count from route lengths, points of emphasis and the maker spacing tables;Schematics~n;Single-line diagrams~y~calcs~Single-line diagram drawn from the board list – supply to final boards with device ratings and cables'],
-   ['Plumbing','Domestic water~n;Hot water~y~calcs~Heat-up time and storage temperature check; outlet mixing, instantaneous heater power and draw-off volume;Cold water~n;Wastewater~n;Soil and vent systems~n;Water storage~n;Pipe sizing~p~calcs~Smallest bore for a velocity, pressure loss;Pumps~y~calcs~Pump power, motor size and suction NPSH;Plumbing fixtures~n'],
+   ['Plumbing','Domestic water~n;Hot water~y~calcs~Heat-up time and storage temperature check; outlet mixing, instantaneous heater power and draw-off volume;Cold water~n;Wastewater~y~calcs~Design flow from discharge units (K√ΣDU plus continuous flows) and the smallest drain half full by Colebrook–White;Soil and vent systems~n;Water storage~y~calcs~Cold water storage volume from occupants, daily use and days held, with tank size and freeboard;Pipe sizing~p~calcs~Smallest bore for a velocity, pressure loss;Pumps~y~calcs~Pump power, motor size and suction NPSH;Plumbing fixtures~n'],
    ['Fire engineering','Fire alarm coordination~n;Detection systems~n;Fire suppression~n;Fire protection interfaces~n;Fire strategy coordination~n;Fire safety documentation~p~doclib~Fire documents in C-OS HSEQ'],
    ['Building performance','Energy modelling~n;Thermal calculations~y~calcs~Room heat loss, U-values, radiator and heat source sizing, cooling load;Lighting calculations~y~calcs~Lumen method and point-by-point illuminance and uniformity;Ventilation calculations~y~calcs~Air changes, per-person rates, CO₂ dilution, duct size and pressure loss;Equipment efficiency~y~calcs~Power factor correction; running cost, carbon and payback of efficiency upgrades and speed drives;Sustainability assessments~p~reg:carbon~Carbon & energy register'],
    ['MEP AI','Assist equipment selection~n;Suggest routing alternatives~n;Identify model conflicts~n;Prepare equipment schedules~p~reg:asset~From the asset register;Analyse system information~n;Generate technical reports~n']]},
@@ -28115,6 +28115,37 @@ const ELEC6_CALCS=[
    const rows=[['Items drawn',String(pos.size-1),''],['Levels from the supply',String(maxD),'']];if(bad.length)rows.push(['Fed from a board that is not listed',bad.join(', '),'','bad']);if(loop||missed.length)rows.push(['Items in a loop or not reached from the supply',missed.join(', ')||'loop','','bad']);
    return {rows,pass:ok,svg:s,fx:'Laid out as a tree from the incoming supply: one column per level, each item beside the board that feeds it, with its device rating (red) and cable.\nCheck ratings, discrimination and cable sizes with the cable sizing and fault level calculations.'}}}];
 ELEC6_CALCS.forEach(c=>{const i=CL.findIndex(x=>x.id===c.id);if(i>=0)CL.splice(i,1,c);else CL.push(c);CL_BY[c.id]=c});
+</script>
+
+<script>
+/* ---------- PLUMBING 1: cold water storage and wastewater drains.
+   Storage: occupants × daily use per person × days to hold, plus any process or fire-reserve volume kept separate, and a tank size
+   for a chosen depth with freeboard. Wastewater: appliances listed with their discharge units (from the project's drainage standard),
+   design flow Qww = K·√ΣDU plus continuous flows (EN 12056 method), and the smallest drain that carries it half full at the gradient,
+   from Colebrook–White full-bore capacity (half-full flow is exactly half the full-bore flow in a round pipe). */
+const PB_F=(x,d)=>Number(x).toFixed(d);
+const PLUMB1_CALCS=[
+ {id:'wstore',cat:'Mechanical',ic:'🛢️',n:'Cold water storage',d:'Storage volume from occupants, daily use and hours to hold, and the tank size with freeboard.',
+  i:[['occ','Occupants','',40],['lpd','Use per person per day','l',45],['days','Storage held','days',1],['extra','Other storage (process, plant) – not fire reserve','l',0],
+     ['dep','Water depth in the tank','m',1.5],['fb','Freeboard above water','mm',150]],
+  run:v=>{const V=(+v.occ)*(+v.lpd)*(+v.days)+(+v.extra||0),dep=+v.dep,fb=(+v.fb||0)/1000;if(!(V>0&&dep>0))return {rows:[['Give occupants, use and depth','','']],pass:false};
+   const A=V/1000/dep,side=Math.sqrt(A);return {rows:[['Storage volume',PB_F(V,0),'litres'],['Plan area at '+dep+' m water depth',PB_F(A,2),'m²'],['Square tank (inside)',PB_F(side,2)+' × '+PB_F(side,2)+' × '+PB_F(dep+fb,2)+' high','m'],['Nominal tank capacity to order',PB_F(Math.ceil(V/500)*500,0),'litres']],
+    fx:'V = occupants × litres per person per day × days + other storage\nPlan area = V / depth; tank height = water depth + freeboard. Keep stored water turning over – do not over-size (water hygiene).'}}},
+ {id:'wwdrain',cat:'Mechanical',ic:'🚽',n:'Wastewater drain sizing',d:'Design flow from discharge units (Qww = K·√ΣDU) and the smallest drain that carries it half full.',
+  i:[['app','Appliances – name, number, discharge units each (from your drainage standard)','','WC, 12, 2.0\nWash basin, 10, 0.5\nUrinal, 4, 0.5\nShower, 4, 0.6\nSink, 2, 0.8',{t:'text'}],
+     ['K','Frequency factor K','',0.5,{o:[['0.5','0.5 – intermittent use (dwellings, offices)'],['0.7','0.7 – frequent use (schools, hospitals)'],['1','1.0 – congested use (public toilets)'],['1.2','1.2 – special use (laboratories)']]}],
+     ['qc','Continuous flows (pumps, plant)','l/s',0],['g','Drain gradient 1 in','',60],['ks','Pipe roughness ks','mm',1.5]],
+  run:v=>{const A=String(v.app||'').split(/\r?\n/).map(l=>l.split(/[,;\t]+/).map(s=>s.trim())).filter(a=>a.length>=3&&a[0]&&+a[2]>0).map(a=>({n:a[0],k:Math.max(1,Math.round(+a[1]||1)),du:+a[2]}));
+   if(!A.length)return {rows:[['Give the appliances: name, number, discharge units','','']],pass:false};
+   const sdu=A.reduce((s,a)=>s+a.k*a.du,0),K=+v.K,Q=K*Math.sqrt(sdu)+(+v.qc||0),maxDU=Math.max(...A.map(a=>a.du)),S=1/(+v.g),ks=(+v.ks)/1000;
+   const cw=D=>{const r=Math.sqrt(2*9.81*D*S);return -2*r*Math.log10(ks/(3.7*D)+2.51*1.31e-6/(D*r))*Math.PI*D*D/4*1000};
+   const sizes=[75,100,150,225,300],pick=sizes.find(d=>cw(d/1000)/2>=Q);
+   const rows=[['Total discharge units ΣDU',PB_F(sdu,1),''],['Design flow Qww = K·√ΣDU + continuous',PB_F(Q,2),'l/s'],['Largest single appliance',PB_F(maxDU,1)+' DU','']];
+   sizes.forEach(d=>rows.push(['Ø'+d+' at 1:'+v.g+' half full',PB_F(cw(d/1000)/2,2),'l/s',d===pick?'ok':'']));
+   rows.push(['Smallest drain',pick?'Ø'+pick+' mm':'larger than 300 mm – check','',pick?'ok':'bad']);if(pick&&pick<100&&A.some(a=>/wc|toilet|pan/i.test(a.n)))rows.push(['Note','a drain taking a WC is normally at least 100 mm – check the standard','','bad']);
+   return {rows,pass:!!pick,fx:'Qww = K·√ΣDU (+ continuous flows), K from the use of the building; discharge units from the drainage standard used on the project\nCapacity: Colebrook–White full bore at the gradient (ks as entered, ν = 1.31×10⁻⁶ m²/s); half full carries exactly half the full-bore flow\nNot less than the largest appliance flow; check the stack and ventilation separately.'}}}];
+PLUMB1_CALCS.forEach(c=>{const i=CL.findIndex(x=>x.id===c.id);if(i>=0)CL.splice(i,1,c);else CL.push(c);CL_BY[c.id]=c});
+
 </script>
 
 </body>
