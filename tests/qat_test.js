@@ -5,7 +5,7 @@ await p.addInitScript(()=>{try{sessionStorage.setItem('cosSplash','1');localStor
 await p.goto('http://localhost:8796/');await p.waitForTimeout(7000);await p.evaluate(()=>{try{closeSheet()}catch(e){}});const R={};
 const ck=(k,v,i)=>R[k]=v?'ok':'FAIL '+JSON.stringify(i===undefined?'':i).slice(0,400);
 const clk=async sel=>{await p.evaluate(()=>{try{closeSheet()}catch(e){}});await p.waitForTimeout(150);await p.click(sel)};
-const btns=()=>p.evaluate(()=>[...document.querySelectorAll('#main > #qat .qab')].map(x=>x.dataset.k));
+const btns=()=>p.evaluate(()=>[...document.querySelectorAll('.qadk .qab,#main > #qat:not(.qadocked) .qab')].map(x=>x.dataset.k));
 const toCad=async()=>{await p.evaluate(async()=>{if(!window.__qaCad){window.__qaCad=await ofCreate('cad',{title:'QA file',data:{cad:{ents:[],layers:[{n:'0',c:'#e2e8f0',on:true}],grid:1000}},noOpen:true})}CADX.C.id=window.__qaCad;CADX.C.loaded=null;go('cad')});await p.waitForTimeout(1500)};
 try{
 ck('no quick toolbar on the home screen',(await btns()).length===0,await btns());
@@ -38,19 +38,19 @@ ck('command search finds CAD Offset, Undo and app pages',Q.off.some(s=>/offset/i
 await p.evaluate(()=>go('home'));await p.waitForTimeout(300);await p.keyboard.press('Control+Shift+P');await p.waitForTimeout(400);
 ck('Ctrl+Shift+P opens command search',await p.evaluate(()=>!!document.querySelector('#qa_q')));await p.evaluate(()=>closeSheet());await toCad();
 // personal layout and restore
-await clk('#qat [data-k=set]');await p.waitForTimeout(400);
+await clk('.qadk [data-k=set],#qat:not(.qadocked) [data-k=set]');await p.waitForTimeout(400);
 await p.evaluate(()=>{['ai','recent','saveas'].forEach(k=>{document.querySelector('#qa_rows .qa_on[value="'+k+'"]').checked=false})});
 await p.click('#qa_rows .item[data-k=bin] [data-d="-1"]');await p.click('[data-act=qaSaveMine]');await p.waitForTimeout(400);
 const L1=await btns();ck('personal layout saved: 3 removed, Recycle Bin moved up',L1.length===8&&!L1.includes('ai')&&L1.indexOf('bin')===L1.indexOf('vers')-1,L1);
 await p.evaluate(()=>go('home'));await p.waitForTimeout(300);await toCad();ck('personal layout kept when a file is opened again',(await btns()).length===8);
-await clk('#qat [data-k=set]');await p.waitForTimeout(300);await p.click('[data-act=qatReset]');await p.waitForTimeout(400);
+await clk('.qadk [data-k=set],#qat:not(.qadocked) [data-k=set]');await p.waitForTimeout(300);await p.click('[data-act=qatReset]');await p.waitForTimeout(400);
 ck('Restore original brings back the default',(await btns()).length===11,await btns());
 // company default and lock (owner is admin)
 const admin=await p.evaluate(()=>typeof myRole==='function'&&myRole());
-if(admin==='Admin'){await clk('#qat [data-k=set]');await p.waitForTimeout(300);await p.evaluate(()=>{document.querySelector('#qa_rows .qa_on[value="ai"]').checked=false});await p.click('[data-act=qaSaveCo]');await p.waitForTimeout(800);
+if(admin==='Admin'){await clk('.qadk [data-k=set],#qat:not(.qadocked) [data-k=set]');await p.waitForTimeout(300);await p.evaluate(()=>{document.querySelector('#qa_rows .qa_on[value="ai"]').checked=false});await p.click('[data-act=qaSaveCo]');await p.waitForTimeout(800);
  ck('company default applies',!(await btns()).includes('ai'),await btns());
- await clk('#qat [data-k=set]');await p.waitForTimeout(300);await p.click('[data-act=qaLock]');await p.waitForTimeout(800);const lk=await p.evaluate(()=>!!Store.c().qatLock);ck('lock saved',lk);
- await clk('#qat [data-k=set]');await p.waitForTimeout(300);await p.click('[data-act=qaLock]');await p.waitForTimeout(800);
+ await clk('.qadk [data-k=set],#qat:not(.qadocked) [data-k=set]');await p.waitForTimeout(300);await p.click('[data-act=qaLock]');await p.waitForTimeout(800);const lk=await p.evaluate(()=>!!Store.c().qatLock);ck('lock saved',lk);
+ await clk('.qadk [data-k=set],#qat:not(.qadocked) [data-k=set]');await p.waitForTimeout(300);await p.click('[data-act=qaLock]');await p.waitForTimeout(800);
  await p.evaluate(async()=>{const c=clone(Store.c());delete c.qat;delete c.qatLock;await Store.putCfg(c)});await p.waitForTimeout(500);await p.evaluate(()=>render());await p.waitForTimeout(300);
  ck('company default cleared again',(await btns()).length===11,await btns());}
 else ck('owner is an admin',false,admin);

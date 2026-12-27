@@ -28165,5 +28165,108 @@ const FIRE1_CALCS=[
 FIRE1_CALCS.forEach(c=>{const i=CL.findIndex(x=>x.id===c.id);if(i>=0)CL.splice(i,1,c);else CL.push(c);CL_BY[c.id]=c});
 </script>
 
+<script>
+/* ===================== 🌲 C-OS EVERGREEN – ANNUAL UPDATES & COMPATIBILITY (Dec 2026)
+   Ownership Centre → Annual updates & compatibility. One place for the owner to see where the platform stands each year:
+   the release it is on, what the live sites are running and whether the last checks passed (read from the public build record),
+   file-format compatibility with what has been verified, engineering completeness with what is missing and what is partly done,
+   the sources to watch for new formats, standards and law, and proposed development tasks that need the owner's verification
+   before anyone builds them. Nothing here changes a design, a document or a standard by itself. */
+(function(){try{
+const isAdm=()=>myRole()==='Admin'||(typeof ADMIN!=='undefined'&&ADMIN);
+const REL={name:'Construction-OS 2027',stage:'In development – engineering stage complete, ownership & administration stage started',
+ plan:['Complete all eight engineering applications','Verify historical and current CAD compatibility','Complete C-OS Docs Review and AI handover','Complete UltraFast and offline synchronisation','Complete C-OS Drive','Begin the C-OS Office AI suite','Complete subscriptions and add-on sales','Run C-OS Evergreen monitoring']};
+const REPO='neziriltd/construction-os';
+const SRC=[['CAD file formats','Autodesk DWG version notes; Bentley DGN; the Open Design specification','cad'],['BIM exchange','buildingSMART IFC and BCF releases','bim'],
+ ['Eurocodes and British Standards','BSI and CEN publications, UK National Annexes','std'],['Building regulations','Approved Documents and national building rules','reg'],
+ ['Health and safety law','HSE, legislation.gov.uk, CDM guidance','hs'],['Environment','Environment Agency and national environmental rules','env'],
+ ['Security','GitHub security advisories; Semgrep scans on the repository','sec'],['Platform services','Cloudflare, browsers, AI model releases','plat']];
+let BUILD=null;
+async function bLoad(){BUILD={loading:true};const out={};
+ try{const r=await fetch('https://api.github.com/repos/'+REPO+'/actions/runs?per_page=12');const j=await r.json();const runs=(j.workflow_runs||[]);
+  const st=runs.find(x=>x.head_branch==='staging'&&x.status==='completed'&&x.conclusion!=='cancelled'),pub=runs.find(x=>x.head_branch==='staging'&&x.conclusion==='success'),sem=runs.find(x=>/semgrep/i.test(x.name||''));
+  const run=x=>x?{sha:(x.head_sha||'').slice(0,7),ok:x.conclusion==='success',st:x.conclusion||x.status,at:x.updated_at,msg:((x.head_commit||{}).message||'').split('\n')[0]}:null;
+  out.last=run(st);out.pub=run(pub);out.sem=run(sem);out.running=runs.some(x=>x.head_branch==='staging'&&x.status!=='completed')}catch(e){out.err='The build record can’t be reached just now – showing the last copy.'}
+ if(!out.err){try{LS.set('evgBuild',Object.assign({checked:Date.now()},out))}catch(e){}}else{const c=LS.get('evgBuild',null);if(c)Object.assign(out,c,{err:out.err})}
+ BUILD=out;if(S.view==='evergreen')render(true)}
+const reviews=()=>LS.get('evgReviewed',{});
+function engStats(){try{const L=ENGX.engAll();const by={};L.forEach(i=>{(by[i.app]=by[i.app]||{y:0,p:0,n:0,t:0,miss:[],part:[]});const b=by[i.app];b[i.s]++;b.t++;if(i.s==='n')b.miss.push(i.n);if(i.s==='p')b.part.push(i.n)});return by}catch(e){return {}}}
+const chip=(t,c)=>`<span style="display:inline-block;padding:2px 8px;border-radius:99px;font-size:12px;font-weight:700;background:${c==='g'?'#dcfce7':c==='a'?'#fef3c7':c==='r'?'#fee2e2':'#e2e8f0'};color:${c==='g'?'#166534':c==='a'?'#92400e':c==='r'?'#991b1b':'#334155'}">${t}</span>`;
+const when=t=>{try{return new Date(t).toLocaleString()}catch(e){return ''}};
+function vEvergreen(){const T='🌲 Annual updates & compatibility';if(!isAdm())return `<h1>${T}</h1><div class="note">Only owners and administrators can see this.</div>`;
+ if(BUILD===null)bLoad();const B=BUILD||{};const E=engStats(),apps=Object.keys(E);const tot=apps.reduce((a,k)=>({y:a.y+E[k].y,p:a.p+E[k].p,n:a.n+E[k].n,t:a.t+E[k].t}),{y:0,p:0,n:0,t:0});
+ const FMT=(typeof GLX!=='undefined'&&GLX.FMT)||[];const RV=reviews();const tasks=Object.values(Store.actions||{}).filter(a=>a.kind==='evergreen').sort((a,b)=>(b.createdAt||0)-(a.createdAt||0));
+ const run=(lab,x)=>x?`<div class="ocI"><span class="st">${x.ok?'✅':'❌'}</span><div class="grow">${lab} – build <b>${esc(x.sha)}</b> · ${esc(when(x.at))}<div class="w">${esc(x.msg)}</div></div></div>`:`<div class="ocI"><span class="st">—</span><div class="grow">${lab} – no record yet</div></div>`;
+ return `<h1>${T}</h1><div class="sub">C-OS Evergreen: the platform is reviewed and improved every year, with security fixes in between. Existing projects, drawings, revisions, templates, permissions and audit history are kept through every release. Nothing on this page changes a design or a standard by itself.</div>
+ <details class="ocS" open><summary>📦 Release <span class="grow"></span>${chip(REL.name,'a')}</summary><div class="ocI"><div class="grow"><b>${REL.name}</b> – ${esc(REL.stage)}<div class="w">Updates come with the subscription – customers never buy a new edition each year.</div></div></div>
+  ${REL.plan.map((p,i)=>`<div class="ocI"><span class="st">${i===0?'✅':'🟡'}</span><div class="grow">${i+1}. ${esc(p)}</div></div>`).join('')}</details>
+ <details class="ocS" open><summary>🚀 Testing & deployment <span class="grow"></span>${B.loading?'<span class="spin"></span>':B.last?chip(B.last.ok?'last checks passed':'last checks failed',B.last.ok?'g':'r'):''}</summary>
+  ${B.loading?'<div class="ocI">Reading the build record…</div>':`${B.err?`<div class="ocI"><div class="grow w">${esc(B.err)}</div></div>`:''}${run('Latest checks on staging',B.last)}${run('Latest release published to the live sites',B.pub)}${run('Security scan (Semgrep)',B.sem)}${B.running?'<div class="ocI"><span class="st">⏳</span><div class="grow">Checks are running now for newer changes.</div></div>':''}
+  <div class="ocI"><div class="grow w">Every change runs the full test list before it is published; nothing reaches the live sites if a check fails. <button class="btn sm" data-act="evgReload">Check again</button></div></div>`}</details>
+ <details class="ocS" open><summary>📐 File compatibility <span class="grow"></span>${chip(FMT.filter(f=>f[1]==='✅').length+' open fully','g')}</summary>
+  <div class="ocI"><div class="grow w">Open · Save · Notes. Formats marked ✅ are covered by automatic tests; DWG and DGN are read by Construction-OS's own readers and were checked against independent readings of the same drawings. Originals are never overwritten – conversions work on a copy.</div></div>
+  ${FMT.map(f=>`<div class="ocI"><span class="st">${f[1]}</span><div class="grow"><b>${esc(f[0])}</b> · save ${f[2]}<div class="w">${esc(f[3])}</div></div></div>`).join('')}</details>
+ <details class="ocS"><summary>🏗 Engineering completeness <span class="grow"></span>${chip(tot.y+' live · '+tot.p+' partial · '+tot.n+' to build','a')}</summary>
+  ${apps.map(k=>{const b=E[k];return `<details style="border-top:1px solid #f1f5f9"><summary class="ocI" style="cursor:pointer"><span class="st">${b.n||b.p?'🟡':'✅'}</span><div class="grow"><b>${esc(k)}</b> – ${b.y} live, ${b.p} partial, ${b.n} to build</div></summary>
+   ${b.part.length?`<div class="ocI"><div class="grow w"><b>Partly done:</b> ${b.part.map(esc).join(' · ')}</div></div>`:''}${b.miss.length?`<div class="ocI"><div class="grow w"><b>Missing:</b> ${b.miss.map(esc).join(' · ')}</div></div>`:''}</details>`}).join('')}</details>
+ <details class="ocS"><summary>🔭 Sources to watch <span class="grow"></span>${chip(SRC.filter(s=>RV[s[2]]).length+' / '+SRC.length+' reviewed','a')}</summary>
+  ${SRC.map(s=>`<div class="ocI"><span class="st">${RV[s[2]]?'✅':'⬜'}</span><div class="grow"><b>${esc(s[0])}</b><div class="w">${esc(s[1])}${RV[s[2]]?' · last reviewed '+esc(new Date(RV[s[2]]).toLocaleDateString()):''}</div></div><button class="btn sm" data-act="evgRev" data-k="${s[2]}">Reviewed today</button></div>`).join('')}
+  <div class="ocI"><div class="grow w">Review each source at least once a year and after any major release. New editions of standards are added beside the old ones – a design already approved keeps the edition it was checked to.</div></div></details>
+ <details class="ocS" open><summary>📝 Proposed development tasks <span class="grow"></span>${chip(tasks.filter(t=>!t.verified&&t.status!=='closed').length+' waiting for verification',tasks.some(t=>!t.verified&&t.status!=='closed')?'a':'g')}</summary>
+  <div class="ocI"><div class="grow"><input id="evg_t" placeholder="e.g. Support the next DWG format version" style="width:100%"></div><button class="btn sm pri" data-act="evgAdd">Propose</button></div>
+  ${tasks.length?tasks.map(t=>`<div class="ocI"><span class="st">${t.status==='closed'?'✅':t.verified?'🟢':'⬜'}</span><div class="grow">${esc(t.title)}<div class="w">${t.status==='closed'?'Done':t.verified?'Verified by '+esc(t.verifiedBy||'owner')+' – can be built':'Proposed – needs verification before it is built'} · ${esc(new Date(t.createdAt).toLocaleDateString())}</div></div>${t.status!=='closed'&&!t.verified?`<button class="btn sm" data-act="evgVer" data-id="${t.id}">Verify</button>`:''}${t.verified&&t.status!=='closed'?`<button class="btn sm" data-act="evgDone" data-id="${t.id}">Done</button>`:''}</div>`).join(''):'<div class="ocI"><div class="grow w">No proposals yet.</div></div>'}</details>
+ <details class="ocS"><summary>🛟 Backward compatibility & rollback</summary>
+  <div class="ocI"><span class="st">✅</span><div class="grow">Every release is a separate build; the live sites can be put back to any earlier build from Cloudflare → Deployments → Rollback.</div></div>
+  <div class="ocI"><span class="st">✅</span><div class="grow">Project data, drawings, revisions and audit history are kept in the database, not in the release – a new release does not change them.</div></div>
+  <div class="ocI"><span class="st">✅</span><div class="grow">Automatic cloud backups and version history (Backups and each file's history).</div></div>
+  <div class="ocI"><span class="st">🔜</span><div class="grow">Recording which edition of each standard an approved calculation used, so later editions never change it.</div></div></details>
+ <div style="height:90px"></div>`}
+SEC_ADD.push(['evergreen','🌲','Annual updates & compatibility']);Object.assign(SEC_V,{evergreen:'Ownership Centre'});Object.assign(VIEW_MOD,{evergreen:'__admin'});Object.assign(PARENT,{evergreen:'home'});Object.assign(APPS,{evergreen:['🌲','Annual updates & compatibility']});
+{const _m=sideMod;sideMod=function(v){if(v==='evergreen')return '__admin';return _m.apply(this,arguments)}}
+{const _h=vHome;vHome=function(){if(S.view==='evergreen')return vEvergreen();return _h.apply(this,arguments)}}
+Object.assign(H,{evgReload:()=>{BUILD=null;render(true)},
+ evgRev:t=>{const R=reviews();R[t.dataset.k]=Date.now();LS.set('evgReviewed',R);toast('Marked as reviewed today');render(true)},
+ evgAdd:async()=>{const i=document.getElementById('evg_t');const v=(i&&i.value||'').trim();if(!v){toast('Write the task first');return}const c=Store.c();
+  await Store.put('actions',{id:uid(),kind:'evergreen',title:v,description:'Proposed in Annual updates & compatibility. Needs the owner’s verification before it is built.',priority:'Medium',status:'open',assignee:'',due:'',projectId:c.projects[0].id,createdAt:Date.now(),by:me()});i.value='';try{i.blur()}catch(e){}toast('Proposed – verify it before it is built');render(true)},
+ evgVer:async t=>{const a=Store.actions[t.dataset.id];if(!a)return;const n=clone(a);n.verified=Date.now();n.verifiedBy=me();await Store.put('actions',n);toast('Verified – it can now be built');render(true)},
+ evgDone:async t=>{const a=Store.actions[t.dataset.id];if(!a)return;const n=clone(a);n.status='closed';n.closedAt=Date.now();n.closedBy=me();await Store.put('actions',n);render(true)}});
+window.COS_EVG={REL,SRC,engStats};
+}catch(e){console.warn('evergreen',e)}})();
+
+</script>
+
+<script>
+/* ===================== ⇔ QUICK ACCESS IN THE MENU ROW (Dec 2026)
+   Undo, Redo, Save, Copy, History, Bin, Home, Recent and Search used to sit in a row of their own under each app's header,
+   costing a band of screen in every editor. Where the app has its own menu row (the drawing viewer's Menu · pages · Markups ·
+   Edit · Take-off strip, the CAD, document, sheet, slide and whiteboard toolbars) the same buttons now sit at the end of that row,
+   after a divider, and the row scrolls sideways. The separate row is kept, hidden, as the single source, so customised layouts,
+   disabled states and shortcuts are unchanged. Pages without a menu row keep the separate row. */
+(function(){try{
+const AFTER={drawing:'.dvpg'};const T={drawing:['.dv-top .dvstrip'],cad:['.cad .rbtabs'],odoc:['.od-tb','.odtb','.od-rib','.ribbon .tabs','.ribbon'],
+ osheet:['.sh-tb','.shtb','.ribbon .tabs','.ribbon'],oslides:['.sl-tb','.sltb','.ribbon .tabs','.ribbon'],oboard:['.wbw > .odbar'],
+ bim:['.bim-tb','.b3tb'],pdfed:['.pe-tb','.petb'],takeoff:['.to-tb']};
+function isRow(el){if(!el)return false;const r=el.getBoundingClientRect();if(!r.width||r.top>260)return false;const cs=getComputedStyle(el);
+ if(!/flex/.test(cs.display)||cs.flexWrap==='wrap')return false;return el.querySelectorAll(':scope > button,:scope > .btn,:scope > label.btn').length>=3}
+function target(){const m=$('#main');if(!m)return null;for(const s of (T[S.view]||[])){const el=m.querySelector(s);if(el&&el.getBoundingClientRect().width&&el.getBoundingClientRect().top<260)return el}
+ // any other editor: the first single-line, sideways-scrolling row of buttons near the top
+ const c=[...m.querySelectorAll('[class*=tb],[class*=toolbar],[class*=strip],[class*=ribbon],.dvstrip')].filter(e=>e.id!=='qat'&&!e.closest('#qat')&&isRow(e)&&/auto|scroll/.test(getComputedStyle(e).overflowX));return c[0]||null}
+function dock(){try{const m=$('#main'),q=m&&m.querySelector(':scope > #qat');document.querySelectorAll('.qadk').forEach(x=>{if(!q||!q.classList.contains('qadocked')||!x.isConnected)x.remove()});
+ if(!q)return;const t=target();if(!t){q.classList.remove('qadocked');document.querySelectorAll('.qadk').forEach(x=>x.remove());document.body.classList.remove('qadock');return}
+ const html='<span class="qsep qadsep"></span>'+q.innerHTML;let d=t.querySelector(':scope > .qadk');
+ if(!d){d=document.createElement('span');d.className='qadk';d.setAttribute('role','toolbar');d.setAttribute('aria-label','Quick access');t.appendChild(d)}
+ if(d.dataset.h!==html){d.innerHTML=html;d.dataset.h=html}{const a=AFTER[S.view]&&t.querySelector(':scope > '+AFTER[S.view]);if(a){if(a.nextElementSibling!==d)a.after(d)}else if(d.parentElement!==t)t.appendChild(d)}
+ document.querySelectorAll('.qadk').forEach(x=>{if(x!==d)x.remove()});q.classList.add('qadocked');document.body.classList.add('qadock')}catch(e){console.warn('qadock',e)}}
+{const _r=render;render=function(){const r=_r.apply(this,arguments);setTimeout(dock,0);return r}}
+let tm=0;try{new MutationObserver(()=>{clearTimeout(tm);tm=setTimeout(()=>{const q=$('#main')&&$('#main').querySelector(':scope > #qat');const t=q&&target();if((t&&!t.querySelector(':scope > .qadk'))||(q&&!t&&q.classList.contains('qadocked'))||(q&&t&&t.querySelector(':scope > .qadk')&&t.querySelector(':scope > .qadk').dataset.h!=='<span class="qsep qadsep"></span>'+q.innerHTML))dock()},40)}).observe($('#main'),{childList:true,subtree:true})}catch(e){}
+document.head.insertAdjacentHTML('beforeend',`<style id="qadk_css">#qat.qadocked{display:none!important}
+.qadk{display:inline-flex;align-items:center;gap:2px;flex:none;white-space:nowrap}.qadk .qab{flex:none;display:inline-flex;flex-direction:column;align-items:center;justify-content:center;height:48px;min-width:46px;padding:2px 6px;gap:2px;font-size:18px;color:var(--ink,#0f172a)}.qadk .qab::after{content:attr(data-s);display:block;font-size:11px;line-height:1.1;font-weight:700;color:var(--muted,#64748b);white-space:nowrap}.qadk .qab.qas::after{content:'Toolbar'}body.dark .qadk .qab{color:#e2e8f0}.qadsep{align-self:stretch;width:1px;margin:4px 6px;background:var(--line,#e2e8f0)}
+.dv-top .dvstrip{flex-wrap:nowrap!important;overflow-x:auto;scrollbar-width:none;-webkit-overflow-scrolling:touch}.dv-top .dvstrip::-webkit-scrollbar{display:none}
+@media print{.qadk{display:none!important}}</style>`);
+window.COS_QADOCK={dock,target};
+}catch(e){console.warn('qadock',e)}})();
+
+</script>
+
 </body>
 </html>
