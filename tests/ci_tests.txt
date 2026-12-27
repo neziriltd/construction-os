@@ -129,3 +129,4 @@ barplace_test
 pressnet_test
 pipenet_test
 dgn_test
+dwg_test

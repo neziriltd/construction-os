@@ -24756,7 +24756,7 @@ const HAVE=new Set(['GRADIENT','BOUNDARY','REGION','POLAR','ATTDEF','ATTEDIT','B
 const CMDS={'Draw':'LINE PLINE CIRCLE ARC RECTANG POLYGON ELLIPSE SPLINE POINT XLINE RAY DONUT MLINE HATCH GRADIENT BOUNDARY REGION REVCLOUD DIVIDE MEASURE','Modify':'MOVE COPY ROTATE SCALE STRETCH MIRROR OFFSET TRIM EXTEND FILLET CHAMFER ARRAY BREAK JOIN EXPLODE LENGTHEN ALIGN ERASE OVERKILL PEDIT MATCHPROP DRAWORDER REVERSE','Layers':'LAYER LAYISO LAYUNISO LAYOFF LAYON LAYFRZ LAYTHW LAYLOCK LAYULK LAYMRG LAYDEL','Annotation':'TEXT MTEXT STYLE DIM DIMLINEAR DIMALIGNED DIMANGULAR DIMRADIUS DIMDIAMETER DIMBASELINE DIMCONTINUE DIMSTYLE MLEADER MLEADERSTYLE TABLE FIELD TOLERANCE CENTERLINE CENTERMARK','Blocks':'BLOCK INSERT BEDIT ATTDEF ATTEDIT BATTMAN WBLOCK REFEDIT BCOUNT','Files':'NEW OPEN SAVE SAVEAS QSAVE RECOVER AUDIT PURGE EXPORT IMPORT XREF XATTACH XBIND ETRANSMIT PUBLISH PLOT PAGESETUP PDFIMPORT PDFATTACH DATAEXTRACTION','Precision':'OSNAP OTRACK ORTHO POLAR UCS PLAN ZOOM PAN DIST AREA ID LIST UNITS LIMITS GRID SNAP REGEN VIEW VPORTS','3D solids':'BOX SPHERE CYLINDER CONE TORUS WEDGE PYRAMID EXTRUDE PRESSPULL REVOLVE SWEEP LOFT UNION SUBTRACT INTERSECT SLICE SHELL FILLETEDGE CHAMFEREDGE'};
 const CMDREG=[];Object.entries(CMDS).forEach(([cat,l])=>l.split(' ').forEach(c=>{if(!CMDREG.some(x=>x.cmd===c))CMDREG.push({sw:'AutoCAD',cat,cmd:c,status:HAVE.has(c)?'Implemented':'Planned',where:HAVE.has(c)?'C-OS CAD':'—'})}));
 /* ---------- file formats: what C-OS reads and writes today ---------- */
-const FMT=[['PDF','✅','✅','Open, mark up, measure, all PDF Tools'],['PDF/A','—','🔜','Archiving output not built (K-02)'],['DWG','🟡','—','Viewed by conversion when the converter is connected; use DXF for full editing'],['DXF','✅','✅','C-OS CAD'],['DGN','🟡','—','V7 opens in Drawings and C-OS CAD with our own reader; V8 and saving as DGN next'],['RVT / RFA','—','—','Export IFC from Revit'],['IFC','✅','—','3D viewer, element properties, clashes'],['BCF','🔜','🔜','Planned with the clash log'],['IDS','🔜','—','Planned for model checking'],['NWD / NWC','—','—','Proprietary – export IFC'],['GLB / glTF','✅','—','3D viewer'],['OBJ','✅','—','3D viewer'],['STL','✅','—','3D viewer'],['FBX','—','—','Not supported yet'],['STEP / IGES','—','—','Not supported yet'],['3DM / SKP','—','—','Export IFC or OBJ'],['LAS / LAZ / E57','—','—','Point clouds not supported yet'],['LandXML','🔜','🔜','Planned with ground models'],['CityGML','—','—','Not supported yet'],['GeoJSON','🟡','🟡','Map layers'],['SHP','—','—','Not supported yet'],['GeoTIFF','—','—','Not supported yet'],['DOCX','✅','✅','Docs, Docs Review, PDF to Word'],['XLSX','✅','✅','Sheets, take-off, registers'],['PPTX','✅','✅','Slides, PDF to PowerPoint'],['CSV','✅','✅','Registers, statements'],['JSON / XML','✅','✅','Backup, API'],['Images (JPG, PNG, WebP)','✅','✅','Photos, scan to PDF, PDF to pictures']];
+const FMT=[['PDF','✅','✅','Open, mark up, measure, all PDF Tools'],['PDF/A','—','🔜','Archiving output not built (K-02)'],['DWG','🟡','—','2000, 2004, 2010, 2013 and 2018 open in Drawings and C-OS CAD with our own reader; 2007, hatches and saving as DWG next'],['DXF','✅','✅','C-OS CAD'],['DGN','🟡','—','V7 opens in Drawings and C-OS CAD with our own reader; V8 and saving as DGN next'],['RVT / RFA','—','—','Export IFC from Revit'],['IFC','✅','—','3D viewer, element properties, clashes'],['BCF','🔜','🔜','Planned with the clash log'],['IDS','🔜','—','Planned for model checking'],['NWD / NWC','—','—','Proprietary – export IFC'],['GLB / glTF','✅','—','3D viewer'],['OBJ','✅','—','3D viewer'],['STL','✅','—','3D viewer'],['FBX','—','—','Not supported yet'],['STEP / IGES','—','—','Not supported yet'],['3DM / SKP','—','—','Export IFC or OBJ'],['LAS / LAZ / E57','—','—','Point clouds not supported yet'],['LandXML','🔜','🔜','Planned with ground models'],['CityGML','—','—','Not supported yet'],['GeoJSON','🟡','🟡','Map layers'],['SHP','—','—','Not supported yet'],['GeoTIFF','—','—','Not supported yet'],['DOCX','✅','✅','Docs, Docs Review, PDF to Word'],['XLSX','✅','✅','Sheets, take-off, registers'],['PPTX','✅','✅','Slides, PDF to PowerPoint'],['CSV','✅','✅','Registers, statements'],['JSON / XML','✅','✅','Backup, API'],['Images (JPG, PNG, WebP)','✅','✅','Photos, scan to PDF, PDF to pictures']];
 /* ---------- project location settings ---------- */
 const FIELDS=[['region','State, province or region'],['authority','Municipality or local authority'],['address','Project address'],['lat','Latitude'],['lon','Longitude'],['crs','Coordinate reference system'],['tz','Time zone'],['lang','Main language'],['lang2','Other languages'],['currency','Currency'],['units','Measurement system'],['stdDesign','Engineering standards (edition)'],['buildRegs','Building regulations'],['fireRegs','Fire safety regulations'],['envRegs','Environmental regulations'],['hsRegs','Health and safety requirements'],['planning','Planning requirements'],['access','Accessibility requirements'],['approvals','Design approval requirements'],['licensing','Professional licensing requirements']];
 const projs=()=>(Store.c().projects||[]).filter(p=>!p.archived);
@@ -24969,7 +24969,7 @@ const ENGAPPS=[
    ['3D CAD','Extrusion~y~cadlist~EXTRUDE closed shapes (with base level); plan to 3D for walls and slabs;Revolve~y~cadlist~REVOLVE a profile about a line, any angle;Sweep~y~cadlist~SWEEP a profile along a path, mitred corners;Loft~y~cadlist~LOFT between profiles at heights;Solid modelling~y~cadlist~MODEL3D: extrude, revolve, sweep, loft, box, cylinder, sphere, cone; saved with the drawing;Surface modelling~y~cadlist~PLANESURF, EXTSURF, RULESURF and open revolves;Mesh modelling~y~cadlist~Meshes from booleans and STL / OBJ / GLB, MESHSMOOTH;Boolean operations~y~cadlist~UNION, SUBTRACT, INTERSECT (exact mesh booleans);Sectioning~y~cadlist~SECTIONPLANE: plan or vertical cuts written into the drawing; section box in the 3D viewer;Parametric constraints~y~cadlist~CONSTRAINT: horizontal, vertical, parallel, perpendicular, equal, joined, fixed; driving length and angle;3D transformations~y~cadlist~3DMOVE, 3DROTATE, 3DSCALE, MIRROR3D;Materials~y~cadlist~10 materials with density, or your own colour;Basic rendering~y~cadlist~RENDER: lit, shadowed image; shaded, wireframe and X-ray in the viewer'],
    ['Specialist toolsets','General CAD~y~cadlist;Architectural CAD~y~cadlist~Walls (MLINE), DOOR, WINDOW, STAIR, ROOMTAG and room schedule;Mechanical CAD~y~cadlist~ISO BOLT, NUT, WASHER; TOLERANCE frames; fillet, chamfer, centre marks;Electrical CAD~y~cadlist~ELSYM symbol library, WIRENUM, cable schedule;MEP CAD~y~cadlist~DUCT and PIPE double lines from centrelines, duct schedule;Plant and piping CAD~y~cadlist~PIPE with DN sizes and line numbers, VALVE, FLANGE, LINELIST;Map and GIS CAD~y~cadlist~GEOIMPORT GeoJSON and Shapefile, GEOEXPORT GeoJSON, GEOMAP on a live map;Raster drawing conversion~y~cadlist~RASTERTRACE: dark areas of a picture become closed outlines (check and tidy);Survey CAD~y~cadlist~SURVEYIN points with levels and line coding; SURVEYOUT setting-out tables'],
    ['CAD AI','Interpret drawing instructions~y~cadlist~DO: plain-English instructions (rule-based); AI sketch when the AI key is set;Suggest commands~y~cadlist~SUGGEST for the selection and the commands you use; did-you-mean for typos;Generate basic geometry~y~cadlist~DO draws rectangles, circles, lines, grids, polygons, rows, text; AI sketch too;Identify possible drawing errors~y~cadlist~CHECK: 9 rule-based checks (not AI) plus AUDIT;Compare revisions~y~cadlist~COMPARE against any revision, version or drawing (geometry comparison, not AI);Suggest drawing corrections~y~cadlist~CHECK suggests a fix for each problem; fix one group or all safe ones in one undo step;Extract measurements~y~cadlist~DATAEXTRACTION to CSV;Generate drawing schedules~y~cadlist~Room, door, window and block schedules, TABLE and data extraction;CAD automation~y~cadlist~Scripts, macros and named commands; one undo for a whole run;Scripts for approved execution~y~cadlist~Every run previewed and approved; company setting: only administrator-approved scripts'],
-   ['File compatibility (tested)','DWG~n~~Needs the ODA licence (owner decision, DWG add-on) – save as DXF from AutoCAD meanwhile;DXF~y~cadlist~Import and export;DGN~p~cadlist~Our own reader opens DGN V7 files (2D and 3D: lines, line strings, shapes, arcs, circles, ellipses, text, cells) in Drawings and C-OS CAD; DGN V8 reading and saving as DGN are being built;STEP~y~cadlist~IMPORT3D through OpenCascade (LGPL, loaded on demand);IGES~y~cadlist~IMPORT3D through OpenCascade (LGPL, loaded on demand);STL~y~cadlist~Import and export (EXPORT3D / IMPORT3D);OBJ~y~cadlist~Import and export (EXPORT3D / IMPORT3D);GLB~y~cadlist~Import and export (EXPORT3D / IMPORT3D);SVG~y~cadlist~Export, and SVGIN import at any scale;PDF~y~cadlist~Export to scale; markups in Drawings & PDFs']]},
+   ['File compatibility (tested)','DWG~p~cadlist~Our own reader opens DWG 2000, 2004, 2010, 2013 and 2018 (lines, arcs, circles, polylines with bulges, ellipses, splines, points, text, blocks, dimensions, layers) in Drawings and C-OS CAD; DWG 2007, hatches, multilines and saving as DWG are being built;DXF~y~cadlist~Import and export;DGN~p~cadlist~Our own reader opens DGN V7 files (2D and 3D: lines, line strings, shapes, arcs, circles, ellipses, text, cells) in Drawings and C-OS CAD; DGN V8 reading and saving as DGN are being built;STEP~y~cadlist~IMPORT3D through OpenCascade (LGPL, loaded on demand);IGES~y~cadlist~IMPORT3D through OpenCascade (LGPL, loaded on demand);STL~y~cadlist~Import and export (EXPORT3D / IMPORT3D);OBJ~y~cadlist~Import and export (EXPORT3D / IMPORT3D);GLB~y~cadlist~Import and export (EXPORT3D / IMPORT3D);SVG~y~cadlist~Export, and SVGIN import at any scale;PDF~y~cadlist~Export to scale; markups in Drawings & PDFs']]},
  {id:'engpdf',ic:'📑',n:'C-OS PDF & Bluebeam AI™',p:'Construction PDFs and drawings: open, edit, mark up, measure to scale, review and take off quantities.',
   open:[['drawings','🗺','Drawings & PDFs – markups & measuring'],['pdftools','🧰','PDF Tools'],['takeoff','📦','Take-off – bill of quantities'],['qto','💷','Estimate builder (Finance)'],['docsreview','🔎','C-OS Docs Review']],
   S:[['PDF management','Open~y~drawings;Create~y~pdftools;Edit~y~drawings~Edit text in place (exported PDFs are flattened); ✏ Edit turns the page into CAD with colours kept;Combine~y~pdftools;Split~y~pdftools;Extract~y~pdftools;Insert~y~pdftools~Blank pages, other PDFs or pictures after any page;Rotate~y~pdftools;Crop~y~pdftools;Compress~y~pdftools;OCR~y~pdftools~Scan to PDF and document reading;Search~y~drawings~Find words on the drawing, highlight every hit, turn hits into markups;Bookmarks~y~drawings~Name pages in the drawing viewer; written into the exported PDF as its bookmarks;Hyperlinks~y~drawings~Web, page and drawing links; clickable in the exported PDF;Digital signatures~y~pdftools~🔏 Certificate signatures (PKCS#7, SHA-256) with your .p12 or a personal certificate; several people can sign in turn; 🛡 Check signatures; checked with pyHanko;Secure redaction~y~pdftools;Batch conversion~y~pdftools~📚 Batch: one job on many PDFs, Word, Excel, PowerPoint or pictures – convert, combine, compress, number, watermark, rotate, to office files; one zip;PDF/A export~y~pdftools~🗄 PDF/A-2b archive copies: keeps the text when fonts are embedded, otherwise page pictures; copies pass the veraPDF validator;Drawing comparison~y~pdftools;Drawing overlays~y~drawings~Overlay another drawing in red, nudge and fade it'],
@@ -27769,6 +27769,7 @@ const DGN={
   const L=['0','SECTION','2','HEADER','9','$INSUNITS','70','4','0','ENDSEC','0','SECTION','2','ENTITIES'],f=x=>(+x).toFixed(6),ly=s=>String(s||'0').replace(/[<>\/\\":;?*|=,]/g,'_');
   r.ents.forEach(e=>{if(e.t==='l')L.push('0','LINE','8',ly(e.ly),'10',f(e.a[0]),'20',f(e.a[1]),'11',f(e.a[2]),'21',f(e.a[3]));
    else if(e.t==='p'){L.push('0','POLYLINE','8',ly(e.ly),'66','1','70',e.cl?'1':'0');for(let i=0;i+1<e.p.length;i+=2)L.push('0','VERTEX','8',ly(e.ly),'10',f(e.p[i]),'20',f(e.p[i+1]));L.push('0','SEQEND')}
+   else if(e.t==='pt')L.push('0','POINT','8',ly(e.ly),'10',f(e.c[0]),'20',f(e.c[1]));
    else if(e.t==='c')L.push('0','CIRCLE','8',ly(e.ly),'10',f(e.c[0]),'20',f(e.c[1]),'40',f(e.r));
    else if(e.t==='a')L.push('0','ARC','8',ly(e.ly),'10',f(e.c[0]),'20',f(e.c[1]),'40',f(e.r),'50',f(e.a1),'51',f(e.a2));
    else if(e.t==='t')L.push('0','TEXT','8',ly(e.ly),'10',f(e.p[0]),'20',f(e.p[1]),'40',f(e.h),'1',String(e.s).replace(/[\r\n]/g,' '),'50',f(e.rot||0))});
@@ -27776,19 +27777,23 @@ const DGN={
  async toDxfFile(file){const r=DGN.parse(await file.arrayBuffer());if(!r.ents.length)throw new Error('No drawing elements found – this may be a DGN V8 file, which is not read yet');
   const name=file.name.replace(/\.dgn$/i,'')+'.dxf',txt=DGN.toDXF(r);let out;try{out=new File([txt],name,{type:'application/dxf'})}catch(e){out=new Blob([txt],{type:'application/dxf'});out.name=name}out.dgn=r;return out}};
 if(typeof window!=='undefined')window.COS_DGN=DGN;if(typeof module!=='undefined')module.exports=DGN;
+
 </script>
 
 <script>
-/* ---------- CAD 2: DGN files in every drawing tool – opened through our own reader (CAD 1).
-   A .dgn chosen in Drawings, C-OS CAD (open / import) or the multi-file add is read in the browser, turned into an exact
+/* ---------- CAD 2: DGN files in every drawing tool – opened through our own readers (CAD 1 DGN, CAD 3 DWG).
+   A .dgn or .dwg chosen in Drawings, C-OS CAD (open / import) or the multi-file add is read in the browser, turned into an exact
    DXF of the same elements and handed to the existing tools, so measuring, scale, PDF, mark-up and editing all work the same.
    File pickers that take DXF also take DGN: a chosen .dgn is swapped for its DXF before the picker's own handler runs. DGN V8 files (MicroStation 8 and later) are recognised and explained. */
 (function(){
- const isDgn=f=>f&&/\.dgn$/i.test(f.name||'');
+ const isDgn=f=>f&&/\.(dgn|dwg)$/i.test(f.name||'');
  const isV8=async f=>{try{const h=new Uint8Array(await f.slice(0,8).arrayBuffer());return h[0]===0xd0&&h[1]===0xcf&&h[2]===0x11&&h[3]===0xe0}catch(e){return false}};
- async function conv(f){if(await isV8(f))throw new Error('This is a DGN V8 file (MicroStation V8 or later). V8 reading is being built – meanwhile save as V7 DGN or DXF from MicroStation.');
+ async function conv(f){if(/\.dwg$/i.test(f.name||'')){const r=window.COS_DWG.parse(new Uint8Array(await f.arrayBuffer()));if(!r.ents.length)throw new Error('No drawing found in model space of this DWG');
+   const name=f.name.replace(/\.dwg$/i,'')+'.dxf',txt=window.COS_DGN.toDXF(r);let out;try{out=new File([txt],name,{type:'application/dxf'})}catch(e){out=new Blob([txt],{type:'application/dxf'});out.name=name}out.dwg=r;
+   try{toast('DWG '+r.version+' read – '+r.count+' elements on '+r.layers.length+' layer'+(r.layers.length===1?'':'s')+(r.warn.length?' · '+r.warn[0]:''))}catch(e){}return out}
+  if(await isV8(f))throw new Error('This is a DGN V8 file (MicroStation V8 or later). V8 reading is being built – meanwhile save as V7 DGN or DXF from MicroStation.');
   const out=await window.COS_DGN.toDxfFile(f);const r=out.dgn;try{toast('DGN read – '+r.count+' elements on '+r.layers.length+' level'+(r.layers.length===1?'':'s')+(r.warn.length?' · '+r.warn[0]:''))}catch(e){}return out}
- const say=e=>{try{closeSheet()}catch(_){};try{toast(e.message||'Could not read this DGN file')}catch(_){}};
+ const say=e=>{try{closeSheet()}catch(_){};try{toast(e.message||'Could not read this drawing file')}catch(_){}};
  if(typeof dwPick==='function'){const o=dwPick;dwPick=async function(file){if(isDgn(file)){try{file=await conv(file)}catch(e){return say(e)}}return o.call(this,file)}}
  if(typeof importInto==='function'){const o=importInto;importInto=async function(file,id){if(isDgn(file)){try{file=await conv(file)}catch(e){return say(e)}}return o.call(this,file,id)}}
  if(typeof dwBatchSheet==='function'){const o=dwBatchSheet;dwBatchSheet=function(files){const L=[...(files||[])];if(!L.some(isDgn))return o.call(this,files);
@@ -27797,12 +27802,186 @@ if(typeof window!=='undefined')window.COS_DGN=DGN;if(typeof module!=='undefined'
   const dt=new DataTransfer(),bad=[];for(const f of L){if(!isDgn(f)){dt.items.add(f);continue}try{dt.items.add(await conv(f))}catch(e){bad.push(e)}}if(bad.length)say(bad[0]);if(!dt.files.length)return;
   try{i.files=dt.files}catch(e){return}const e2=new Event('change',{bubbles:true});e2._cosDgn=1;i.dispatchEvent(e2)}
  document.addEventListener('change',onChg,true);
- const ck=HTMLInputElement.prototype.click;HTMLInputElement.prototype.click=function(){try{if(this.type==='file'&&/\.dxf/i.test(this.accept||'')){if(!/\.dgn/i.test(this.accept))this.accept+=',.dgn';if(!this._cosDgn){this._cosDgn=1;this.addEventListener('change',onChg,true)}}}catch(e){}return ck.apply(this,arguments)};
+ const ck=HTMLInputElement.prototype.click;HTMLInputElement.prototype.click=function(){try{if(this.type==='file'&&/\.dxf/i.test(this.accept||'')){if(!/\.dgn/i.test(this.accept))this.accept+=',.dgn';if(!/\.dwg/i.test(this.accept))this.accept+=',.dwg';if(!this._cosDgn){this._cosDgn=1;this.addEventListener('change',onChg,true)}}}catch(e){}return ck.apply(this,arguments)};
  document.addEventListener('click',ev=>{const t=ev.target&&ev.target.closest&&ev.target.closest('label');const i=t?t.querySelector('input[type=file]'):(ev.target&&ev.target.matches&&ev.target.matches('input[type=file]')?ev.target:null);
-  if(i&&/\.dxf/i.test(i.accept||'')&&!/\.dgn/i.test(i.accept))i.accept+=',.dgn'},true);
+  if(i&&/\.dxf/i.test(i.accept||'')){if(!/\.dgn/i.test(i.accept))i.accept+=',.dgn';if(!/\.dwg/i.test(i.accept))i.accept+=',.dwg'}},true);
  window.COS_DGN_CONV=conv;
 })();
 
+</script>
+
+<script>
+/* ---------- CAD 3: AutoCAD DWG – our own reader, written from the published DWG file format description.
+   Versions R2000 (AC1015), R2004 (AC1018) and R2010–R2018 (AC1024, AC1027, AC1032): the paged and compressed container
+   (R2004+), the handle map, object records with their bit-coded fields, layers, blocks and inserts (with nested blocks and the
+   blocks that carry dimensions), lines, arcs, circles, light and old polylines with bulges, ellipses, splines, points, text,
+   multi-line text, solids and 3D faces. Model space comes out in the same entity model as DXF (l, p, c, a, t) and can be
+   handed on as DXF so every drawing tool opens DWG files. R2007 (AC1021) uses a different container and is explained. */
+const DWG=(()=>{
+ const VER={AC1015:'R2000',AC1018:'R2004',AC1021:'R2007',AC1024:'R2010',AC1027:'R2013',AC1032:'R2018'};
+ class BR{constructor(b,p){this.b=b;this.p=p||0}
+  bit(){const v=(this.b[this.p>>3]>>(7-(this.p&7)))&1;this.p++;return v}
+  bits(n){let v=0;for(let i=0;i<n;i++)v=v*2+this.bit();return v}
+  rc(){if((this.p&7)===0){const v=this.b[this.p>>3];this.p+=8;return v===undefined?0:v}return this.bits(8)}
+  rs(){const a=this.rc();return a|(this.rc()<<8)}
+  rl(){const a=this.rs();return (a|(this.rs()<<16))>>>0}
+  rd(){const t=new Uint8Array(8);for(let i=0;i<8;i++)t[i]=this.rc();return new DataView(t.buffer).getFloat64(0,true)}
+  bs(){switch(this.bits(2)){case 0:return this.rs();case 1:return this.rc();case 2:return 0;default:return 256}}
+  bl(){switch(this.bits(2)){case 0:return this.rl()|0;case 1:return this.rc();default:return 0}}
+  bd(){switch(this.bits(2)){case 0:return this.rd();case 1:return 1;case 2:return 0;default:return 0}}
+  dd(d){const c=this.bits(2);if(c===0)return d;if(c===3)return this.rd();const dv=new DataView(new ArrayBuffer(8));dv.setFloat64(0,d,true);
+   if(c===1){for(let i=0;i<4;i++)dv.setUint8(i,this.rc())}else{dv.setUint8(4,this.rc());dv.setUint8(5,this.rc());for(let i=0;i<4;i++)dv.setUint8(i,this.rc())}return dv.getFloat64(0,true)}
+  bt(){return this.bit()?0:this.bd()}
+  be(){return this.bit()?[0,0,1]:[this.bd(),this.bd(),this.bd()]}
+  p3(){return [this.bd(),this.bd(),this.bd()]}
+  h(){const code=this.bits(4),n=this.bits(4);let v=0;for(let i=0;i<n;i++)v=v*256+this.rc();return {code,v}}
+  ot(){const c=this.bits(2);return c===0?this.rc():c===1?this.rc()+0x1f0:this.rs()}
+  tv(){const n=this.bs();let s='';for(let i=0;i<n;i++){const c=this.rc();if(c)s+=String.fromCharCode(c)}return s}
+  tu(){const n=this.bs();let s='';for(let i=0;i<n;i++){const c=this.rs();if(c)s+=String.fromCharCode(c)}return s}}
+ const mcU=(b,o)=>{let v=0,m=1,i=o;for(;;){const c=b[i++];if(c===undefined)return [v,i];if(c&0x80){v+=(c&0x7f)*m;m*=128}else{v+=(c&0x7f)*m;return [v,i]}}};
+ const mcS=(b,o)=>{let v=0,m=1,i=o;for(;;){const c=b[i++];if(c===undefined)return [v,i];if(c&0x80){v+=(c&0x7f)*m;m*=128}else{v+=(c&0x3f)*m;return [c&0x40?-v:v,i]}}};
+ const msU=(b,o)=>{let v=0,m=1,i=o;for(;;){const w=b[i]|(b[i+1]<<8);i+=2;if(w&0x8000){v+=(w&0x7fff)*m;m*=32768}else{v+=w*m;return [v,i]}}};
+ const u32=(b,o)=>(b[o]|(b[o+1]<<8)|(b[o+2]<<16)|(b[o+3]<<24))>>>0;
+ /* R2004+ page decompressor (LZ77 variant described in the format description) */
+ function lz(src,s0,len,dst,d0){let ip=s0,op=d0;const end=s0+len;const rb=()=>src[ip++];
+  const lit=c=>{let n=c&0x0f;if(n===0){let b;for(b=rb();b===0&&ip<end;b=rb())n+=255;n+=0x0f+b}return n};
+  const copy=n=>{for(let i=0;i<n;i++)dst[op++]=src[ip++];return rb()};
+  const cbytes=(c,m)=>{let n=c&m;if(n===0){let b;for(b=rb();b===0&&ip<end;b=rb())n+=255;n+=b+m}return n+2};
+  let o1=rb();if((o1&0xf0)===0)o1=copy(lit(o1)+3);
+  while(o1!==0x11&&ip<=end){let off=0,n=0;
+   if(o1<0x10||o1>=0x40){n=(o1>>4)-1;const o2=rb();off=(((o1>>2)&3)|(o2<<2))+1}
+   else if(o1<0x20){n=cbytes(o1,7);off=(o1&8)<<11;const f=rb();off|=f>>2;off|=rb()<<6;off+=0x4000;o1=f}
+   else{n=cbytes(o1,0x1f);const f=rb();off|=f>>2;off|=rb()<<6;off+=1;o1=f}
+   for(let i=0;i<n;i++){dst[op]=dst[op-off];op++}
+   let l=o1&3;if(l===0){o1=rb();if((o1&0xf0)===0)l=lit(o1)+3}if(l>0)o1=copy(l)}
+  return op}
+ function r2004Sections(b,warn){/* returns {name: Uint8Array} */
+  const H=new Uint8Array(0x6c);let seed=1;for(let i=0;i<0x6c;i++){seed=(Math.imul(seed,0x343fd)+0x269ec3)>>>0;H[i]=b[0x80+i]^((seed>>>16)&0xff)}
+  if(String.fromCharCode(...H.subarray(0,11))!=='AcFssFcAJMB')throw new Error('DWG header could not be decoded');
+  const mapAddr=u32(H,0x54)+0x100,secMapId=u32(H,0x5c);
+  const pmDecomp=u32(b,mapAddr+4),pmComp=u32(b,mapAddr+8),pm=new Uint8Array(pmDecomp+64);lz(b,mapAddr+20,pmComp,pm,0);
+  const pages={};let addr=0x100;for(let o=0;o+8<=pmDecomp;){const id=u32(pm,o)|0,sz=u32(pm,o+4);o+=8;if(id<0)o+=16;else pages[id]=addr;addr+=sz}
+  const sa=pages[secMapId];if(sa===undefined)throw new Error('DWG section map not found');
+  const smD=u32(b,sa+4),smC=u32(b,sa+8),sm=new Uint8Array(smD+64);lz(b,sa+20,smC,sm,0);
+  const nd=u32(sm,0),out={};let o=20;
+  for(let k=0;k<nd&&o<smD;k++){const size=u32(sm,o)+u32(sm,o+4)*4294967296,pc=u32(sm,o+8),maxD=u32(sm,o+12),comp=u32(sm,o+20),enc=u32(sm,o+28);
+   let name='';for(let i=0;i<64;i++){const c=sm[o+32+i];if(!c)break;name+=String.fromCharCode(c)}o+=96;
+   const buf=new Uint8Array(Math.max(size,pc*maxD)+64);
+   for(let j=0;j<pc;j++){const pid=u32(sm,o),dsz=u32(sm,o+4),start=u32(sm,o+8)+u32(sm,o+12)*4294967296;o+=16;const pa=pages[pid];if(pa===undefined)continue;
+    const mask=(0x4164536b^pa)>>>0,ph=new Uint32Array(8);for(let q=0;q<8;q++)ph[q]=(u32(b,pa+q*4)^mask)>>>0;
+    if(enc===1){warn.push('section '+name+' is encrypted – not read');continue}
+    try{if(comp===2)lz(b,pa+32,ph[2],buf,start);else buf.set(b.subarray(pa+32,pa+32+ph[2]),start)}catch(e){warn.push('page of '+name+' could not be unpacked')}}
+   out[name]=buf.subarray(0,size)}
+  return out}
+ function handleMap(b,start,end){const m=new Map();let o=start;
+  while(o+2<=end){const sz=(b[o]<<8)|b[o+1];if(sz<=2)break;const se=o+sz;let p=o+2,h=0,l=0;
+   while(p<se){let r=mcU(b,p);h+=r[0];p=r[1];r=mcS(b,p);l+=r[0];p=r[1];m.set(h,l)}o=se+2}
+  return m}
+ function parse(buf){const b=buf instanceof Uint8Array?buf:new Uint8Array(buf);const tag=String.fromCharCode(...b.subarray(0,6)),ver=VER[tag],warn=[];
+  if(!ver)throw new Error(/^AC10/.test(tag)?'This DWG is an older version ('+tag+') – save it as DWG 2000 or newer':'This is not a DWG file');
+  if(ver==='R2007')throw new Error('DWG 2007 format (AC1021) is not read yet – save as DWG 2010 or newer, or 2004');
+  const V=+ver.slice(1),R2004=V>=2004,R2007=V>=2007,R2010=V>=2010,R2013=V>=2013;
+  let objs,hmap;
+  if(ver==='R2000'){const n=u32(b,0x15),rec={};for(let i=0;i<n;i++){const o=0x19+i*9;rec[b[o]]={s:u32(b,o+1),z:u32(b,o+5)}}
+   if(!rec[2])throw new Error('DWG object map not found');hmap=handleMap(b,rec[2].s,rec[2].s+rec[2].z);objs=b}
+  else{const S=r2004Sections(b,warn);if(!S['AcDb:Handles']||!S['AcDb:AcDbObjects'])throw new Error('DWG object sections not found');hmap=handleMap(S['AcDb:Handles'],0,S['AcDb:Handles'].length);objs=S['AcDb:AcDbObjects']}
+  /* read one object's common part */
+  function obj(h){const loc=hmap.get(h);if(loc===undefined||loc<0||loc>=objs.length)return null;let [size,p]=msU(objs,loc);let hs=0;if(R2010){const r=mcU(objs,p);hs=r[0];p=r[1]}
+   const r=new BR(objs,p*8),base=p*8,type=R2010?r.ot():r.bs();let bitsize;if(!R2010)bitsize=r.rl();else bitsize=size*8-hs;
+   const own=r.h();/* EED */for(let g=0;g<64;g++){const n=r.bs();if(!n)break;r.h();r.p+=n*8}
+   let str=null;if(R2007){/* string stream at the end of the data */const end=base+bitsize-1,s=new BR(objs,end);if(s.bit()){let q=end-16;s.p=q;let n=s.rs();if(n&0x8000){q-=16;s.p=q;const hi=s.rs();n=(n&0x7fff)|(hi<<15)}str=new BR(objs,q-n)}}
+   return {h,type,r,base,bitsize,size,own:own.v,str,hr:new BR(objs,base+bitsize)}}
+  const T=o=>R2007?(o.str?o.str.tu():''):o.r.tv();
+  const ref=(o,x)=>{if(!x)return 0;switch(x.code){case 6:return o.h+1;case 8:return o.h-1;case 0xA:return o.h+x.v;case 0xC:return o.h-x.v;default:return x.v}};
+  /* entity common data; returns handle stream reader positioned after the common handles and the layer handle */
+  function ent(o){const r=o.r;if(r.bit()){const n=R2010?r.rl()+r.rl()*4294967296:r.rl();r.p+=n*8}
+   const mode=r.bits(2),nreact=r.bl();let xdm=0,links=1;if(R2004)xdm=r.bit();if(R2013)r.bit();if(!R2004)links=!r.bit();
+   let colH=0;if(R2004){const c=r.bs();if(c&0x8000)r.rl();if(c&0x4000)colH=1;if(c&0x2000)r.bl()}else r.bs();
+   r.bd();const ltf=r.bits(2),psf=r.bits(2);let mf=0;if(R2007){mf=r.bits(2);r.rc()}if(R2010){r.bit();r.bit();r.bit()}r.bs();r.rc();
+   const hr=o.hr;let owner=0;if(mode===0)owner=ref(o,hr.h());for(let i=0;i<nreact&&i<10000;i++)hr.h();if(!xdm)hr.h();if(colH)hr.h();
+   if(!R2004&&links){hr.h();hr.h()}const layer=ref(o,hr.h());if(ltf===3)hr.h();if(R2007&&mf===3)hr.h();if(psf===3)hr.h();
+   if(R2010){/* visual style handles follow when flagged – not needed */}
+   return {mode,owner,layer}}
+  function nonent(o){const r=o.r;r.bl();if(R2004)r.bit();if(R2013)r.bit()}
+  /* pass 1: layers and block records */
+  const layers=new Map(),blocks=new Map(),E=[];let bad=0;
+  const handles=[...hmap.keys()].sort((a,b)=>a-b);
+  for(const h of handles){let o;try{o=obj(h)}catch(e){bad++;continue}if(!o)continue;
+   try{if(o.type===51){nonent(o);layers.set(h,T(o))}
+    else if(o.type===49){nonent(o);const r=o.r,name=T(o);if(!R2007)r.bit();r.bs();r.bit();const anon=r.bit();r.bit();r.bit();r.bit();if(!R2007)r.bit();if(R2004)r.bl();const bp=r.p3();blocks.set(h,{name,bp,anon,ents:[]})}
+    else if(o.type<500&&o.type!==48&&o.type!==50)E.push(o)}catch(e){bad++}}
+  /* pass 2: entities */
+  const out=[],vtx=new Map(),polys=[];
+  const addTo=(c,x)=>{if(c.mode===2)out.push(x);else if(c.mode===0&&blocks.has(c.owner))blocks.get(c.owner).ents.push(x);else if(c.mode===0&&c.owner)(vtx.get(c.owner)||vtx.set(c.owner,[]).get(c.owner)).push(x)};
+  for(const o of E){const r=o.r,t=o.type;let c;try{
+    if(![1,7,10,11,15,16,17,18,19,20,21,22,23,24,25,26,27,28,31,35,36,44,77].includes(t))continue;
+    c=ent(o);const ly=layers.get(c.layer)||'0';let x=null;
+    if(t===19){const z=r.bit(),x1=r.rd(),x2=r.dd(x1),y1=r.rd(),y2=r.dd(y1);if(!z){const z1=r.rd();r.dd(z1)}x={t:'l',a:[x1,y1,x2,y2]}}
+    else if(t===18){const cc=r.p3(),rr=r.bd();x={t:'c',c:[cc[0],cc[1]],r:rr}}
+    else if(t===17){const cc=r.p3(),rr=r.bd();r.bt();r.be();const a1=r.bd(),a2=r.bd();x={t:'a',c:[cc[0],cc[1]],r:rr,a1:a1*180/Math.PI,a2:a2*180/Math.PI}}
+    else if(t===27){const q=r.p3();x={t:'pt',c:[q[0],q[1]]}}
+    else if(t===1){const df=r.rc();if(!(df&1))r.rd();const ix=r.rd(),iy=r.rd();if(!(df&2)){r.dd(ix);r.dd(iy)}r.be();r.bt();if(!(df&4))r.rd();const rot=(df&8)?0:r.rd(),hgt=r.rd();if(!(df&0x10))r.rd();const s=T(o);x={t:'t',p:[ix,iy],s,h:hgt,rot:rot*180/Math.PI}}
+    else if(t===44){const ins=r.p3();r.p3();const xd=r.p3();if(R2007)r.bd();r.bd();const hgt=r.bd();r.bs();r.bs();r.bd();r.bd();
+     const s=T(o).replace(/\\P/g,' ').replace(/\\[A-Za-z][^;]*;|[{}]|\\~/g,'');x={t:'t',p:[ins[0],ins[1]],s,h:hgt,rot:Math.atan2(xd[1],xd[0])*180/Math.PI}}
+    else if(t===77){const fl=r.bs();if(fl&4)r.bd();if(fl&8)r.bd();if(fl&2)r.bd();if(fl&1)r.p3();const np=r.bl();const nb=(fl&16)?r.bl():0;if(R2010&&(fl&1024))r.bl();const nw=(fl&32)?r.bl():0;
+     const P=[];let px=0,py=0;for(let i=0;i<np&&i<100000;i++){if(i===0){px=r.rd();py=r.rd()}else{px=r.dd(px);py=r.dd(py)}P.push([px,py])}const B=[];for(let i=0;i<nb&&i<100000;i++)B.push(r.bd());
+     x={t:'p',p:bulge(P,B,!!(fl&512)),cl:(fl&512)?1:0}}
+    else if(t===35){const cc=r.p3(),ma=r.p3();r.p3();const ratio=r.bd(),s0=r.bd(),s1=r.bd();x=ellipse(cc,ma,ratio,s0,s1)}
+    else if(t===36){x=spline(r,R2013)}
+    else if(t===28){const nf=r.bit(),zf=r.bit();const p=[];const a=[r.rd(),r.rd()];if(!zf)r.rd();p.push(a);let prev=a;for(let i=0;i<3;i++){const q=[r.dd(prev[0]),r.dd(prev[1])];if(!zf)r.dd(0);p.push(q);prev=q}x={t:'p',p:p.flat(),cl:1}}
+    else if(t===31){r.bt();const el=r.bd(),q=[];for(let i=0;i<4;i++)q.push([r.rd(),r.rd()]);x={t:'p',p:[...q[0],...q[1],...q[3],...q[2]],cl:1}}
+    else if(t===7){const ip=r.p3();const sc=r.bits(2);let sx=1,sy=1;if(sc===0){sx=r.rd();sy=r.dd(sx);r.dd(sx)}else if(sc===1){sx=1;sy=r.dd(1);r.dd(1)}else if(sc===2){sx=r.rd();sy=sx}const rot=r.bd();
+     const bh=ref(o,o.hr.h());x={t:'ins',ip,sx,sy,rot,bh}}
+    else if(t>=20&&t<=26){/* dimension: drawn through its block */const hr=o.hr;hr.h();const bh=ref(o,hr.h());x={t:'ins',ip:[0,0,0],sx:1,sy:1,rot:0,bh,dim:1}}
+    else if(t===15){const fl=r.bs();r.bs();r.bd();r.bd();r.bt();r.bd();x={t:'pl',cl:fl&1};polys.push([o.h,x])}
+    else if(t===16){r.rc();const fl=r.rc();x={t:'pl',cl:fl&1};polys.push([o.h,x])}
+    else if(t===10){const fl=r.rc(),q=r.p3();let sw=r.bd();if(sw<0)sw=-sw;else r.bd();const bu=r.bd();x={t:'v',q:[q[0],q[1]],bu}}
+    else if(t===11){r.rc();const q=r.p3();x={t:'v',q:[q[0],q[1]],bu:0}}
+    if(x){x.ly=ly;if(x.t==='pl')x.h=o.h;addTo(c,x)}}catch(e){bad++}}
+  /* old-style polylines: gather their vertices */
+  const fixPl=x=>{const V=(vtx.get(x.h)||[]).filter(v=>v.t==='v');const P=V.map(v=>v.q),B=V.map(v=>v.bu||0);return P.length>=2?{t:'p',p:bulge(P,B,!!x.cl),cl:x.cl?1:0,ly:x.ly}:null};
+  const expand=(list,M,depth,dst)=>{for(const e of list){if(e.t==='v')continue;if(e.t==='pl'){const q=fixPl(e);if(q)dst.push(tf(q,M));continue}
+    if(e.t==='ins'){const bk=blocks.get(e.bh);if(!bk||depth>8)continue;const c=Math.cos(e.rot),s=Math.sin(e.rot);
+     const L=[e.sx*c,-e.sy*s,e.sx*s,e.sy*c,e.ip[0]-(e.sx*c*bk.bp[0]-e.sy*s*bk.bp[1]),e.ip[1]-(e.sx*s*bk.bp[0]+e.sy*c*bk.bp[1])];
+     const N=mul(M,L);expand(bk.ents,N,depth+1,dst);continue}
+    dst.push(tf(e,M))}};
+  const ents=[];expand(out,[1,0,0,1,0,0],0,ents);
+  const lays=new Set(ents.map(e=>e.ly));if(bad)warn.push(bad+' object(s) could not be read');
+  return {version:ver,ents,layers:[...lays],count:ents.length,warn}}
+ /* geometry helpers */
+ function bulge(P,B,closed){const o=[];const n=P.length;for(let i=0;i<n;i++){const a=P[i];o.push(a[0],a[1]);const j=i+1<n?i+1:(closed?0:-1);if(j<0)break;const bu=B[i]||0;if(!bu)continue;const b=P[j];
+   const th=4*Math.atan(bu),dx=b[0]-a[0],dy=b[1]-a[1],ch=Math.hypot(dx,dy);if(ch<1e-12)continue;const rad=ch/(2*Math.sin(th/2)),hm=rad*Math.cos(th/2);
+   const mx=(a[0]+b[0])/2,my=(a[1]+b[1])/2,cx=mx-hm*dy/ch,cy=my+hm*dx/ch,s0=Math.atan2(a[1]-cy,a[0]-cx),N=Math.max(2,Math.ceil(Math.abs(th)/(Math.PI/18))),R=Math.abs(rad);
+   for(let k=1;k<N;k++){const t=s0+th*k/N;o.push(cx+R*Math.cos(t),cy+R*Math.sin(t))}}
+  if(closed&&o.length>=4&&Math.abs(o[0]-o[o.length-2])<1e-9&&Math.abs(o[1]-o[o.length-1])<1e-9)o.splice(-2,2);return o}
+ function ellipse(c,ma,ratio,s0,s1){const a=Math.hypot(ma[0],ma[1]),rot=Math.atan2(ma[1],ma[0]),b=a*ratio;let sw=s1-s0;if(sw<=0)sw+=2*Math.PI;const full=Math.abs(sw-2*Math.PI)<1e-9;
+  if(Math.abs(ratio-1)<1e-9){if(full)return {t:'c',c:[c[0],c[1]],r:a};return {t:'a',c:[c[0],c[1]],r:a,a1:(s0+rot)*180/Math.PI,a2:(s1+rot)*180/Math.PI}}
+  const N=Math.max(8,Math.ceil(sw/(Math.PI/36))),p=[],cr=Math.cos(rot),sr=Math.sin(rot);for(let i=0;i<=N;i++){if(full&&i===N)break;const t=s0+sw*i/N,x=a*Math.cos(t),y=b*Math.sin(t);p.push(c[0]+x*cr-y*sr,c[1]+x*sr+y*cr)}return {t:'p',p,cl:full?1:0}}
+ function spline(r,R2013){const sc=r.bl();if(R2013){r.bl();r.bl()}const deg=r.bl();
+  if(sc===2||(R2013&&sc!==1)){r.bd();r.p3();r.p3();const n=r.bl(),P=[];for(let i=0;i<n&&i<100000;i++){const q=r.p3();P.push(q[0],q[1])}return P.length>=4?{t:'p',p:P,cl:0}:null}
+  const rat=r.bit(),cl=r.bit();r.bit();r.bd();r.bd();const nk=r.bl(),nc=r.bl(),w=r.bit();const K=[];for(let i=0;i<nk&&i<100000;i++)K.push(r.bd());const C=[],W=[];for(let i=0;i<nc&&i<100000;i++){C.push(r.p3());W.push(w?r.bd():1)}
+  const nf=r.bl();for(let i=0;i<nf&&i<100000;i++)r.p3();
+  /* evaluate with de Boor (rational when weighted) */
+  if(K.length!==C.length+deg+1||C.length<2)return {t:'p',p:C.flatMap(q=>[q[0],q[1]]),cl:0};
+  const P=[],t0=K[deg],t1=K[C.length],N=Math.max(16,C.length*8);
+  for(let s=0;s<=N;s++){const u=Math.min(t0+(t1-t0)*s/N,t1-1e-12*(t1-t0||1));let k=deg;while(k<C.length-1&&u>=K[k+1])k++;
+   const d=[];for(let j=0;j<=deg;j++){const q=C[k-deg+j],ww=W[k-deg+j];d.push([q[0]*ww,q[1]*ww,ww])}
+   for(let rr=1;rr<=deg;rr++)for(let j=deg;j>=rr;j--){const i=k-deg+j,den=K[i+deg-rr+1]-K[i],al=den?(u-K[i])/den:0;for(let m=0;m<3;m++)d[j][m]=(1-al)*d[j-1][m]+al*d[j][m]}
+   P.push(d[deg][0]/d[deg][2],d[deg][1]/d[deg][2])}
+  return {t:'p',p:P,cl:0}}
+ const mul=(A,B)=>[A[0]*B[0]+A[1]*B[2],A[0]*B[1]+A[1]*B[3],A[2]*B[0]+A[3]*B[2],A[2]*B[1]+A[3]*B[3],A[0]*B[4]+A[1]*B[5]+A[4],A[2]*B[4]+A[3]*B[5]+A[5]];
+ const ap=(M,x,y)=>[M[0]*x+M[1]*y+M[4],M[2]*x+M[3]*y+M[5]];
+ function tf(e,M){if(M[0]===1&&M[1]===0&&M[2]===0&&M[3]===1&&!M[4]&&!M[5])return e;const sx=Math.hypot(M[0],M[2]),sy=Math.hypot(M[1],M[3]),det=M[0]*M[3]-M[1]*M[2],rot=Math.atan2(M[2],M[0])*180/Math.PI,uni=Math.abs(sx-sy)<1e-9*Math.max(1,sx);
+  if(e.t==='l'){const a=ap(M,e.a[0],e.a[1]),b=ap(M,e.a[2],e.a[3]);return {t:'l',a:[...a,...b],ly:e.ly}}
+  if(e.t==='p'){const p=[];for(let i=0;i+1<e.p.length;i+=2)p.push(...ap(M,e.p[i],e.p[i+1]));return {t:'p',p,cl:e.cl,ly:e.ly}}
+  if(e.t==='pt'){return {t:'pt',c:ap(M,e.c[0],e.c[1]),ly:e.ly}}
+  if(e.t==='t'){return {t:'t',p:ap(M,e.p[0],e.p[1]),s:e.s,h:e.h*sy,rot:(e.rot||0)+rot,ly:e.ly}}
+  if((e.t==='c'||e.t==='a')&&uni){const c=ap(M,e.c[0],e.c[1]);if(e.t==='c')return {t:'c',c,r:e.r*sx,ly:e.ly};const end=d=>{const q=ap(M,e.c[0]+e.r*Math.cos(d*Math.PI/180),e.c[1]+e.r*Math.sin(d*Math.PI/180));return Math.atan2(q[1]-c[1],q[0]-c[0])*180/Math.PI};let a1=end(e.a1),a2=end(e.a2);if(det<0)[a1,a2]=[a2,a1];return {t:'a',c,r:e.r*sx,a1,a2,ly:e.ly}}
+  if(e.t==='c'||e.t==='a'){const s=(e.t==='c'?0:e.a1)*Math.PI/180;let sw=e.t==='c'?2*Math.PI:((e.a2-e.a1)%360+360)%360*Math.PI/180;const N=Math.max(8,Math.ceil(sw/(Math.PI/36))),p=[];
+   for(let i=0;i<=N;i++){if(e.t==='c'&&i===N)break;const t=s+sw*i/N;p.push(...ap(M,e.c[0]+e.r*Math.cos(t),e.c[1]+e.r*Math.sin(t)))}return {t:'p',p,cl:e.t==='c'?1:0,ly:e.ly}}
+  return e}
+ return {parse,lz,VER}})();
+if(typeof window!=='undefined')window.COS_DWG=DWG;if(typeof module!=='undefined')module.exports=DWG;
 </script>
 
 </body>
