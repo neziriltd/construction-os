@@ -130,3 +130,4 @@ pressnet_test
 pipenet_test
 dgn_test
 dwg_test
+asbuilt_test
