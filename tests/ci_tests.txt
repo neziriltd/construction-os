@@ -136,6 +136,6 @@ emlight_test
 sld_test
 plumb1_test
 firedet_test
-evergreen_test.js
-qadock_test.js
-dwgsave_test.js
+evergreen_test
+qadock_test
+dwgsave_test
