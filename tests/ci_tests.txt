@@ -156,3 +156,4 @@ culvout_test
 bperf_test
 archdes_test
 massopt_test
+clash_test
