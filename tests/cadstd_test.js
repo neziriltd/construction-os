@@ -44,5 +44,5 @@ ck('ETRANSMIT gives a zip with the DXF, the DWG and the transmittal',z&&/transmi
 ck('XBIND opens the references sheet',await run(()=>{CADX.typed('XBIND');return /Attach|reference/i.test((document.querySelector('#sheet')||{}).textContent||'')}));
 const reg=await run(()=>{try{closeSheet()}catch(e){}const S=c=>(GLX.CMDREG.find(r=>r.cmd===c)||{}).status;return {ds:S('DIMSTYLE'),st:S('STYLE'),fl:S('FIELD'),et:S('ETRANSMIT'),xr:S('XREF'),box:S('BOX'),xb:S('XBIND'),vp:S('VPORTS'),plan:S('OTRACK')}});
 ck('the AutoCAD register shows the new and existing commands as implemented',reg.ds==='Implemented'&&reg.st==='Implemented'&&reg.fl==='Implemented'&&reg.et==='Implemented'&&reg.xr==='Implemented'&&reg.box==='Implemented'&&reg.xb==='Implemented'&&reg.vp==='Implemented',reg);
-ck('commands that are not built stay Planned',reg.plan==='Planned',reg);
+ck('every AutoCAD command in the register now runs in C-OS CAD',await run(()=>GLX.CMDREG.length>=140&&GLX.CMDREG.every(x=>x.status==='Implemented')),reg);
 }catch(e){R.EXC=String(e.stack||e).slice(0,500)}R.errs=errs;console.log(JSON.stringify(R,null,1));await b.close()})();
