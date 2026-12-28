@@ -159,3 +159,5 @@ massopt_test
 clash_test
 param_test
 render_cmd_test
+rcbeam_test
+connsched_test
