@@ -1,7 +1,7 @@
 /* Construction-OS – service worker. The whole app works offline: the app shell, every engineering library (PDF, CAD, 3D/IFC,
    OCR, spreadsheets, maps), fonts and every file or drawing you have opened are kept on this device. Your data is kept on the
    device by the app itself and syncs with your server when the connection comes back. © 2026 Saimir Neziri. */
-const V = 'cos-shell-7', LIBS = 'cos-libs-2', BLOBS = 'cos-blobs-1', FONTS = 'cos-fonts-1';
+const V = 'cos-shell-7', LIBS = 'cos-libs-3', BLOBS = 'cos-blobs-1', FONTS = 'cos-fonts-1';
 const CORE = ['/', '/index.html', '/cos-server.js', '/install.js', '/cast.js', '/access.js', '/sentry-lite.js', '/manifest.webmanifest',
   '/img/favicon.png', '/img/icon-192.png', '/img/icon-512.png', '/img/apple-touch-icon.png', '/img/cos-logo.webp'];
 const WARM = ['/libs/pdf.min.js', '/libs/pdf.worker.min.js', '/libs/pdf-lib.min.js', '/libs/jspdf.umd.min.js', '/libs/jszip.min.js', '/libs/xlsx.full.min.js',

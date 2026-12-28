@@ -35,6 +35,8 @@ jobs:
         run: ./tests/secrets.sh
       - name: Duplicate audit (files, views, menus, registers)
         run: node tests/dupes.js > /dev/null
+      - name: Bundled libraries match their record and reach devices
+        run: node tools/libs_check.js
       - name: Engineering register document matches the app
         run: node tools/eng_register.js && git diff --exit-code docs/ENGINEERING.md
       - name: Run the regression checks

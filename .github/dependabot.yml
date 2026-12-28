@@ -1,0 +1,18 @@
+# Keeps the build and test tooling current. Proposed updates go to "staging", so every one runs the full checks before going
+# live. A release must be 7 days old before it is proposed, so a bad or malicious release has time to be found and pulled.
+version: 2
+updates:
+  - package-ecosystem: "github-actions"
+    directory: "/"
+    target-branch: "staging"
+    schedule:
+      interval: "monthly"
+    cooldown:
+      default-days: 7
+  - package-ecosystem: "npm"
+    directory: "/tests"
+    target-branch: "staging"
+    schedule:
+      interval: "monthly"
+    cooldown:
+      default-days: 7

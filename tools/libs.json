@@ -1,0 +1,143 @@
+{
+  "about": "Third-party libraries bundled in libs/. tools/libs_check.js compares each with the newest published release and checks every file matches its recorded fingerprint. When a library is upgraded: replace the file, record the new version, run `node tools/libs_check.js --record`, and change LIBS in sw.js so devices fetch the new copy.",
+  "cache": "cos-libs-3",
+  "libs": [
+    {
+      "file": "pdf.min.js",
+      "package": "pdfjs-dist",
+      "version": "3.11.174",
+      "note": "Every PDF is opened with isEvalSupported:false (guards CVE-2024-4367). Major upgrade to the 6.x line pending."
+    },
+    {
+      "file": "pdf.worker.min.js",
+      "package": "pdfjs-dist",
+      "version": "3.11.174"
+    },
+    {
+      "file": "pdf-lib.min.js",
+      "package": "pdf-lib",
+      "version": "1.17.1"
+    },
+    {
+      "file": "jspdf.umd.min.js",
+      "package": "jspdf",
+      "version": "2.5.1",
+      "note": "Major upgrade to 4.x pending (fixes published denial-of-service issues)."
+    },
+    {
+      "file": "jszip.min.js",
+      "package": "jszip",
+      "version": "3.10.2"
+    },
+    {
+      "file": "xlsx.full.min.js",
+      "package": "xlsx",
+      "version": "0.18.5",
+      "note": "Newer SheetJS releases (0.20.x, which fix a prototype-pollution issue when reading crafted files) are published on the SheetJS site, not npm – check https://cdn.sheetjs.com."
+    },
+    {
+      "file": "mammoth.browser.min.js",
+      "package": "mammoth",
+      "version": "1.13.1"
+    },
+    {
+      "file": "pptxgen.bundle.js",
+      "package": "pptxgenjs",
+      "version": ""
+    },
+    {
+      "file": "leaflet.js",
+      "package": "leaflet",
+      "version": "1.9.4"
+    },
+    {
+      "file": "leaflet.css",
+      "package": "leaflet",
+      "version": "1.9.4"
+    },
+    {
+      "file": "proj4.js",
+      "package": "proj4",
+      "version": "2.23.1"
+    },
+    {
+      "file": "jsQR.js",
+      "package": "jsqr",
+      "version": "1.4.0"
+    },
+    {
+      "file": "qrcode.js",
+      "package": "",
+      "version": ""
+    },
+    {
+      "file": "forge.min.js",
+      "package": "node-forge",
+      "version": ""
+    },
+    {
+      "file": "web-ifc.min.js",
+      "package": "web-ifc",
+      "version": ""
+    },
+    {
+      "file": "web-ifc.wasm",
+      "package": "web-ifc",
+      "version": ""
+    },
+    {
+      "file": "cos3d.min.js",
+      "package": "three",
+      "version": ""
+    },
+    {
+      "file": "cos3dx.min.js",
+      "package": "three",
+      "version": ""
+    },
+    {
+      "file": "occt/occt-import-js.js",
+      "package": "occt-import-js",
+      "version": "0.0.23"
+    },
+    {
+      "file": "occt/occt-import-js.wasm",
+      "package": "occt-import-js",
+      "version": "0.0.23"
+    },
+    {
+      "file": "ocr/tesseract.min.js",
+      "package": "tesseract.js",
+      "version": "5.1.1"
+    },
+    {
+      "file": "ocr/worker.min.js",
+      "package": "tesseract.js",
+      "version": "5.1.1"
+    }
+  ],
+  "fingerprints": {
+    "pdf.min.js": "5b5799e6f8c68066",
+    "pdf.worker.min.js": "51a1f19443eb3320",
+    "pdf-lib.min.js": "0f9a5cad07941f08",
+    "jspdf.umd.min.js": "3fa76be54b008264",
+    "jszip.min.js": "7f839b2d4688b845",
+    "xlsx.full.min.js": "f2e18568a47eecd9",
+    "mammoth.browser.min.js": "92914a3708cfdf1e",
+    "pptxgen.bundle.js": "4fb9eac5cfefb213",
+    "leaflet.js": "db49d009c841f5ca",
+    "leaflet.css": "a783710282418482",
+    "proj4.js": "dcc94716307e15fb",
+    "jsQR.js": "bc40c8a15196236b",
+    "qrcode.js": "18ae399f81182bc9",
+    "forge.min.js": "18d1bb0d35da9b8a",
+    "web-ifc.min.js": "f80b8762c18a3921",
+    "web-ifc.wasm": "5f28f448c35c47b8",
+    "cos3d.min.js": "58ae554e0dbc387f",
+    "cos3dx.min.js": "e34d7afc83229dc4",
+    "occt/occt-import-js.js": "3fb44ce11d00611f",
+    "occt/occt-import-js.wasm": "33391fc9d94ea5c8",
+    "ocr/tesseract.min.js": "a8e29918d098b2b0",
+    "ocr/worker.min.js": "aca1229639fc9907"
+  }
+}
