@@ -26,7 +26,9 @@ ck('Drawings turns the DWG into a drawing ready to save, scale from the file',/d
 await p.evaluate(()=>{try{closeSheet()}catch(e){}});
 // DWG 2007 and non-DWG files get clear messages
 const m1=await p.evaluate(()=>{const b=new Uint8Array(256);b.set([65,67,49,48,50,49]);try{COS_DWG.parse(b);return 'none'}catch(e){return e.message}});
-ck('a DWG 2007 file gets a clear message',/2007/.test(m1)&&/save as DWG 2010/.test(m1),m1);
+ck('a damaged DWG 2007 file gets a clear message',/2007/.test(m1)&&!/not read yet/.test(m1),m1);
+const v=await p.evaluate(()=>{const s=[0x00,65,66,67,68,69,70,71,72,0x30,0x00];const d=COS_DWG.dec21(new Uint8Array(s),0,s.length,11);const r=COS_DWG.rs21(new Uint8Array([1,4,2,5,3,6]),0,2,3);return [String.fromCharCode(...d),[...r].join()]});
+ck('DWG 2007 decompression and page de-interleaving work',v[0]==='ABCDEFGHHHH'&&v[1]==='1,2,3,4,5,6',v);
 const m2=await p.evaluate(()=>{try{COS_DWG.parse(new Uint8Array(64));return 'none'}catch(e){return e.message}});ck('a file that is not DWG is refused',/not a DWG/.test(m2),m2);
 }catch(e){R.EXC=String(e)}
 R.errs=errs.filter(e=>!/ResizeObserver|favicon/.test(e)).slice(0,5);console.log(JSON.stringify(R,null,1));await b.close()})();

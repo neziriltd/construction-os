@@ -24969,7 +24969,7 @@ const ENGAPPS=[
    ['3D CAD','Extrusion~y~cadlist~EXTRUDE closed shapes (with base level); plan to 3D for walls and slabs;Revolve~y~cadlist~REVOLVE a profile about a line, any angle;Sweep~y~cadlist~SWEEP a profile along a path, mitred corners;Loft~y~cadlist~LOFT between profiles at heights;Solid modelling~y~cadlist~MODEL3D: extrude, revolve, sweep, loft, box, cylinder, sphere, cone; saved with the drawing;Surface modelling~y~cadlist~PLANESURF, EXTSURF, RULESURF and open revolves;Mesh modelling~y~cadlist~Meshes from booleans and STL / OBJ / GLB, MESHSMOOTH;Boolean operations~y~cadlist~UNION, SUBTRACT, INTERSECT (exact mesh booleans);Sectioning~y~cadlist~SECTIONPLANE: plan or vertical cuts written into the drawing; section box in the 3D viewer;Parametric constraints~y~cadlist~CONSTRAINT: horizontal, vertical, parallel, perpendicular, equal, joined, fixed; driving length and angle;3D transformations~y~cadlist~3DMOVE, 3DROTATE, 3DSCALE, MIRROR3D;Materials~y~cadlist~10 materials with density, or your own colour;Basic rendering~y~cadlist~RENDER: lit, shadowed image; shaded, wireframe and X-ray in the viewer'],
    ['Specialist toolsets','General CAD~y~cadlist;Architectural CAD~y~cadlist~Walls (MLINE), DOOR, WINDOW, STAIR, ROOMTAG and room schedule;Mechanical CAD~y~cadlist~ISO BOLT, NUT, WASHER; TOLERANCE frames; fillet, chamfer, centre marks;Electrical CAD~y~cadlist~ELSYM symbol library, WIRENUM, cable schedule;MEP CAD~y~cadlist~DUCT and PIPE double lines from centrelines, duct schedule;Plant and piping CAD~y~cadlist~PIPE with DN sizes and line numbers, VALVE, FLANGE, LINELIST;Map and GIS CAD~y~cadlist~GEOIMPORT GeoJSON and Shapefile, GEOEXPORT GeoJSON, GEOMAP on a live map;Raster drawing conversion~y~cadlist~RASTERTRACE: dark areas of a picture become closed outlines (check and tidy);Survey CAD~y~cadlist~SURVEYIN points with levels and line coding; SURVEYOUT setting-out tables'],
    ['CAD AI','Interpret drawing instructions~y~cadlist~DO: plain-English instructions (rule-based); AI sketch when the AI key is set;Suggest commands~y~cadlist~SUGGEST for the selection and the commands you use; did-you-mean for typos;Generate basic geometry~y~cadlist~DO draws rectangles, circles, lines, grids, polygons, rows, text; AI sketch too;Identify possible drawing errors~y~cadlist~CHECK: 9 rule-based checks (not AI) plus AUDIT;Compare revisions~y~cadlist~COMPARE against any revision, version or drawing (geometry comparison, not AI);Suggest drawing corrections~y~cadlist~CHECK suggests a fix for each problem; fix one group or all safe ones in one undo step;Extract measurements~y~cadlist~DATAEXTRACTION to CSV;Generate drawing schedules~y~cadlist~Room, door, window and block schedules, TABLE and data extraction;CAD automation~y~cadlist~Scripts, macros and named commands; one undo for a whole run;Scripts for approved execution~y~cadlist~Every run previewed and approved; company setting: only administrator-approved scripts'],
-   ['File compatibility (tested)','DWG~p~cadlist~Our own reader opens DWG 2000, 2004, 2010, 2013 and 2018 (lines, arcs, circles, polylines with bulges, ellipses, splines, points, text, hatch outlines, blocks, dimensions, layers) in Drawings and C-OS CAD; C-OS CAD saves DWG 2000 with our own writer (layers, colours, lines, polylines, arcs, circles, text, points). Reading DWG 2007 and saving blocks and hatches in DWG are being built; DWG 2007, multilines and saving as DWG are being built; DWG 2007, hatches, multilines and saving as DWG are being built;DXF~y~cadlist~Import and export;DGN~p~cadlist~Our own reader opens DGN V7 files (2D and 3D: lines, line strings, shapes, arcs, circles, ellipses, text, cells) in Drawings and C-OS CAD; DGN V8 reading and saving as DGN are being built;STEP~y~cadlist~IMPORT3D through OpenCascade (LGPL, loaded on demand);IGES~y~cadlist~IMPORT3D through OpenCascade (LGPL, loaded on demand);STL~y~cadlist~Import and export (EXPORT3D / IMPORT3D);OBJ~y~cadlist~Import and export (EXPORT3D / IMPORT3D);GLB~y~cadlist~Import and export (EXPORT3D / IMPORT3D);SVG~y~cadlist~Export, and SVGIN import at any scale;PDF~y~cadlist~Export to scale; markups in Drawings & PDFs']]},
+   ['File compatibility (tested)','DWG~p~cadlist~Our own reader opens DWG 2000, 2004, 2007, 2010, 2013 and 2018 (lines, arcs, circles, polylines with bulges, ellipses, splines, points, text, hatch outlines, blocks, dimensions, layers) in Drawings and C-OS CAD; C-OS CAD saves DWG 2000 with our own writer (layers, colours, lines, polylines, arcs, circles, text, points, real hatches). Saving blocks as blocks in DWG and saving newer DWG versions are being built; C-OS CAD saves DWG 2000 with our own writer (layers, colours, lines, polylines, arcs, circles, text, points). Reading DWG 2007 and saving blocks and hatches in DWG are being built; DWG 2007, multilines and saving as DWG are being built; DWG 2007, hatches, multilines and saving as DWG are being built;DXF~y~cadlist~Import and export;DGN~p~cadlist~Our own reader opens DGN V7 files (2D and 3D: lines, line strings, shapes, arcs, circles, ellipses, text, cells) in Drawings and C-OS CAD; DGN V8 reading and saving as DGN are being built;STEP~y~cadlist~IMPORT3D through OpenCascade (LGPL, loaded on demand);IGES~y~cadlist~IMPORT3D through OpenCascade (LGPL, loaded on demand);STL~y~cadlist~Import and export (EXPORT3D / IMPORT3D);OBJ~y~cadlist~Import and export (EXPORT3D / IMPORT3D);GLB~y~cadlist~Import and export (EXPORT3D / IMPORT3D);SVG~y~cadlist~Export, and SVGIN import at any scale;PDF~y~cadlist~Export to scale; markups in Drawings & PDFs']]},
  {id:'engpdf',ic:'📑',n:'C-OS PDF & Bluebeam AI™',p:'Construction PDFs and drawings: open, edit, mark up, measure to scale, review and take off quantities.',
   open:[['drawings','🗺','Drawings & PDFs – markups & measuring'],['pdftools','🧰','PDF Tools'],['takeoff','📦','Take-off – bill of quantities'],['qto','💷','Estimate builder (Finance)'],['docsreview','🔎','C-OS Docs Review']],
   S:[['PDF management','Open~y~drawings;Create~y~pdftools;Edit~y~drawings~Edit text in place (exported PDFs are flattened); ✏ Edit turns the page into CAD with colours kept;Combine~y~pdftools;Split~y~pdftools;Extract~y~pdftools;Insert~y~pdftools~Blank pages, other PDFs or pictures after any page;Rotate~y~pdftools;Crop~y~pdftools;Compress~y~pdftools;OCR~y~pdftools~Scan to PDF and document reading;Search~y~drawings~Find words on the drawing, highlight every hit, turn hits into markups;Bookmarks~y~drawings~Name pages in the drawing viewer; written into the exported PDF as its bookmarks;Hyperlinks~y~drawings~Web, page and drawing links; clickable in the exported PDF;Digital signatures~y~pdftools~🔏 Certificate signatures (PKCS#7, SHA-256) with your .p12 or a personal certificate; several people can sign in turn; 🛡 Check signatures; checked with pyHanko;Secure redaction~y~pdftools;Batch conversion~y~pdftools~📚 Batch: one job on many PDFs, Word, Excel, PowerPoint or pictures – convert, combine, compress, number, watermark, rotate, to office files; one zip;PDF/A export~y~pdftools~🗄 PDF/A-2b archive copies: keeps the text when fonts are embedded, otherwise page pictures; copies pass the veraPDF validator;Drawing comparison~y~pdftools;Drawing overlays~y~drawings~Overlay another drawing in red, nudge and fade it'],
@@ -27812,11 +27812,11 @@ if(typeof window!=='undefined')window.COS_DGN=DGN;if(typeof module!=='undefined'
 
 <script>
 /* ---------- CAD 3: AutoCAD DWG – our own reader, written from the published DWG file format description.
-   Versions R2000 (AC1015), R2004 (AC1018) and R2010–R2018 (AC1024, AC1027, AC1032): the paged and compressed container
+   Versions R2000 (AC1015), R2004 (AC1018), R2007 (AC1021) and R2010–R2018 (AC1024, AC1027, AC1032): the paged and compressed container
    (R2004+), the handle map, object records with their bit-coded fields, layers, blocks and inserts (with nested blocks and the
    blocks that carry dimensions), lines, arcs, circles, light and old polylines with bulges, ellipses, splines, points, text,
    multi-line text, solids, 3D faces and hatch boundaries (pattern or solid fill drawn as their outline). Model space comes out in the same entity model as DXF (l, p, c, a, t) and can be
-   handed on as DXF so every drawing tool opens DWG files. R2007 (AC1021) uses a different container and is explained. */
+   handed on as DXF so every drawing tool opens DWG files. R2007 (AC1021) is read through its own Reed-Solomon paged container. */
 const DWG=(()=>{
  const VER={AC1015:'R2000',AC1018:'R2004',AC1021:'R2007',AC1024:'R2010',AC1027:'R2013',AC1032:'R2018'};
  class BR{constructor(b,p){this.b=b;this.p=p||0}
@@ -27855,6 +27855,35 @@ const DWG=(()=>{
    for(let i=0;i<n;i++){dst[op]=dst[op-off];op++}
    let l=o1&3;if(l===0){o1=rb();if((o1&0xf0)===0)l=lit(o1)+3}if(l>0)o1=copy(l)}
   return op}
+ /* DWG 2007 (AC1021) container: Reed-Solomon interleaved pages, its own LZ compression, a page map and a section map with
+    UTF-16 section names. Built from the published format description; returns the same {name: bytes} as the 2004 reader. */
+ const T21=[[],[[1,0]],[[2,0]],[[3,0]],[[4,0]],[[1,4],[4,0]],[[1,5],[4,1],[1,0]],[[2,5],[4,1],[1,0]],[[8,0]],[[1,8],[8,0]],[[1,9],[8,1],[1,0]],[[2,9],[8,1],[1,0]],[[4,8],[8,0]],[[1,12],[4,8],[8,0]],[[1,13],[4,9],[8,1],[1,0]],[[2,13],[4,9],[8,1],[1,0]],
+  [[16,0]],[[8,9],[1,8],[8,0]],[[1,17],[16,1],[1,0]],[[3,16],[16,0]],[[4,16],[16,0]],[[1,20],[4,16],[16,0]],[[2,20],[4,16],[16,0]],[[3,20],[4,16],[16,0]],[[8,16],[16,0]],[[8,17],[1,16],[16,0]],[[1,25],[8,17],[1,16],[16,0]],[[2,25],[8,17],[1,16],[16,0]],
+  [[4,24],[8,16],[16,0]],[[1,28],[4,24],[8,16],[16,0]],[[2,28],[4,24],[8,16],[16,0]],[[1,30],[4,26],[8,18],[16,2],[2,0]]];
+ function dec21(src,s0,srcLen,dstSize){const dst=new Uint8Array(dstSize);let d=0,s=s0;const se=Math.min(src.length,s0+srcLen);let length=0,offset=0,op=src[s++];
+  const cp=(n,o)=>{const a=s+o;if(n===1)dst[d++]=src[a];else if(n===2){dst[d++]=src[a+1];dst[d++]=src[a]}else if(n===3){dst[d++]=src[a+2];dst[d++]=src[a+1];dst[d++]=src[a]}else if(n===16){for(let i=0;i<8;i++)dst[d++]=src[a+8+i];for(let i=0;i<8;i++)dst[d++]=src[a+i]}else for(let i=0;i<n;i++)dst[d++]=src[a+i]};
+  const lit=()=>{let L=op+8;if(L===0x17){let n=src[s++];L+=n;if(n===0xff){do{n=src[s]|(src[s+1]<<8);s+=2;L+=n}while(n===0xffff)}}return L};
+  const ins=()=>{switch(op>>4){case 0:length=(op&0xf)+0x13;offset=src[s++];op=src[s++];length=((op>>3)&0x10)+length;offset=((op&0x78)<<5)+1+offset;break;
+   case 1:length=(op&0xf)+3;offset=src[s++];op=src[s++];offset=((op&0xf8)<<5)+1+offset;break;
+   case 2:offset=src[s++];offset=((src[s++]<<8)&0xff00)|offset;length=op&7;if((op&8)===0){op=src[s++];length=(op&0xf8)+length}else{offset++;length=(src[s++]<<3)+length;op=src[s++];length=(((op&0xf8)<<8)+length)+0x100}break;
+   default:length=op>>4;offset=op&15;op=src[s++];offset=(((op&0xf8)<<1)+offset)+1}};
+  if((op&0xf0)===0x20){s+=2;length=src[s++]&7}
+  while(s<se){if(length===0)length=lit();if(d+length>dstSize||s+length>se)throw new Error('DWG 2007 data is damaged');
+   let n=length;while(n>=32){const s1=s;cp(16,16);cp(16,0);s+=32;n-=32}T21[n].forEach(x=>cp(x[0],x[1]));s+=n;length=0;if(s>=se)break;op=src[s++];ins();
+   for(;;){if(d+length>dstSize||offset>d)throw new Error('DWG 2007 data is damaged');for(let i=0;i<length;i++,d++)dst[d]=dst[d-offset];length=op&7;if(length!==0||s>=se)break;op=src[s++];if((op>>4)===0)break;if((op>>4)===0x0f)op&=0xf;ins()}}
+  return dst}
+ const rs21=(b,off,blocks,size)=>{const o=new Uint8Array(blocks*size);for(let i=0;i<blocks;i++)for(let j=0;j<size;j++)o[i*size+j]=b[off+j*blocks+i]||0;return o};
+ const i64=(b,p)=>{const lo=b[p]|(b[p+1]<<8)|(b[p+2]<<16)|(b[p+3]<<24)>>>0,hi=(b[p+4]|(b[p+5]<<8)|(b[p+6]<<16)|(b[p+7]<<24));return (lo>>>0)+hi*4294967296};
+ function sysPage(b,off,comp,uncomp,rep){const pe=((comp+7)&~7)*rep,bl=Math.ceil(pe/239);const ped=rs21(b,off,bl,239);return comp<uncomp?dec21(ped,0,Math.min(bl*239,comp),uncomp):ped.slice(0,uncomp)}
+ function r2007Sections(b,warn){const ph=rs21(b,0x80,3,239);const cl=ph[24]|(ph[25]<<8)|(ph[26]<<16)|(ph[27]<<24);const H=cl>0?dec21(ph,32,Math.min(cl,717-32),0x110):ph.slice(32,32+0x110);
+  const F=['header_size','file_size','pm_crc_c','pm_corr','pm_seed','pm2_off','pm2_id','pm_off','pm_id','h2_off','pm_comp','pm_uncomp','pages','maxid','u1','u2','pm_crc_u','u3','u4','u5','nsec','sm_crc_u','sm_comp','sm2_id','sm_id','sm_uncomp','sm_crc_c','sm_corr'];const h={};F.forEach((k,i)=>h[k]=i64(H,i*8));
+  const pm=sysPage(b,0x480+h.pm_off,h.pm_comp,h.pm_uncomp,h.pm_corr||1);const pages=new Map();let off=0x480;for(let p=0;p+16<=pm.length;p+=16){const sz=i64(pm,p),id=i64(pm,p+8);pages.set(id,{off,sz});off+=sz}
+  const smp=pages.get(h.sm_id);if(!smp)throw new Error('DWG 2007 section map not found');const sm=sysPage(b,smp.off,h.sm_comp,h.sm_uncomp,h.sm_corr||1);const out={};let p=0;
+  while(p+64<=sm.length){const ds=i64(sm,p),nl=i64(sm,p+32),np=i64(sm,p+56);p+=64;let name='';const L=nl+(nl&1);for(let i=0;i+1<L;i+=2){const c=sm[p+i]|(sm[p+i+1]<<8);if(c)name+=String.fromCharCode(c)}p+=L;
+   if(ds>2e9||np>1e6)break;const buf=new Uint8Array(ds);for(let k=0;k<np&&p+56<=sm.length;k++,p+=56){const po=i64(sm,p),pid=i64(sm,p+16),un=i64(sm,p+24),cm=i64(sm,p+32);const pg=pages.get(pid);if(!pg){warn&&warn.push('page '+pid+' missing');continue}
+    try{if(cm!==un){const bl=Math.ceil(((cm+7)&~7)/251);const ped=rs21(b,pg.off,bl,251);buf.set(dec21(ped,0,Math.min(bl*251,cm),un).subarray(0,Math.min(un,ds-po)),po)}else buf.set(b.subarray(pg.off,pg.off+Math.min(un,ds-po)),po)}catch(e){warn&&warn.push(name+': '+e.message)}}
+   if(name)out[name]=buf}
+  return out}
  function r2004Sections(b,warn){/* returns {name: Uint8Array} */
   const H=new Uint8Array(0x6c);let seed=1;for(let i=0;i<0x6c;i++){seed=(Math.imul(seed,0x343fd)+0x269ec3)>>>0;H[i]=b[0x80+i]^((seed>>>16)&0xff)}
   if(String.fromCharCode(...H.subarray(0,11))!=='AcFssFcAJMB')throw new Error('DWG header could not be decoded');
@@ -27879,12 +27908,11 @@ const DWG=(()=>{
   return m}
  function parse(buf){const b=buf instanceof Uint8Array?buf:new Uint8Array(buf);const tag=String.fromCharCode(...b.subarray(0,6)),ver=VER[tag],warn=[];
   if(!ver)throw new Error(/^AC10/.test(tag)?'This DWG is an older version ('+tag+') – save it as DWG 2000 or newer':'This is not a DWG file');
-  if(ver==='R2007')throw new Error('DWG 2007 format (AC1021) is not read yet – save as DWG 2010 or newer, or 2004');
   const V=+ver.slice(1),R2004=V>=2004,R2007=V>=2007,R2010=V>=2010,R2013=V>=2013;
   let objs,hmap,SEC=null;
   if(ver==='R2000'){const n=u32(b,0x15),rec={};for(let i=0;i<n;i++){const o=0x19+i*9;rec[b[o]]={s:u32(b,o+1),z:u32(b,o+5)}}
    if(!rec[2])throw new Error('DWG object map not found');hmap=handleMap(b,rec[2].s,rec[2].s+rec[2].z);objs=b}
-  else{const S=r2004Sections(b,warn);SEC=S;if(!S['AcDb:Handles']||!S['AcDb:AcDbObjects'])throw new Error('DWG object sections not found');hmap=handleMap(S['AcDb:Handles'],0,S['AcDb:Handles'].length);objs=S['AcDb:AcDbObjects']}
+  else{const S=ver==='R2007'?r2007Sections(b,warn):r2004Sections(b,warn);SEC=S;if(!S['AcDb:Handles']||!S['AcDb:AcDbObjects'])throw new Error('DWG object sections not found');hmap=handleMap(S['AcDb:Handles'],0,S['AcDb:Handles'].length);objs=S['AcDb:AcDbObjects']}
   /* classes: custom object numbers (500+) to names, so class-numbered HATCH and LWPOLYLINE are read too */
   const CLS={},FIX={HATCH:78,LWPOLYLINE:77};
   try{let cb=null,c0=0,cz=0;if(ver==='R2000'){const n=u32(b,0x15);for(let i=0;i<n;i++){const o=0x19+i*9;if(b[o]===1){c0=u32(b,o+1)+20;cz=u32(b,c0-4);cb=b}}}
@@ -28000,7 +28028,7 @@ const DWG=(()=>{
   if(e.t==='c'||e.t==='a'){const s=(e.t==='c'?0:e.a1)*Math.PI/180;let sw=e.t==='c'?2*Math.PI:((e.a2-e.a1)%360+360)%360*Math.PI/180;const N=Math.max(8,Math.ceil(sw/(Math.PI/36))),p=[];
    for(let i=0;i<=N;i++){if(e.t==='c'&&i===N)break;const t=s+sw*i/N;p.push(...ap(M,e.c[0]+e.r*Math.cos(t),e.c[1]+e.r*Math.sin(t)))}return {t:'p',p,cl:e.t==='c'?1:0,ly:e.ly}}
   return e}
- return {parse,lz,VER}})();
+ return {parse,lz,VER,dec21,rs21}})();
 if(typeof window!=='undefined')window.COS_DWG=DWG;if(typeof module!=='undefined')module.exports=DWG;
 
 </script>
@@ -28480,7 +28508,7 @@ if(typeof window!=='undefined'){window.COS_DWGW=DWGW;
   if(typeof H!=='undefined'&&H.cadExpGo){const _g=H.cadExpGo;H.cadExpGo=function(t){if(t&&t.dataset&&t.dataset.k==='dwg'){try{const X=window.CADX,W=X&&X.W;if(!W||!W.ents||!W.ents.length)return toast('Draw something first');
      const d=Store.office&&X.C&&Store.office[X.C.id];const name=String(d&&d.name||'Drawing').replace(/\.(dxf|dwg)$/i,'').replace(/[\\/:*?"<>|]+/g,'-');
      const b=DWGW.fromCad(W);outSheet(name+'.dwg',new Blob([b],{type:'image/vnd.dwg'}))}catch(e){console.error(e);toast('Couldn’t make the DWG file')}return}return _g.apply(this,arguments)}}
-  if(typeof GLX!=='undefined'&&GLX.FMT){const r=GLX.FMT.find(x=>x[0]==='DWG');if(r){r[2]='🟡';r[3]='2000, 2004, 2010, 2013 and 2018 open in Drawings and C-OS CAD with our own reader (hatches as outlines); C-OS CAD saves DWG 2000 with our own writer, hatches included; 2007 next'}}}catch(e){console.warn('dwg save',e)}}
+  if(typeof GLX!=='undefined'&&GLX.FMT){const r=GLX.FMT.find(x=>x[0]==='DWG');if(r){r[2]='🟡';r[3]='2000, 2004, 2007, 2010, 2013 and 2018 open in Drawings and C-OS CAD with our own reader (hatches as outlines); C-OS CAD saves DWG 2000 with our own writer, hatches included'}}}catch(e){console.warn('dwg save',e)}}
 if(typeof module!=='undefined')module.exports=DWGW;
 
 </script>
