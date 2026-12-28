@@ -141,3 +141,4 @@ qadock_test
 dwgsave_test
 gov_test
 pdf6_test
+pdf7_test
