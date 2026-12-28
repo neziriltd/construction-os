@@ -161,3 +161,4 @@ param_test
 render_cmd_test
 rcbeam_test
 connsched_test
+strfab_test
