@@ -37,6 +37,7 @@ Buildings · infrastructure · roads · rail · airports · ports · utilities �
 | Automatic user set-up (SCIM 2.0) | Microsoft Entra ID, Google or Okta add, update and suspend logins; counts towards the plan | ✅ Live (needs a token from User Management) |
 | Card payments (Stripe) | Customers pay monthly or yearly in their own currency; plan and paid-until update by themselves; card portal | ✅ Live (needs STRIPE_SECRET_KEY + STRIPE_WEBHOOK_SECRET) |
 | Provider Console & /admin console | Provider’s prices, customers, support inbox and payments kept apart from customer companies | ✅ Live |
+| Governance (Ownership Centre) | Two-person approval for removing people, making administrators, handing over ownership, deleting projects, releasing legal holds and weakening these controls; keep rules and legal holds for any kind of record (whole kind, a project or one record); owner alerts (failed sign-ins, mass deletions, storage, seats, backups, 2-step) and a weekly owner report; licences and seats at a glance – all checked on the server | ✅ Live (emails need RESEND_API_KEY + MAIL_FROM or a connected mailbox) |
 | Check-ups | Switches for system health, site safety, approvals, login security, plus smart daily check-ups | ✅ Live |
 | 24/7 support | AI first, then chat, phone, WhatsApp, email or video with the provider’s team | ✅ Live (add your phone & email in Support details) |
 | AI providers with backup | Claude, ChatGPT and Gemini in the order administrators choose; the next answers if one is down | ✅ Live (needs at least one AI key) |

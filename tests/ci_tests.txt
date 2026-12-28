@@ -139,3 +139,4 @@ firedet_test
 evergreen_test
 qadock_test
 dwgsave_test
+gov_test

@@ -28479,5 +28479,83 @@ if(typeof window!=='undefined'){window.COS_DWGW=DWGW;
 if(typeof module!=='undefined')module.exports=DWGW;
 </script>
 
+<script>
+/* ===================== 🏛 GOVERNANCE – APPROVALS, RETENTION, ALERTS (Dec 2026)
+   Ownership Centre → Governance. Four controls, all enforced on the server (_worker.js → govApi, govGate, govKeep, govMaybe):
+   1. Licences & seats – plan, logins used of allowed, storage used of allowed, renewal date, straight to Plans and Access control.
+   2. Two-person approval – removing people, making administrators, handing over ownership, deleting projects, releasing legal holds
+      and weakening these controls need a second owner or administrator. The requester carries it out once approved (within an hour).
+   3. Retention & legal hold – keep rules for any kind of record (e.g. permits 6 years) and legal holds on a whole kind of record,
+      a project or a single record. Held or retained records cannot be deleted by anyone.
+   4. Owner alerts & reports – failed sign-ins, mass deletions, storage, seats, backups, 2-step verification and waiting approvals;
+      red alerts and a weekly report are emailed to owners and administrators when email is switched on. */
+(function(){try{
+const isAdm=()=>myRole()==='Admin'||(typeof ADMIN!=='undefined'&&ADMIN);
+/* any request the server holds back for a second approval explains itself */
+{const _f=window.fetch;window.fetch=async function(u,o){const r=await _f.apply(this,arguments);try{if(r.status===428&&String(u&&u.url||u).includes('/api/')){const j=await r.clone().json();if(j&&j.code==='approval_required'){window._govLast=j.request;toast('🏛 Sent for a second approval – a second owner or administrator must approve it first');GV=null}}}catch(e){}return r}}
+let GV=null,GE='';
+async function gLoad(){GE='';try{const r=await fetch('/api/gov',{credentials:'same-origin'});const j=await r.json().catch(()=>({}));if(!r.ok){GE=j.error||'Governance needs the Cloudflare edition (server).';GV={}}else GV=j}catch(e){GE='Governance needs the Cloudflare edition (server) – it can’t be reached from here.';GV={}}if(S.view==='govern')render(true)}
+async function gPost(path,body,hdr){const r=await fetch('/api/gov/'+path,{method:'POST',credentials:'same-origin',headers:Object.assign({'content-type':'application/json'},hdr||{}),body:JSON.stringify(body||{})});const j=await r.json().catch(()=>({}));return {ok:r.ok,status:r.status,j}}
+const COLS=['projects','files','reg','insp','issues','actions','permits','rams','incidents','toolbox','timesheets','drawings','photos','notices','contracts','invoices'];
+const fmtB=b=>b>=1e12?(b/1e12).toFixed(2)+' TB':b>=1e9?(b/1e9).toFixed(1)+' GB':b>=1e6?(b/1e6).toFixed(1)+' MB':Math.round((b||0)/1e3)+' KB';
+const bar=(v,m)=>{const p=m?Math.min(100,Math.round(v/m*100)):0;return `<span style="display:inline-block;width:140px;height:8px;background:#e2e8f0;border-radius:9px;overflow:hidden;vertical-align:middle"><i style="display:block;height:100%;width:${p}%;background:${p>=90?'#dc2626':p>=75?'#f59e0b':'#16a34a'}"></i></span> ${p}%`};
+const when=t=>t?new Date(t).toLocaleString():'—';
+function vGovern(){const T='🏛 Governance – approvals, retention & alerts';if(!isAdm())return `<h1>${T}</h1><div class="note">Only owners and administrators can see this.</div>`;
+ if(GV===null){gLoad();return `<h1>${T}</h1><div class="note"><span class="spin"></span> Loading…</div>`}
+ if(GE)return `<h1>${T}</h1><div class="note">${esc(GE)}</div>`;
+ const R=GV.report||{},P=R.plan||{},D=GV.dual||{on:false,actions:[]},A=GV.actions||{};
+ const reqs=GV.reqs||[];const st={pending:'⏳ Waiting',approved:'✅ Approved',rejected:'⛔ Rejected',cancelled:'✖ Cancelled',used:'✔ Carried out'};
+ return `<h1>${T}</h1><div class="sub">Owner controls checked on the server for every request – the app only explains them.</div>
+ <details class="ocS" open><summary>🚨 Alerts & owner report <span class="grow"></span>${(R.alerts||[]).filter(a=>a.level==='red').length?'<span class="pill" style="background:#fee2e2;color:#991b1b">'+(R.alerts||[]).filter(a=>a.level==='red').length+' red</span>':'<span class="pill" style="background:#dcfce7;color:#166534">all clear</span>'}</summary>
+  ${(R.alerts||[]).length?(R.alerts||[]).map(a=>`<div class="ocI"><span class="st">${a.level==='red'?'🔴':'🟠'}</span><div class="grow">${esc(a.text)}</div></div>`).join(''):'<div class="ocI"><span class="st">✅</span><div class="grow">Nothing needs attention.</div></div>'}
+  <div class="ocI"><div class="grow w">This week: ${R.fail7||0} failed sign-ins (${R.failDay||0} in 24 h) · ${R.del7||0} records deleted (${R.delHour||0} in the last hour) · ${(R.people||{}).active||0} active, ${(R.people||{}).suspended||0} suspended · backups ${(R.backup||{}).on?((R.backup||{}).last?'last '+when(R.backup.last):'none yet'):'not switched on'}</div></div>
+  <div class="ocI"><div class="grow">Alert me at <input id="gv_fd" type="number" min="1" value="${(GV.alerts||{}).failDay||10}" style="width:70px"> failed sign-ins a day · <input id="gv_dh" type="number" min="1" value="${(GV.alerts||{}).delHour||50}" style="width:70px"> deletions an hour · storage <input id="gv_sp" type="number" min="1" max="100" value="${(GV.alerts||{}).storagePct||80}" style="width:60px">% full<br><label><input type="checkbox" id="gv_wk" ${(GV.alerts||{}).weekly!==false?'checked':''}> Email a weekly owner report${GV.lastWeekly?' (last sent '+when(GV.lastWeekly)+')':''}</label></div></div>
+  <div class="ocI"><div class="grow w">${R.mail?'Red alerts and the weekly report are emailed to every owner and administrator.':'Email isn’t switched on yet – alerts show here; add RESEND_API_KEY and MAIL_FROM (or connect a mailbox) to email them.'}</div><button class="btn sm" data-act="gvSend" ${R.mail?'':'disabled'}>Email the report now</button></div></details>
+ <details class="ocS" open><summary>🪪 Licences & seats <span class="grow"></span><span class="pill">${esc(P.name||'')}</span></summary>
+  <div class="ocI"><span class="st">👥</span><div class="grow">Logins: <b>${P.people||0}</b> ${P.seats?'of '+P.seats+' '+bar(P.people||0,P.seats):'· no limit'}</div></div>
+  <div class="ocI"><span class="st">☁</span><div class="grow">Storage: <b>${fmtB(P.used||0)}</b> ${P.limitBytes?'of '+fmtB(P.limitBytes)+' '+bar(P.used||0,P.limitBytes):'· no limit'}</div></div>
+  <div class="ocI"><span class="st">${P.expired?'⛔':'📅'}</span><div class="grow">${P.expired?'Subscription ended – everything is read-only until renewed':P.paidUntil?'Paid until '+new Date(P.paidUntil).toLocaleDateString():P.trialEnd?'Trial ends '+new Date(P.trialEnd).toLocaleDateString():'No renewal date'}${(P.addons||[]).length?' · add-ons: '+esc((P.addons||[]).join(', ')):''}</div></div>
+  <div class="ocI"><div class="grow w">Seats, storage and products are enforced on the server for every company; companies are suspended or resumed from their licence.</div><button class="btn sm" data-act="nav" data-v="plans">Plans, add-ons & companies</button><button class="btn sm" data-act="nav" data-v="accessctl">People & access</button></div></details>
+ <details class="ocS" open><summary>👥 Two-person approval <span class="grow"></span><span class="pill" style="background:${D.on?'#dcfce7;color:#166534':'#e2e8f0;color:#334155'}">${D.on?'on':'off'}</span></summary>
+  <div class="ocI"><label class="grow"><input type="checkbox" id="gv_on" ${D.on?'checked':''}> Risky actions need a second owner or administrator</label></div>
+  ${Object.entries(A).map(([k,n])=>`<div class="ocI"><label class="grow"><input type="checkbox" class="gv_act" value="${k}" ${(D.actions||[]).includes(k)?'checked':''}> ${esc(n)}</label></div>`).join('')}
+  <div class="ocI"><div class="grow w">${GV.approvers?GV.approvers+' other owner(s)/administrator(s) can approve.':'There is no other owner or administrator yet – until there is, actions go ahead and are written in the audit log.'} Turning this off, or removing a protected action, itself needs a second approval.</div></div>
+  ${reqs.length?reqs.map(x=>`<div class="ocI"><span class="st">${(st[x.status]||'').split(' ')[0]}</span><div class="grow"><b>${esc(x.what)}</b>${x.label?' – '+esc(x.label):''}<div class="w">${esc(x.byName||'')} · ${when(x.at)} · ${(st[x.status]||x.status).replace(/^\S+ /,'')}${x.decidedByName?' by '+esc(x.decidedByName):''}</div></div>
+    ${x.status==='pending'&&!x.mine?`<button class="btn sm pri" data-act="gvDo" data-k="approve" data-id="${x.id}">Approve</button><button class="btn sm" data-act="gvDo" data-k="reject" data-id="${x.id}">Reject</button>`:''}
+    ${x.status==='pending'&&x.mine?`<button class="btn sm" data-act="gvDo" data-k="reject" data-id="${x.id}">Cancel</button>`:''}
+    ${x.status==='approved'&&x.mine&&Date.now()-(x.decidedAt||0)<3600e3?`<button class="btn sm pri" data-act="gvRun" data-id="${x.id}" data-a="${x.action}">Carry it out</button>`:''}</div>`).join(''):'<div class="ocI"><div class="grow w">No requests yet.</div></div>'}</details>
+ <details class="ocS" open><summary>🔒 Retention & legal hold <span class="grow"></span><span class="pill">${(GV.holds||[]).length} hold(s) · ${(GV.rules||[]).length} rule(s)</span></summary>
+  <datalist id="gv_cols">${COLS.map(c=>`<option value="${c}">`).join('')}</datalist>
+  <div class="ocI"><div class="grow"><b>Keep rules</b> – records of this kind cannot be deleted until they are this old</div></div>
+  <div id="gv_rules">${(GV.rules||[]).map((r,i)=>`<div class="ocI gv_r"><input class="gv_rc" list="gv_cols" value="${esc(r.col)}" style="width:150px"> kept for <input class="gv_rd" type="number" min="1" value="${r.days}" style="width:90px"> days <input class="gv_rn" placeholder="why (e.g. CDM file, 6 years)" value="${esc(r.note||'')}" style="flex:1"><button class="btn sm" data-act="gvDel" data-k="r" data-i="${i}">✕</button></div>`).join('')}</div>
+  <div class="ocI"><input id="gv_nrc" list="gv_cols" placeholder="kind of record, e.g. permits" style="width:180px"><input id="gv_nrd" type="number" min="1" placeholder="days, e.g. 2190" style="width:120px"><input id="gv_nrn" placeholder="why" style="flex:1"><button class="btn sm" data-act="gvAdd" data-k="r">Add rule</button></div>
+  <div class="ocI"><div class="grow"><b>Legal holds</b> – nothing under a hold can be deleted until it is released</div></div>
+  ${(GV.holds||[]).map((h,i)=>`<div class="ocI"><span class="st">🔒</span><div class="grow">${h.scope==='col'?'All '+esc(h.value):h.scope==='project'?'Project '+esc(h.value):'Record '+esc(h.value)}${h.reason?' – '+esc(h.reason):''}<div class="w">${esc(h.by||'')} · ${when(h.at)}</div></div><button class="btn sm" data-act="gvDel" data-k="h" data-i="${i}">Release</button></div>`).join('')}
+  <div class="ocI"><select id="gv_hs"><option value="col">Whole kind of record</option><option value="project">One project (its id)</option><option value="record">One record (its path)</option></select><input id="gv_hv" list="gv_cols" placeholder="e.g. incidents" style="width:180px"><input id="gv_hr" placeholder="reason, e.g. claim 2026/14" style="flex:1"><button class="btn sm" data-act="gvAdd" data-k="h">Place hold</button></div>
+  <div class="ocI"><div class="grow w">Files also keep their own hold and keep-until date (Files → file → Legal hold). Releasing a hold or shortening a rule needs a second approval when two-person approval is on.</div><button class="btn sm pri" data-act="gvSave">Save governance settings</button></div></details>
+ <div style="height:90px"></div>`}
+function collect(){const D=GV.dual||{};return {dual:{on:!!(document.getElementById('gv_on')||{}).checked,actions:[...document.querySelectorAll('.gv_act:checked')].map(x=>x.value)},
+ rules:[...document.querySelectorAll('.gv_r')].map(r=>({col:r.querySelector('.gv_rc').value.trim(),days:+r.querySelector('.gv_rd').value,note:r.querySelector('.gv_rn').value})).filter(r=>r.col&&r.days>0),
+ holds:(GV.holds||[]).map(h=>({id:h.id})),alerts:{failDay:+(document.getElementById('gv_fd')||{}).value||10,delHour:+(document.getElementById('gv_dh')||{}).value||50,storagePct:+(document.getElementById('gv_sp')||{}).value||80,weekly:!!(document.getElementById('gv_wk')||{}).checked}}}
+async function save(body){const r=await gPost('settings',body);if(r.ok)toast('Governance settings saved');else if(r.status!==428)toast(r.j.error||'Couldn’t save');GV=null;render(true);return r}
+SEC_ADD.push(['govern','🏛','Governance – approvals, retention & alerts']);Object.assign(SEC_V,{govern:'Ownership Centre'});Object.assign(VIEW_MOD,{govern:'__admin'});Object.assign(PARENT,{govern:'home'});Object.assign(APPS,{govern:['🏛','Governance – approvals, retention & alerts']});
+{const _m=sideMod;sideMod=function(v){if(v==='govern')return '__admin';return _m.apply(this,arguments)}}
+{const _h=vHome;vHome=function(){if(S.view==='govern')return vGovern();return _h.apply(this,arguments)}}
+Object.assign(H,{
+ gvSave:()=>save(collect()),
+ gvAdd:t=>{const b=collect();if(t.dataset.k==='r'){const c=document.getElementById('gv_nrc').value.trim(),d=+document.getElementById('gv_nrd').value;if(!c||!(d>0))return toast('Give the kind of record and the number of days');b.rules.push({col:c,days:d,note:document.getElementById('gv_nrn').value})}
+  else{const v=document.getElementById('gv_hv').value.trim();if(!v)return toast('Say what to hold');b.holds.push({scope:document.getElementById('gv_hs').value,value:v,reason:document.getElementById('gv_hr').value})}save(b)},
+ gvDel:t=>{const b=collect();const i=+t.dataset.i;if(t.dataset.k==='r')b.rules.splice(i,1);else b.holds.splice(i,1);save(b)},
+ gvDo:async t=>{const r=await gPost(t.dataset.k+'/'+t.dataset.id);toast(r.ok?(t.dataset.k==='approve'?'Approved – they can now carry it out':'Done'):(r.j.error||'Couldn’t do that'));GV=null;render(true)},
+ gvRun:async t=>{try{const g=await (await fetch('/api/gov/replay/'+t.dataset.id,{credentials:'same-origin'})).json();if(g.status!=='approved')return toast('This request is no longer approved');
+   let body=g.body||'';if(t.dataset.a==='owner_change'){const pw=prompt('Your password, to hand over ownership');if(!pw)return;const o=JSON.parse(body||'{}');o.password=pw;body=JSON.stringify(o)}
+   const r=await fetch(g.path,{method:g.method,credentials:'same-origin',headers:Object.assign({'x-approval':g.id},body?{'content-type':'application/json'}:{}),body:body&&g.method!=='GET'&&g.method!=='DELETE'?body:undefined});const j=await r.json().catch(()=>({}));
+   toast(r.ok?'Carried out ✓':(j.error||'Couldn’t carry it out'));if(r.ok&&typeof refreshAll==='function')try{refreshAll()}catch(e){}}catch(e){toast('Couldn’t carry it out')}GV=null;render(true)},
+ gvSend:async()=>{const r=await gPost('report/send');toast(r.ok?'Report emailed to '+r.j.sent+' owner(s)/administrator(s)':(r.j.error||'Couldn’t send'))}});
+window.COS_GOV={reload:()=>{GV=null;gLoad()}};
+}catch(e){console.warn('govern',e)}})();
+
+</script>
+
 </body>
 </html>
