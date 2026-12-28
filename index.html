@@ -28309,7 +28309,7 @@ const DWGW=(()=>{
   img:[0x1F,0x25,0x6D,0x07,0xD4,0x36,0x28,0x28,0x9D,0x57,0xCA,0x3F,0x9D,0x44,0x10,0x2B],imgE:[0xE0,0xDA,0x92,0xF8,0x2B,0xC9,0xD7,0xD7,0x62,0xA8,0x35,0xC0,0x62,0xBB,0xEF,0xD4],
   h2:[0xD4,0x7B,0x21,0xCE,0x28,0x93,0x9F,0xBF,0x53,0x24,0x40,0x09,0x12,0x3C,0xAA,0x01],h2E:[0x2B,0x84,0xDE,0x31,0xD7,0x6C,0x60,0x40,0xAC,0xDB,0xBF,0xF6,0xED,0xC3,0x55,0xFE]};
  const T={TEXT:1,BLOCK:4,ENDBLK:5,ARC:17,CIRCLE:18,LINE:19,POINT:27,DICTIONARY:42,BLOCK_CONTROL:48,BLOCK_HEADER:49,LAYER_CONTROL:50,LAYER:51,STYLE_CONTROL:52,STYLE:53,
-  LTYPE_CONTROL:56,LTYPE:57,VIEW_CONTROL:60,UCS_CONTROL:62,VPORT_CONTROL:64,VPORT:65,APPID_CONTROL:66,APPID:67,DIMSTYLE_CONTROL:68,DIMSTYLE:69,VX_CONTROL:70,MLINESTYLE:73,LWPOLYLINE:77,
+  LTYPE_CONTROL:56,LTYPE:57,VIEW_CONTROL:60,UCS_CONTROL:62,VPORT_CONTROL:64,VPORT:65,APPID_CONTROL:66,APPID:67,DIMSTYLE_CONTROL:68,DIMSTYLE:69,VX_CONTROL:70,MLINESTYLE:73,LWPOLYLINE:77,HATCH:78,
   WDFLT:500,PLACEHOLDER:501,LAYOUT:502};
  const CLASSES=[[500,'ObjectDBX Classes','AcDbDictionaryWithDefault','ACDBDICTIONARYWDFLT'],[501,'ObjectDBX Classes','AcDbPlaceHolder','ACDBPLACEHOLDER'],[502,'ObjectDBX Classes','AcDbLayout','LAYOUT']];
  /* fixed handles of the drawing database */
@@ -28335,7 +28335,7 @@ const DWGW=(()=>{
   list.forEach(x=>x.h=next++);const seed=next;
   /* extents */
   let x0=1e20,y0=1e20,x1=-1e20,y1=-1e20;const ext=(x,y)=>{if(!isFinite(x)||!isFinite(y))return;x0=Math.min(x0,x);y0=Math.min(y0,y);x1=Math.max(x1,x);y1=Math.max(y1,y)};
-  list.forEach(({e})=>{if(e.t==='l'){ext(e.a[0],e.a[1]);ext(e.a[2],e.a[3])}else if(e.t==='p')for(let i=0;i+1<e.p.length;i+=2)ext(e.p[i],e.p[i+1]);else if(e.t==='c'||e.t==='a'){ext(e.c[0]-e.r,e.c[1]-e.r);ext(e.c[0]+e.r,e.c[1]+e.r)}else if(e.t==='t'){ext(e.p[0],e.p[1]);ext(e.p[0]+(e.h||1)*String(e.s||'').length*0.7,e.p[1]+(e.h||1))}else if(e.t==='pt')ext(e.c[0],e.c[1])});
+  list.forEach(({e})=>{if(e.t==='l'){ext(e.a[0],e.a[1]);ext(e.a[2],e.a[3])}else if(e.t==='p')for(let i=0;i+1<e.p.length;i+=2)ext(e.p[i],e.p[i+1]);else if(e.t==='c'||e.t==='a'){ext(e.c[0]-e.r,e.c[1]-e.r);ext(e.c[0]+e.r,e.c[1]+e.r)}else if(e.t==='t'){ext(e.p[0],e.p[1]);ext(e.p[0]+(e.h||1)*String(e.s||'').length*0.7,e.p[1]+(e.h||1))}else if(e.t==='pt')ext(e.c[0],e.c[1]);else if(e.t==='hatch')for(let i=0;i+1<e.b.length;i+=2)ext(e.b[i],e.b[i+1])});
   if(x0>x1){x0=y0=0;x1=420;y1=297}
   /* ---- control objects ---- */
   const control=(h,type,entries,extra,pre)=>put(h,objRec(type,h,w=>{w.bs(entries.length);if(pre)pre(w)},hw=>{ctl(hw,0);entries.forEach(x=>hw.h(2,x));if(extra)extra(hw)}));
@@ -28396,6 +28396,9 @@ const DWGW=(()=>{
    else if(e.t==='a')ent(T.ARC,w=>{w.p3([e.c[0],e.c[1],0]);w.bd(e.r);w.bt(0);w.be();w.bd((e.a1||0)*Math.PI/180);w.bd((e.a2||0)*Math.PI/180)});
    else if(e.t==='pt')ent(T.POINT,w=>{w.bd(e.c[0]);w.bd(e.c[1]);w.bd(0);w.bt(0);w.be();w.bd(0)});
    else if(e.t==='t'){const rot=+e.rot||0;ent(T.TEXT,w=>{w.rc(0x01|0x02|0x04|(rot?0:0x08)|0x10|0x20|0x40|0x80);w.r2([e.p[0],e.p[1]]);w.be();w.bt(0);if(rot)w.rd(rot);w.rd(+e.h||2.5);w.tv(String(e.s||'').replace(/[\r\n]+/g,' '))},hw=>hw.h(5,H.STD))}
+   else if(e.t==='hatch'&&e.b&&e.b.length>=6){const n=Math.floor(e.b.length/2),a=(+e.ang||0)*Math.PI/180,sp=+e.sp||100,solid=!!e.solid;ent(T.HATCH,w=>{w.bd(0);w.p3([0,0,1]);w.tv(solid?'SOLID':'_USER');w.bit(solid?1:0);w.bit(0);w.bl(1);
+     w.bl(3);w.bit(0);w.bit(1);w.bl(n);for(let k=0;k<n;k++){w.rd(e.b[2*k]);w.rd(e.b[2*k+1])}w.bl(0);
+     w.bs(0);w.bs(solid?1:0);if(!solid){w.bd(a);w.bd(sp);w.bit(0);w.bs(1);w.bd(a);w.bd(0);w.bd(0);w.bd(-sp*Math.sin(a));w.bd(sp*Math.cos(a));w.bs(0)}w.bl(0)})}
    else ent(T.POINT,w=>{const p=e.c||e.p||[0,0];w.bd(p[0]||0);w.bd(p[1]||0);w.bd(0);w.bt(0);w.be();w.bd(0)})});
   /* ---- header variables ---- */
   const now=Date.now(),jd=now/86400000+2440587.5,day=Math.floor(jd),ms=Math.round((jd-day)*86400000);
@@ -28465,7 +28468,7 @@ const DWGW=(()=>{
  function aci(hex){if(typeof hex==='number')return hex;const h=String(hex||'').toLowerCase();if(HEX[h])return HEX[h];const m=/^#?([0-9a-f]{2})([0-9a-f]{2})([0-9a-f]{2})$/.exec(h);if(!m)return 7;
   const r=parseInt(m[1],16),g=parseInt(m[2],16),b=parseInt(m[3],16);const P=[[1,255,0,0],[2,255,255,0],[3,0,255,0],[4,0,255,255],[5,0,0,255],[6,255,0,255],[7,255,255,255],[8,128,128,128],[9,192,192,192],[30,255,127,0],[34,165,82,0]];
   let best=7,bd=1e9;P.forEach(p=>{const d=(p[1]-r)**2+(p[2]-g)**2+(p[3]-b)**2;if(d<bd){bd=d;best=p[0]}});return best}
- function fromCad(W,dimGeo){dimGeo=dimGeo||(e=>{const [x1,y1,x2,y2]=e.a;const L=Math.hypot(x2-x1,y2-y1)||1;const nx=-(y2-y1)/L,ny=(x2-x1)/L;const o=e.o||0;return {p1:[x1+nx*o,y1+ny*o],p2:[x2+nx*o,y2+ny*o],L}});const ents=[];(W.ents||[]).forEach(e=>{if(e.t==='h'){(e.sg||[]).forEach(q=>ents.push({t:'l',a:q,ly:e.ly}));return}
+ function fromCad(W,dimGeo,opt){dimGeo=dimGeo||(e=>{const [x1,y1,x2,y2]=e.a;const L=Math.hypot(x2-x1,y2-y1)||1;const nx=-(y2-y1)/L,ny=(x2-x1)/L;const o=e.o||0;return {p1:[x1+nx*o,y1+ny*o],p2:[x2+nx*o,y2+ny*o],L}});const ents=[];(W.ents||[]).forEach(e=>{if(e.t==='h'){if(e.b&&e.b.length>=6&&!(opt&&opt.hatchLines))ents.push({t:'hatch',b:e.b,ang:e.ang,sp:e.sp,ly:e.ly,color:e.color});else (e.sg||[]).forEach(q=>ents.push({t:'l',a:q,ly:e.ly}));return}
    if(e.t==='d'&&dimGeo){const g=dimGeo(e);ents.push({t:'l',a:[e.a[0],e.a[1],g.p1[0],g.p1[1]],ly:e.ly},{t:'l',a:[e.a[2],e.a[3],g.p2[0],g.p2[1]],ly:e.ly},{t:'l',a:[g.p1[0],g.p1[1],g.p2[0],g.p2[1]],ly:e.ly});
     const ang=Math.atan2(g.p2[1]-g.p1[1],g.p2[0]-g.p1[0]);const h=Math.max(100,Math.round(g.L/40));ents.push({t:'t',p:[(g.p1[0]+g.p2[0])/2,(g.p1[1]+g.p2[1])/2+h*.4],s:String(Math.round(g.L)),h,rot:ang>Math.PI/2||ang<-Math.PI/2?ang+Math.PI:ang,ly:e.ly});return}
    ents.push(e)});
@@ -28473,12 +28476,13 @@ const DWGW=(()=>{
  return {write,fromCad,aci,crc}})();
 if(typeof window!=='undefined'){window.COS_DWGW=DWGW;
  /* C-OS CAD: Export → "DWG – AutoCAD 2000 drawing" next to DXF */
- try{if(typeof H!=='undefined'&&H.cadExp){const _e=H.cadExp;H.cadExp=function(){const r=_e.apply(this,arguments);try{const d=document.querySelector('[data-act=cadExpGo][data-k=dxf]');if(d&&!document.querySelector('[data-act=cadExpGo][data-k=dwg]'))d.insertAdjacentHTML('beforebegin','<div class="item" data-act="cadExpGo" data-k="dwg"><span style="font-size:22px">📐</span><div class="grow"><div class="t">DWG – AutoCAD drawing (2000 format)</div><div class="meta">Opens in every AutoCAD since 2000 and in all DWG programs · layers, colours, lines, polylines, arcs, circles, text</div></div></div>')}catch(e){}return r}}
+ try{if(typeof H!=='undefined'&&H.cadExp){const _e=H.cadExp;H.cadExp=function(){const r=_e.apply(this,arguments);try{const d=document.querySelector('[data-act=cadExpGo][data-k=dxf]');if(d&&!document.querySelector('[data-act=cadExpGo][data-k=dwg]'))d.insertAdjacentHTML('beforebegin','<div class="item" data-act="cadExpGo" data-k="dwg"><span style="font-size:22px">📐</span><div class="grow"><div class="t">DWG – AutoCAD drawing (2000 format)</div><div class="meta">Opens in every AutoCAD since 2000 and in all DWG programs · layers, colours, lines, polylines, arcs, circles, text, hatches</div></div></div>')}catch(e){}return r}}
   if(typeof H!=='undefined'&&H.cadExpGo){const _g=H.cadExpGo;H.cadExpGo=function(t){if(t&&t.dataset&&t.dataset.k==='dwg'){try{const X=window.CADX,W=X&&X.W;if(!W||!W.ents||!W.ents.length)return toast('Draw something first');
      const d=Store.office&&X.C&&Store.office[X.C.id];const name=String(d&&d.name||'Drawing').replace(/\.(dxf|dwg)$/i,'').replace(/[\\/:*?"<>|]+/g,'-');
      const b=DWGW.fromCad(W);outSheet(name+'.dwg',new Blob([b],{type:'image/vnd.dwg'}))}catch(e){console.error(e);toast('Couldn’t make the DWG file')}return}return _g.apply(this,arguments)}}
-  if(typeof GLX!=='undefined'&&GLX.FMT){const r=GLX.FMT.find(x=>x[0]==='DWG');if(r){r[2]='🟡';r[3]='2000, 2004, 2010, 2013 and 2018 open in Drawings and C-OS CAD with our own reader (hatches as outlines); C-OS CAD saves DWG 2000 with our own writer; 2007 next'}}}catch(e){console.warn('dwg save',e)}}
+  if(typeof GLX!=='undefined'&&GLX.FMT){const r=GLX.FMT.find(x=>x[0]==='DWG');if(r){r[2]='🟡';r[3]='2000, 2004, 2010, 2013 and 2018 open in Drawings and C-OS CAD with our own reader (hatches as outlines); C-OS CAD saves DWG 2000 with our own writer, hatches included; 2007 next'}}}catch(e){console.warn('dwg save',e)}}
 if(typeof module!=='undefined')module.exports=DWGW;
+
 </script>
 
 <script>

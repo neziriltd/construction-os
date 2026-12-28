@@ -7,7 +7,7 @@ try{
 await p.evaluate(()=>go('cad'));await p.waitForTimeout(800);await p.evaluate(()=>{const b=document.querySelector('[data-act=cadNew]');b&&b.click()});await p.waitForTimeout(2500);await p.evaluate(()=>{try{closeSheet()}catch(e){}});
 await p.evaluate(()=>{const W=CADX.W;if(!W.layers.find(l=>l.n==='Walls'))W.layers.push({n:'Walls',c:'#ef4444',on:true});if(!W.layers.find(l=>l.n==='Off layer'))W.layers.push({n:'Off layer',c:'#22c55e',on:false});
  W.ents.push({t:'l',a:[0,0,5000,2500],ly:'Walls'},{t:'c',c:[2500,2500],r:1250,ly:'0'},{t:'a',c:[0,0],r:1000,a1:0,a2:90,ly:'Walls'},{t:'p',p:[0,0,1000,0,1000,1000,0,1000],cl:1,ly:'Off layer'},
-  {t:'t',p:[100,200],s:'Ground floor plan',h:250,ly:'0'},{t:'pt',c:[50,50],ly:'0'},{t:'d',a:[0,-500,5000,-500],o:300,ly:'0'})});
+  {t:'t',p:[100,200],s:'Ground floor plan',h:250,ly:'0'},{t:'pt',c:[50,50],ly:'0'},{t:'d',a:[0,-500,5000,-500],o:300,ly:'0'},{t:'h',b:[6000,0,7000,0,7000,800,6000,800],ang:45,sp:100,sg:[],ly:'Walls'})});
 await p.evaluate(()=>H.cadExp());await p.waitForTimeout(400);
 ck('the Export sheet offers DWG next to DXF',await p.evaluate(()=>!!document.querySelector('[data-act=cadExpGo][data-k=dwg]')&&/AutoCAD drawing/.test(document.querySelector('[data-act=cadExpGo][data-k=dwg]').innerText)),'');
 await p.evaluate(()=>{window.SHR=null;document.querySelector('[data-act=cadExpGo][data-k=dwg]').click()});await p.waitForTimeout(800);
@@ -22,6 +22,7 @@ ck('circle and arc come back',by('c').some(e=>e.r===1250&&e.c.join()==='2500,250
 ck('the closed polyline comes back closed',by('p').some(e=>e.cl===1&&e.p.length===8&&e.ly==='Off layer'),by('p'));
 ck('text comes back',by('t').some(e=>e.s==='Ground floor plan'&&e.h===250),by('t'));
 ck('the dimension is saved as lines and its measurement',by('l').length>=4&&by('t').some(e=>e.s==='5000'),{l:by('l').length,t:by('t')});
+ck('the hatch is saved as a real hatch with its outline',by('p').some(e=>e.hatch==='pattern'&&e.p.join()==='6000,0,7000,0,7000,800,6000,800'&&e.ly==='Walls'),by('p'));
 ck('nothing was skipped while reading it back',!(r.warn||[]).length,r.warn);
 ck('the file formats table says DWG is saved',await p.evaluate(()=>{const x=GLX.FMT.find(f=>f[0]==='DWG');return x&&x[2]==='🟡'&&/saves DWG 2000/.test(x[3])}),'');
 }catch(e){R.EXC=String(e)}
