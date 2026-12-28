@@ -124,6 +124,7 @@ Universal search · universal workflow engine · universal permissions · univer
 | `CLAUDE.md` | Rules for AI-assisted development |
 | `SYSTEM_ARCHITECTURE.md`, `DATABASE_SCHEMA.md` | Architecture and data model |
 | `docs/` | Platform documentation, one file per area |
+| `docs/handbook/` | Developer handbook in 15 parts: PRD, design, architecture, database, API, agents, readme, project implementation, setup, feature development, authentication & security, MCP connection, integrations, testing & QA, debugging |
 | `specifications/` | Product specifications |
 | `templates/` | Template library structure |
 | `knowledge-base/` | C-OS Knowledge™ structure |
