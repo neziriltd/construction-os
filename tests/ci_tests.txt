@@ -147,3 +147,4 @@ cad7_test
 cad8_test
 cad9_test
 civ13_test
+bbs2_test
