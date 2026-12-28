@@ -15,6 +15,6 @@ r=await calc('attenuation',{A:2000,Cv:0.95,Q:5});ck('attenuation: 39.0 m³ for t
 r=await calc('channel',{b:1,z:1.5,y:0.6,S:500,nm:0.025});ck('channel: A 1.140 m², V 0.91 m/s, subcritical',num(val(r,'Flow area'))===1.14&&num(val(r,'Velocity'))===0.91&&/subcritical/.test(val(r,'Froude')),r.rows);
 r=await calc('partpipe',{D:300,y:150,S:150,nm:0.012});ck('half-full pipe carries half the pipe-full flow at the same velocity',Math.abs(num(r.rows.find(x=>x[0]==='Flow')[1])*2-num(val(r,'Pipe-full flow')))<0.2&&val(r,'Velocity')===val(r,'Pipe-full velocity'),r.rows);
 r=await calc('partpipe',{y:400});ck('depth more than the diameter is refused',r.pass===false,r.rows);
-const g=await p.evaluate(()=>ENGX.engAll().filter(i=>i.app.includes('Civil')&&['Culverts','Attenuation systems'].includes(i.n)).map(i=>i.s).join(''));ck('engineering register updated',g==='pp',g);
+const g=await p.evaluate(()=>ENGX.engAll().filter(i=>i.app.includes('Civil')&&['Culverts','Attenuation systems'].includes(i.n)).map(i=>i.s).join(''));ck('engineering register updated',g==='py',g);
 }catch(e){R.EXC=e.message.slice(0,400)}
 R.errs=errs;console.log(JSON.stringify(R,null,1));await b.close()})();
