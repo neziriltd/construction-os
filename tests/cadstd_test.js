@@ -42,7 +42,7 @@ const z=await run(async()=>{let got=null;const k=download;download=(n,bl)=>{got=
 ck('ETRANSMIT gives a zip with the DXF, the DWG and the transmittal',z&&/transmittal\.zip$/.test(z.n)&&z.names.some(n=>/\.dxf$/.test(n))&&z.names.some(n=>/\.dwg$/.test(n))&&/Transmittal/.test(z.t)&&/Units: millimetres/.test(z.t),z);
 // aliases and the register
 ck('XBIND opens the references sheet',await run(()=>{CADX.typed('XBIND');return /Attach|reference/i.test((document.querySelector('#sheet')||{}).textContent||'')}));
-const reg=await run(()=>{try{closeSheet()}catch(e){}const S=c=>(GLX.CMDREG.find(r=>r.cmd===c)||{}).status;return {ds:S('DIMSTYLE'),st:S('STYLE'),fl:S('FIELD'),et:S('ETRANSMIT'),xr:S('XREF'),box:S('BOX'),xb:S('XBIND'),vp:S('VPORTS'),plan:S('FILLETEDGE')}});
+const reg=await run(()=>{try{closeSheet()}catch(e){}const S=c=>(GLX.CMDREG.find(r=>r.cmd===c)||{}).status;return {ds:S('DIMSTYLE'),st:S('STYLE'),fl:S('FIELD'),et:S('ETRANSMIT'),xr:S('XREF'),box:S('BOX'),xb:S('XBIND'),vp:S('VPORTS'),plan:S('OTRACK')}});
 ck('the AutoCAD register shows the new and existing commands as implemented',reg.ds==='Implemented'&&reg.st==='Implemented'&&reg.fl==='Implemented'&&reg.et==='Implemented'&&reg.xr==='Implemented'&&reg.box==='Implemented'&&reg.xb==='Implemented'&&reg.vp==='Implemented',reg);
 ck('commands that are not built stay Planned',reg.plan==='Planned',reg);
 }catch(e){R.EXC=String(e.stack||e).slice(0,500)}R.errs=errs;console.log(JSON.stringify(R,null,1));await b.close()})();

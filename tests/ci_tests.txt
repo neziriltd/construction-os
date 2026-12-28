@@ -144,3 +144,4 @@ pdf6_test
 pdf7_test
 cadstd_test
 cad7_test
+cad8_test
