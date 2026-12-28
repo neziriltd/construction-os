@@ -140,3 +140,4 @@ evergreen_test
 qadock_test
 dwgsave_test
 gov_test
+pdf6_test
