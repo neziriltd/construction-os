@@ -149,3 +149,4 @@ cad9_test
 civ13_test
 bbs2_test
 civ14_test
+civ15_test
