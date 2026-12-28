@@ -25195,7 +25195,7 @@ const ENGAPPS=[
  {id:'engciv',ic:'🛣',n:'C-OS Civil & Infrastructure AI™',p:'Surveying, ground models, earthworks, drainage and infrastructure records.',
   open:[['drawings','🏔','Levels, ground model & cut and fill (in Drawings take-off)'],['calcs','📏','Calculations'],['omap','🗺','Maps'],['global','🌍','Coordinates & converters'],['reg:settle','📍','Settlement & monitoring points']],
   S:[['Surveying','GNSS data~y~calcs~NMEA GGA sentences or latitude and longitude lines to OS National Grid and ODN with OSTN15 and OSGM15, fix quality, and averaging of repeated fixes;Total station data~p~calcs~Bearings and distances pasted into the traverse; raw instrument files are not read yet;Control points~y~calcs~Level book reduction from a TBM with misclosure; traverse coordinates with Bowditch adjustment;Coordinates~y~global~Latitude/longitude ↔ UTM and OS National Grid, with grid references;Local grids~y~calcs~Site grid to national or project grid by a least-squares Helmert fit on control points, with residuals and conversion both ways;Datum transformations~y~global~GPS ↔ OS National Grid with ODN heights (OSTN15/OSGM15); local site grid by Helmert transformation; GNSS logs; 100+ national grids in CAD; other countries planned;Setting out~y~calcs~Bearing and distance – join and polar;As-built surveys~y~calcs~Surveyed points against design with plan and level tolerances – offsets, pass or fail, worst values and unmatched points'],
-   ['Terrain','Digital terrain models~y~calcs~Ground surface from survey points (x, y, z), and a ground model from levels on a drawing;TIN surfaces~y~calcs~Delaunay triangulation with plan, area and exact cut/fill to a formation level;Contours~y~calcs~At any interval, index contours every fifth;Breaklines~n;Surface comparison~y~calcs~Volumes between two surfaces – existing against design or a later survey – with exact split where they cross, overlap-only area and an isopach plot;Cut and fill~y~calcs~Grid of levels against formation, and from levels on a drawing;Earthwork volumes~y~calcs~Excavation & muck-away, and drawing take-off;Cross-sections~y~calcs~Cut and fill areas of each section from offsets and levels, and volumes between sections;Ground modelling~p~drawings~Ground model export to 3D'],
+   ['Terrain','Digital terrain models~y~calcs~Ground surface from survey points (x, y, z), and a ground model from levels on a drawing;TIN surfaces~y~calcs~Delaunay triangulation with plan, area and exact cut/fill to a formation level;Contours~y~calcs~At any interval, index contours every fifth;Breaklines~y~calcs~Ground surface: break lines (kerbs, channels, tops and toes of banks) forced into the triangles by edge flipping, crossing lines refused, checked by volumes against hand cases;Surface comparison~y~calcs~Volumes between two surfaces – existing against design or a later survey – with exact split where they cross, overlap-only area and an isopach plot;Cut and fill~y~calcs~Grid of levels against formation, and from levels on a drawing;Earthwork volumes~y~calcs~Excavation & muck-away, and drawing take-off;Cross-sections~y~calcs~Cut and fill areas of each section from offsets and levels, and volumes between sections;Ground modelling~p~drawings~Ground model export to 3D'],
    ['Infrastructure','Roads~p~calcs~Horizontal and vertical alignments with curves, setting out, chainage and offset; no corridor modelling yet;Highways~n;Bridges~n;Railways~n;Tunnels~p~reg:tbm~TBM / tunnel progress register;Airports~n;Ports~n;Marine works~p~reg:marops~Marine operations register;Utilities~p~calcs~Water main pressure networks (Hazen–Williams) and gravity drainage networks;Drainage~y~calcs~Pipe fall, run-off, soakaway (BRE 365 method), attenuation, part-full and open-channel flow, gravity pipe networks;Underground services~n;Flood defences~n'],
    ['Highway and road design','Alignments~y~calcs~Horizontal alignment from IPs with circular curves: key points, setting-out table, chainage and offset of any point (no transitions yet);Profiles~y~calcs~Vertical profile from VIPs with parabolic curves: grades, K, high/low points and levels at any chainage;Corridors~n;Cross-sections~y~calcs~Cut and fill area of each section from offsets and levels; volumes between sections by end areas;Pavements~n;Junctions~n;Roundabouts~n;Road drainage~p~calcs~Run-off, gravity pipe network design, channels and part-full pipes; gullies spacing not yet;Highway setting out~y~calcs~Curve angles and chords, and full setting-out tables from the horizontal alignment and vertical profile'],
    ['Drainage and hydraulics','Pipe networks~y~calcs~Gravity drainage network – rational method flows added down branches, Colebrook–White capacity and velocity, self-cleansing and time of flow;Manholes~y~calcs~Manhole schedule: cover and invert levels, depths, pipes in and out, drops, backdrops and backfalls against your threshold, pipe gradients and cover; counted and measured in take-off;Culverts~p~calcs~Culvert schedule for pipe and box culverts: gradient, barrel capacity, depth, proportion full and velocity at the design flow (Manning); inlet control and headwater not yet; inlet and outlet losses not included;Attenuation systems~y~calcs~Storage volume by the modified rational method; hydrograph modelling planned;Hydraulic calculations~y~calcs~Colebrook-White pipe-full capacity, part-full pipe and open-channel flow (Manning), pipe fall;Hydrology~p~calcs~Rational method run-off;Flood modelling~n;Pressure networks~y~calcs~Looped or branched water mains by Hazen–Williams solved with Newton–Raphson – flows, velocities, losses, node heads and pressures'],
@@ -29272,6 +29272,75 @@ const CALC={id:'culvsched',cat:'Drainage',ic:'🌉',n:'Culvert schedule – barr
   return {rows,pass:!bad,svg:s,fx:'Gradient S = (upstream invert − downstream invert) ÷ length. Barrel flow Q = A·R^(2/3)·√S ÷ n (Manning), R = A ÷ P.\nThe greatest flow of a pipe is a little below full; the depth at the design flow is found by halving between empty and that depth.\nThis checks the barrel only. Inlet control, headwater, outlet submergence and debris (for example by CIRIA C786) need a separate check.'}}};
 const i=CL.findIndex(x=>x.id===CALC.id);if(i>=0)CL.splice(i,1,CALC);else CL.push(CALC);CL_BY[CALC.id]=CALC;
 window.CIV15={Qm,geo,cap,depthFor};
+})();
+</script>
+
+<script>
+/* ---------- CIVIL 16: break lines in the ground surface ----------
+   Break lines are lines the triangles must not cross – kerbs, channels, walls, and the tops and toes of banks. Each line is a
+   string of x, y, z points. Its points join the survey points, the surface is triangulated (Delaunay), and then every segment of
+   every break line is forced into the surface by swapping the diagonals of the triangles that cross it (edge flipping). Edges
+   that are not break lines are then made Delaunay again, so the triangles stay as well shaped as the break lines allow.
+   Break lines that cross each other are refused – put a point where they meet. */
+(function(){
+ if(typeof CL_BY==='undefined'||!CL_BY.tin||typeof tinBuild!=='function')return;
+ const key=(a,b)=>a<b?a+'_'+b:b+'_'+a;
+ const orient=(p,q,r)=>(q[0]-p[0])*(r[1]-p[1])-(q[1]-p[1])*(r[0]-p[0]);
+ /* proper crossing of segment p1p2 and q1q2 (sharing an end point is not a crossing) */
+ const cross=(p1,p2,q1,q2)=>{const e=1e-9;const d1=orient(q1,q2,p1),d2=orient(q1,q2,p2),d3=orient(p1,p2,q1),d4=orient(p1,p2,q2);
+  return ((d1>e&&d2<-e)||(d1<-e&&d2>e))&&((d3>e&&d4<-e)||(d3<-e&&d4>e))};
+ const onSeg=(p,a,b)=>{const L=Math.hypot(b[0]-a[0],b[1]-a[1]);if(L<1e-9)return false;if(Math.abs(orient(a,b,p))/L>1e-6)return false;
+  const t=((p[0]-a[0])*(b[0]-a[0])+(p[1]-a[1])*(b[1]-a[1]))/(L*L);return t>1e-9&&t<1-1e-9};
+ /* parse break lines: one line per break line, points separated by ";" or "|", each point x, y, z */
+ function blParse(t){const out=[];String(t||'').split(/\r?\n/).forEach(l=>{const pts=l.split(/[;|]/).map(s=>s.trim().split(/[\s,]+/).map(Number).filter(x=>isFinite(x))).filter(n=>n.length>=3).map(n=>n.slice(-3));if(pts.length>=2)out.push(pts)});return out}
+ /* add break line points to the survey points; returns constraint segments as index pairs */
+ function blMerge(P,L){const idx=new Map();P.forEach((p,i)=>idx.set(p[0].toFixed(3)+'|'+p[1].toFixed(3),i));const warn=[];
+  const at=p=>{const k=p[0].toFixed(3)+'|'+p[1].toFixed(3);if(idx.has(k)){const i=idx.get(k);if(Math.abs(P[i][2]-p[2])>0.0005)warn.push('Break line level '+p[2]+' at '+p[0]+', '+p[1]+' differs from the survey point ('+P[i][2]+') – the break line level is used');P[i]=[P[i][0],P[i][1],p[2]];return i}P.push([p[0],p[1],p[2]]);idx.set(k,P.length-1);return P.length-1};
+  const S=[];L.forEach(line=>{for(let i=0;i+1<line.length;i++){const a=at(line[i]),b=at(line[i+1]);if(a!==b)S.push([a,b])}});
+  /* split a segment where another point lies on it */
+  let changed=true,guard=0;while(changed&&guard++<50){changed=false;for(let s=0;s<S.length;s++){const [a,b]=S[s];const k=P.findIndex((p,i)=>i!==a&&i!==b&&onSeg(p,P[a],P[b]));if(k>=0){S.splice(s,1,[a,k],[k,b]);changed=true;break}}}
+  const seen=new Set();return {S:S.filter(([a,b])=>{const k=key(a,b);if(seen.has(k))return false;seen.add(k);return true}),warn}}
+ function blCrossings(P,S){const bad=[];for(let i=0;i<S.length;i++)for(let j=i+1;j<S.length;j++){const [a,b]=S[i],[c,d]=S[j];if(cross(P[a],P[b],P[c],P[d]))bad.push([i,j])}return bad}
+ /* force each constraint into the triangulation by flipping crossing edges, then restore Delaunay on the free edges */
+ function blConstrain(P,T,S){T=T.map(t=>orient(P[t[0]],P[t[1]],P[t[2]])>0?t.slice():[t[0],t[2],t[1]]);
+  const edgeTris=()=>{const m=new Map();T.forEach((t,i)=>{for(let e=0;e<3;e++){const k=key(t[e],t[(e+1)%3]);(m.get(k)||m.set(k,[]).get(k)).push(i)}});return m};
+  const opp=(t,a,b)=>t.find(v=>v!==a&&v!==b);
+  const flip=(m,a,b)=>{const ts=m.get(key(a,b));if(!ts||ts.length!==2)return false;const [i,j]=ts,p=opp(T[i],a,b),q=opp(T[j],a,b);
+   if(!cross(P[a],P[b],P[p],P[q]))return false;/* quad not convex */
+   const mk=(x,y,z)=>orient(P[x],P[y],P[z])>0?[x,y,z]:[x,z,y];T[i]=mk(p,q,a);T[j]=mk(p,q,b);return [p,q]};
+  const fixed=new Set(S.map(([a,b])=>key(a,b)));let failed=0;
+  S.forEach(([a,b])=>{for(let pass=0;pass<4*T.length+20;pass++){const m=edgeTris();if(m.has(key(a,b)))return;
+    let did=false;for(const [k] of m){const [u,v]=k.split('_').map(Number);if(u===a||u===b||v===a||v===b)continue;if(cross(P[a],P[b],P[u],P[v])){if(flip(m,u,v)){did=true;break}}}
+    if(!did){failed++;return}}failed++});
+  /* Lawson: make free edges Delaunay again */
+  const inC=(a,b,c,d)=>{const [ax,ay]=[P[a][0]-P[d][0],P[a][1]-P[d][1]],[bx,by]=[P[b][0]-P[d][0],P[b][1]-P[d][1]],[cx,cy]=[P[c][0]-P[d][0],P[c][1]-P[d][1]];
+   return (ax*ax+ay*ay)*(bx*cy-cx*by)-(bx*bx+by*by)*(ax*cy-cx*ay)+(cx*cx+cy*cy)*(ax*by-bx*ay)>1e-9};
+  for(let it=0;it<200;it++){const m=edgeTris();let did=false;for(const [k,ts] of m){if(ts.length!==2||fixed.has(k))continue;const [u,v]=k.split('_').map(Number);const t=T[ts[0]],q=opp(T[ts[1]],u,v);
+    if(inC(t[0],t[1],t[2],q)&&flip(m,u,v)){did=true;break}}if(!did)break}
+  return {T,failed}}
+ function blSvg(svg,P,S){const m=svg.match(/<svg[^>]*viewBox="0 0 (\d+) (\d+)"/);if(!m)return svg;const W=+m[1],Hh=+m[2];
+  let mx=Infinity,my=Infinity,Mx=-Infinity,My=-Infinity;P.forEach(([x,y])=>{mx=Math.min(mx,x);my=Math.min(my,y);Mx=Math.max(Mx,x);My=Math.max(My,y)});const s=Math.min((W-20)/((Mx-mx)||1),(Hh-20)/((My-my)||1));
+  const X=x=>(10+(x-mx)*s).toFixed(1),Y=y=>(Hh-10-(y-my)*s).toFixed(1);
+  return svg.replace(/<\/svg>$/,S.map(([a,b])=>`<line x1="${X(P[a][0])}" y1="${Y(P[a][1])}" x2="${X(P[b][0])}" y2="${Y(P[b][1])}" stroke="#2563eb" stroke-width="2.2" stroke-linecap="round"/>`).join('')+'</svg>')}
+ const old=CL_BY.tin;
+ const calc=Object.assign({},old,{
+  n:'Ground surface – TIN with break lines, contours and cut/fill',
+  d:'Triangulate survey points (x, y, z) with break lines the triangles must not cross, draw contours and work out cut and fill to a formation level.',
+  i:old.i.concat([['bl','Break lines – one per line, points x, y, z separated by ";" (kerbs, channels, tops and toes of banks)','','',{t:'text'}]]),
+  run:v=>{const L=blParse(v.bl);if(!L.length){const r=old.run(v);if(r&&r.fx)r.fx=r.fx.replace('Breaklines, voids','Voids').replace(/\.$/,'')+'. Add break lines below for kerbs, channels and the tops and toes of banks.';return r}
+   const P=tinParse(v.pts),{S,warn}=blMerge(P,L);if(P.length<3)return {rows:[['Give at least three points that are not in a line','','']],pass:false};
+   const X=blCrossings(P,S);if(X.length){const [i,j]=X[0];return {rows:[['Break lines cross each other – add a point where they meet and split both lines there',String(X.length)+' crossing'+(X.length>1?'s':''),'','bad']],pass:false}}
+   let T=tinBuild(P);if(!T.length)return {rows:[['The points are in a line – no surface','','']],pass:false};
+   const r0=blConstrain(P,T,S);T=r0.T;
+   const f=+v.f,iv=+v.iv;let A=0,cut=0,fill=0,lo=Infinity,hi=-Infinity;P.forEach(p=>{lo=Math.min(lo,p[2]);hi=Math.max(hi,p[2])});T.forEach(t=>{const [a,b,c]=t.map(k=>P[k]);A+=tinArea(a,b,c);const [cu,fi]=tinCF(a,b,c,f);cut+=cu;fill+=fi});
+   const C=tinContours(P,T,iv),lv=new Set(C.map(c=>c.z));
+   const rows=[['Points used (survey and break line)',String(P.length),''],['Break lines / segments',L.length+' / '+S.length,''],['Segments forced into the surface',String(S.length-r0.failed)+' of '+S.length,'',r0.failed?'bad':'ok'],['Triangles',String(T.length),''],['Plan area of the surface',TIN_F(A,2),'m²'],['Lowest / highest level',TIN_F(lo,3)+' / '+TIN_F(hi,3),'m'],
+     ['Cut (ground above formation)',TIN_F(cut,2),'m³'],['Fill (ground below formation)',TIN_F(fill,2),'m³'],['Net (cut − fill)',TIN_F(cut-fill,2),'m³'],['Contour levels drawn',String(lv.size)+(iv>0?' at '+iv+' m':''),'']];
+   warn.slice(0,5).forEach(w=>rows.push([w,'','']));
+   return {rows,pass:!r0.failed,svg:blSvg(tinSvg(P,T,C,iv),P,S),
+    fx:'Delaunay triangulation of the survey and break line points, then each break line segment is forced in by swapping triangle diagonals that cross it; other edges are made Delaunay again.\nBreak lines are drawn in blue. Each triangle is a prism to the formation level; triangles that cross it are split exactly.\nVolumes are solid (bank) measure – add bulking and compaction factors for haulage. Voids and a sloping formation are not included.'}}});
+ const i=CL.findIndex(x=>x.id==='tin');if(i>=0)CL.splice(i,1,calc);CL_BY.tin=calc;
+ window.TINBL={blParse,blMerge,blCrossings,blConstrain,edgesOf:T=>{const s=new Set();T.forEach(t=>{for(let e=0;e<3;e++)s.add(key(t[e],t[(e+1)%3]))});return s}};
 })();
 </script>
 
