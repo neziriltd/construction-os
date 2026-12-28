@@ -544,7 +544,7 @@ Surveying, ground models, earthworks, drainage and infrastructure records.
 |---|---|---|---|
 | Pipe networks | ✅ | `calcs` | Gravity drainage network – rational method flows added down branches, Colebrook–White capacity and velocity, self-cleansing and time of flow |
 | Manholes | ✅ | `calcs` | Manhole schedule: cover and invert levels, depths, pipes in and out, drops, backdrops and backfalls against your threshold, pipe gradients and cover; counted and measured in take-off |
-| Culverts | 🟡 | `calcs` | Culvert schedule for pipe and box culverts: gradient, barrel capacity, depth, proportion full and velocity at the design flow (Manning), and inlet control headwater by the HDS-5 equations against your HW/D and a level to stay below; outlet control not yet |
+| Culverts | 🟡 | `calcs` | Culvert schedule for pipe and box culverts: gradient, barrel capacity, depth, proportion full and velocity at the design flow (Manning), and inlet control headwater by the HDS-5 equations against your HW/D and a level to stay below, and outlet control with the barrel full and tailwater; the higher headwater governs |
 | Attenuation systems | ✅ | `calcs` | Storage volume by the modified rational method; hydrograph modelling planned |
 | Hydraulic calculations | ✅ | `calcs` | Colebrook-White pipe-full capacity, part-full pipe and open-channel flow (Manning), pipe fall |
 | Hydrology | 🟡 | `calcs` | Rational method run-off |
