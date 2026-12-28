@@ -163,3 +163,4 @@ rcbeam_test
 connsched_test
 strfab_test
 calcpkg_test
+civsvc_test
