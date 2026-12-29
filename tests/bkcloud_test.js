@@ -13,6 +13,10 @@ const cfg=await run(async()=>{const c=clone(Store.c());c.backup=Object.assign({}
 ck('an old "This phone / computer" setting is read as the cloud',cfg==='cloud',cfg);
 const api=await run(async()=>{const r=await fetch('/api/backups',{credentials:'same-origin'});return {s:r.status,j:await r.json()}});
 ck('the server reports its cloud backups (no storage linked on this test server)',api.s===200&&api.j.bucket===null,api);
+const k0=await run(async()=>{const r=await fetch('/api/backups',{credentials:'same-origin'});return (await r.json()).keep});
+ck('backups are kept without limit by default',k0===0,k0);
+const k1=await run(async()=>{const a=await fetch('/api/backups/keep',{method:'POST',credentials:'same-origin',headers:{'content-type':'application/json'},body:JSON.stringify({days:90})});const b=await fetch('/api/backups/keep',{method:'POST',credentials:'same-origin',headers:{'content-type':'application/json'},body:JSON.stringify({days:3})});const c=await fetch('/api/backups/keep',{method:'POST',credentials:'same-origin',headers:{'content-type':'application/json'},body:JSON.stringify({days:0})});const g=await (await fetch('/api/backups',{credentials:'same-origin'})).json();return {a:a.status,b:b.status,c:c.status,keep:g.keep}});
+ck('the owner can set 90 days, 3 days is refused, and unlimited can be set back',k1.a===200&&k1.b===400&&k1.c===200&&k1.keep===0,k1);
 await run(()=>go('backup'));await p.waitForTimeout(1500);
 const S=await run(()=>{const s=document.querySelector('#sheet');return {card:!!s.querySelector('.bkcloud'),t:s.textContent,dev:[...s.querySelectorAll('[data-act=bkDest]')].map(x=>x.textContent)}});
 ck('backup screen shows the cloud status first',S.card,S.t.slice(0,300));
