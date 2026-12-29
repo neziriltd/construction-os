@@ -2,7 +2,7 @@ const {chromium}=require('playwright');(async()=>{const b=await chromium.launch(
 await p.addInitScript(()=>{try{sessionStorage.setItem('cosSplash','1');localStorage.setItem('cos_bkSnooze',String(Date.now()+864e5));localStorage.setItem('bkLast',String(Date.now()))}catch(e){}});
 await p.goto('http://localhost:8796/');await p.waitForTimeout(7000);await p.evaluate(()=>{try{closeSheet()}catch(e){}});const R={};const fx=__dirname+'/fx/';
 try{
- await p.evaluate(async()=>{await Store.put('folders',{id:'fd_ocr',name:'OCR test',parent:null,scope:'company',at:Date.now()});go('files');S.ffolder='fd_ocr';render()});await p.waitForTimeout(600);
+ await p.evaluate(async()=>{await Store.put('folders',{id:'fd_ocr',name:'OCR test',parent:null,scope:'company',at:Date.now()});go('files');S.ffolder='fd_ocr';render()});await p.waitForTimeout(600);await p.waitForSelector('#f_up',{state:'attached',timeout:30000});
  await p.setInputFiles('#f_up',[fx+'scanned.pdf',fx+'photo.png']);await p.waitForFunction(()=>Object.values(Store.files).filter(f=>f.folderId==='fd_ocr').length===2,null,{timeout:90000});
  await p.waitForFunction(()=>Object.values(Store.files).filter(f=>f.folderId==='fd_ocr'&&f.txtAt).length===2,null,{timeout:90000});
  R.auto=await p.evaluate(()=>Object.values(Store.files).filter(f=>f.folderId==='fd_ocr').map(f=>f.name+' needOcr='+f.needOcr));
@@ -15,4 +15,4 @@ try{
  await p.evaluate(()=>{closeSheet();S.fq='';go('docsreview')});await p.waitForTimeout(500);await p.setInputFiles('#dr_in',fx+'scanned.pdf');await p.waitForFunction(()=>DRV.packs.length&&!DRV.busy,null,{timeout:60000});
  R.dr=await p.evaluate(()=>{const f=DRV.packs[0].files[0];return 'ocr='+f.ocr+' scanned='+f.scanned+' text='+f.text.slice(0,200).replace(/\s+/g,' ')+' | '+DRV.packs[0].auto.map(a=>a.text.slice(0,40)).join(' / ')});
  R.check=(R.auto.some(a=>/scanned.pdf needOcr=true/.test(a))&&/41\.2/.test(R.pdfText)&&/CUBE TEST REPORT/i.test(R.pdfText)&&R.search&&/CUBE TEST REPORT/i.test(R.photoText)&&/ocr=1 scanned=0/.test(R.dr)&&/41\.2/.test(R.dr))?'ok':'FAIL';
-}catch(e){R.EXC=e.message.slice(0,400)}R.errs=errs;console.log(JSON.stringify(R,null,1));await b.close()})();
+}catch(e){R.EXC=e.message.slice(0,400);try{R.state=await p.evaluate(()=>({view:S.view,files:Object.values(Store.files).filter(f=>f.folderId==='fd_ocr').map(f=>f.name+' txtAt='+!!f.txtAt+' needOcr='+f.needOcr+' txtOcr='+f.txtOcr),sheet:!!document.querySelector('.sheet.on,.sheet.open'),toast:(document.querySelector('.toast')||{}).innerText||''}));await p.screenshot({path:'/tmp/cos-shots/ocr_fail.png'})}catch(x){R.diag=x.message.slice(0,100)}}R.errs=errs;console.log(JSON.stringify(R,null,1));await b.close()})();
