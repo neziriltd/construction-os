@@ -43,7 +43,7 @@ jobs:
         run: ./tests/run.sh $(grep -v "^\s*\(#\|$\)" tests/ci_tests.txt)
       - name: Keep screenshots if a check failed
         if: failure()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: screenshots
           path: /tmp/cos-shots
