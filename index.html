@@ -30509,5 +30509,38 @@ SEC_ADD.push(['partners','🤝','Partners & resellers – commission and payouts
 })();
 </script>
 
+<script>
+/* ---------- OWNERSHIP 12: country registry ----------
+   👑 Ownership Centre → 🌍 Country registry (provider only): every country you sell in – open for sale or not, currency, tax name
+   and rate (starting rates to check with an accountant), payment methods offered and where customer data is kept – with how many
+   customers are in each. Countries your customers are in but not listed are shown so you can add them. From /api/countries. */
+(()=>{let CRY=null;
+async function crLoad(){try{const r=await fetch('/api/countries',{credentials:'same-origin'});CRY=r.ok?await r.json():{err:(await r.json().catch(()=>({}))).error||'Not available here'}}catch(e){CRY={err:'Needs the live server'}}if(S.view==='countries')render(true)}
+const PMN={card:'Card',bacs:'Direct Debit (UK)',sepa:'SEPA Debit',ach:'ACH (US)',paypal:'PayPal',paybybank:'Pay by Bank',invoice:'Invoice'};
+const RN={uk:'United Kingdom',eu:'European Union',us:'United States',any:'Any region'};
+function vCountries(){const T='🌍 Country registry';if(CRY===null){crLoad();return `<h1>${T}</h1><div class="empty"><span class="spin"></span></div>`}
+ if(CRY.err)return `<h1>${T}</h1><div class="note">${esc(CRY.err)}</div>`;const ed=CRY.canEdit;
+ return `<h1>${T} ${ed?'<button class="btn pri sm" data-act="crEdit" style="float:right">＋ Add country</button>':''}</h1><div class="sub">Tax rates here are starting points to check with your accountant. A customer can’t be given a country that is switched off.</div>
+ ${(CRY.unlisted||[]).length?`<div class="note mt">Customers in countries not listed yet: <b>${CRY.unlisted.map(esc).join(', ')}</b>${ed?' – add them so their tax and payments are set.':''}</div>`:''}
+ <div style="overflow:auto"><table class="tbl mt" style="min-width:900px"><tr><th>Country</th><th>Open</th><th>Currency</th><th>Tax</th><th>Payment methods</th><th>Data kept in</th><th>Customers</th><th></th></tr>${CRY.countries.map(c=>`<tr${c.on===false?' style="opacity:.55"':''}><td><b>${esc(c.name)}</b> <span class="small">${esc(c.code)}</span></td><td>${c.on===false?'⚪ Not yet':'✅'}</td><td>${esc(c.currency)}</td><td>${esc(c.taxName||'')} ${c.taxRate!=null?c.taxRate+'%':'–'}${c.taxNote?`<div class="small">${esc(c.taxNote)}</div>`:''}</td><td class="small">${(c.pay||[]).map(p=>PMN[p]||esc(p)).join(', ')}</td><td class="small">${RN[c.residency]||esc(c.residency)}</td><td>${c.customers}</td><td>${ed?`<button class="btn sm" data-act="crEdit" data-c="${esc(c.code)}">Edit</button>`:''}</td></tr>`).join('')}</table></div><div style="height:90px"></div>`}
+function crSheet(c){c=c||{pay:['card','invoice'],residency:'any',on:true};const pay=new Set(c.pay||[]);sheet(`<h2>${c.code?'Edit '+esc(c.name):'Add a country'}</h2>
+ <div class="row" style="gap:6px"><label class="small">Code<input class="in" id="cr_c" maxlength="2" style="width:70px" value="${esc(c.code||'')}" ${c.code?'readonly':''} placeholder="FR"></label><label class="small grow">Name<input class="in" id="cr_n" value="${esc(c.name||'')}"></label><label class="small">Currency<input class="in" id="cr_cu" maxlength="3" style="width:80px" value="${esc(c.currency||'')}"></label></div>
+ <div class="row" style="gap:6px"><label class="small">Tax name<input class="in" id="cr_tn" style="width:120px" value="${esc(c.taxName||'VAT')}"></label><label class="small">Rate %<input class="in" id="cr_tr" type="number" min="0" max="100" step="0.1" style="width:90px" value="${c.taxRate!=null?c.taxRate:''}"></label><label class="small grow">Tax note<input class="in" id="cr_tt" value="${esc(c.taxNote||'')}"></label></div>
+ <div class="small mt"><b>Payment methods</b></div><div class="row small" style="gap:10px;flex-wrap:wrap">${Object.entries(PMN).map(([k,v])=>`<label><input type="checkbox" class="cr_p" value="${k}" ${pay.has(k)?'checked':''}> ${v}</label>`).join('')}</div>
+ <label class="small mt">Customer data kept in<select class="in" id="cr_r">${Object.entries(RN).map(([k,v])=>`<option value="${k}" ${k===c.residency?'selected':''}>${v}</option>`).join('')}</select></label>
+ <label class="small"><input type="checkbox" id="cr_on" ${c.on!==false?'checked':''}> Open for sale</label>
+ <label class="small">Notes<textarea class="in" id="cr_no" rows="2">${esc(c.notes||'')}</textarea></label>
+ <div class="row mt" style="gap:6px"><button class="btn pri" data-act="crSave">Save</button>${c.code&&!c.customers?`<button class="btn" data-act="crDel" data-c="${esc(c.code)}">Remove</button>`:''}<button class="btn" data-act="closeSheet">Cancel</button></div>`)}
+const post=async b=>{const r=await fetch('/api/countries',{method:'POST',credentials:'same-origin',headers:{'content-type':'application/json'},body:JSON.stringify(b)});const j=await r.json().catch(()=>({}));if(!r.ok)throw new Error(j.error||'Not saved');CRY=j;render(true)};
+Object.assign(H,{crEdit:t=>crSheet(t.dataset.c?CRY.countries.find(x=>x.code===t.dataset.c):null),
+ crSave:async()=>{const v=id=>($('#'+id)||{}).value;const c=String(v('cr_c')||'').toUpperCase();if(!/^[A-Z]{2}$/.test(c)){toast('Enter a two-letter country code, like FR');return}try{await post({countries:{[c]:{name:v('cr_n'),currency:v('cr_cu'),taxName:v('cr_tn'),taxRate:v('cr_tr'),taxNote:v('cr_tt'),pay:[...document.querySelectorAll('.cr_p:checked')].map(x=>x.value),residency:v('cr_r'),on:$('#cr_on').checked,notes:v('cr_no')}}});closeSheet();toast('Saved')}catch(e){toast(e.message)}},
+ crDel:async t=>{if(!confirm('Remove this country from the registry?'))return;try{await post({countries:{[t.dataset.c]:null}});closeSheet();toast('Removed')}catch(e){toast(e.message)}}});
+window.vCountries=vCountries;
+SEC_ADD.push(['countries','🌍','Country registry – tax, payments and data location']);Object.assign(SEC_V,{countries:'Ownership Centre'});Object.assign(VIEW_MOD,{countries:'__admin'});Object.assign(PARENT,{countries:'ownc'});Object.assign(APPS,{countries:['🌍','Country registry']});
+{const _m=sideMod;sideMod=function(v){if(v==='countries')return '__admin';return _m.apply(this,arguments)}}
+{const _h=vHome;vHome=function(){if(S.view==='countries')return vCountries();return _h.apply(this,arguments)}}
+})();
+</script>
+
 </body>
 </html>

@@ -315,8 +315,14 @@ async function planSeatErr(env, db, A, adding) { if (!planLimited(env)) return n
   const n = Object.values(A.users || {}).filter(u => u && u.status !== 'removed').length; if (n + (adding || 1) > P.seats) return J(402, { error: 'Your ' + P.name + ' plan includes ' + P.seats + ' login' + (P.seats === 1 ? '' : 's') + ' and ' + n + ' are in use. Add a logins pack or upgrade your plan.', code: 'seats_full' }); return null; }
 /* ---------- licences (provider only) ---------- */
 const licHash = async k => hex(await crypto.subtle.digest('SHA-256', new TextEncoder().encode('cos-lic|' + String(k))));
+/* Starting country list for the registry – common standard rates to check with an accountant; everything is editable. */
+const COUNTRY_DEFAULT = () => { const r = (name, currency, taxName, taxRate, pay, residency) => ({ name, on: true, currency, taxName, taxRate, taxNote: '', pay, residency, notes: '' });
+  return { GB: r('United Kingdom', 'GBP', 'VAT', 20, ['card', 'bacs', 'invoice'], 'uk'), IE: r('Ireland', 'EUR', 'VAT', 23, ['card', 'sepa', 'invoice'], 'eu'), AL: r('Albania', 'EUR', 'VAT', 20, ['card', 'invoice'], 'eu'),
+    DE: r('Germany', 'EUR', 'VAT', 19, ['card', 'sepa', 'invoice'], 'eu'), FR: r('France', 'EUR', 'VAT', 20, ['card', 'sepa', 'invoice'], 'eu'), IT: r('Italy', 'EUR', 'VAT', 22, ['card', 'sepa', 'invoice'], 'eu'), ES: r('Spain', 'EUR', 'VAT', 21, ['card', 'sepa', 'invoice'], 'eu'),
+    NL: r('Netherlands', 'EUR', 'VAT', 21, ['card', 'sepa', 'invoice'], 'eu'), US: Object.assign(r('United States', 'USD', 'Sales tax', null, ['card', 'ach', 'invoice'], 'us'), { taxNote: 'Varies by state – Stripe Tax works it out when switched on' }), AE: r('United Arab Emirates', 'AED', 'VAT', 5, ['card', 'invoice'], 'any') }; };
 /* Catalogue rules when add-ons are given to a customer (Phase 7): a retired add-on is never sold again (customers who already
    have it keep it), and an add-on limited to some countries can only go to a customer in one of them. */
+async function countryErr(db, lic, old) { const c = lic.country || ''; if (!c || (old && old.country === c)) return null; const CR = await kvGet(db, 'countries', null); if (CR && CR[c] && CR[c].on === false) return 'Construction-OS isn’t open for sale in ' + (CR[c].name || c) + ' yet – switch it on in the country registry first.'; return null; }
 function addonErr(cat, lic, old) { const had = new Set((old && old.addons) || []); for (const a of lic.addons || []) { if (had.has(a)) continue; const A = cat.addons[a]; if (!A) continue;
   if (A.status === 'retired') return 'The add-on “' + A.n + '” is retired and can’t be sold any more.';
   if ((A.countries || []).length && !A.countries.includes(lic.country || '')) return 'The add-on “' + A.n + '” is only sold in ' + A.countries.join(', ') + (lic.country ? ' – this customer is in ' + lic.country + '.' : ' – set this customer’s country first.'); } return null; }
@@ -378,7 +384,7 @@ async function licenseApi(req, env, db, parts, me, url) { if (!isProvider(env)) 
     return J(200, { partners: list, licences: Object.values(L).filter(l => !l.deleted).map(l => ({ id: l.id, company: l.company || l.id })), canEdit: platCan(env, me, 'customers') }); }
   if (id === 'requests' && req.method === 'POST') { const d = await body(req, 1e4); const R = await kvGet(db, 'lic_requests', []); const x = R.find(q => q.id === d.id); if (x) { x.done = !!d.done; x.doneBy = me.name || me.login; await kvSet(db, 'lic_requests', R); } return J(200, { ok: true }); }
   if (!id && req.method === 'POST') { const d = await body(req, 2e4); const key = 'COS-' + hex(rnd(16)).toUpperCase().match(/.{1,8}/g).join('-'); const lid = 'l' + hex(rnd(6));
-    { const e_ = addonErr(await catalogGet(db), licClean(Object.assign({ plan: 'trial', status: 'active' }, d))); if (e_) return J(400, { error: e_ }); }
+    { const l_ = licClean(Object.assign({ plan: 'trial', status: 'active' }, d)); const e_ = addonErr(await catalogGet(db), l_) || await countryErr(db, l_); if (e_) return J(400, { error: e_ }); }
     L[lid] = Object.assign(licClean(Object.assign({ plan: 'trial', status: 'active' }, d)), { id: lid, keyHash: await licHash(key), at: Date.now(), by: me.name || me.login }); await kvSet(db, 'licenses', L); return J(200, { license: pub(L[lid]), key }); }
   if (id === 'revenue' && req.method === 'GET') return J(200, payRevenue(L));
   /* Payouts (Phase 9): money waiting in Stripe and the last payouts to the provider's bank – read straight from Stripe, nothing stored.
@@ -408,7 +414,7 @@ async function licenseApi(req, env, db, parts, me, url) { if (!isProvider(env)) 
     x.billLog = [{ at: Date.now(), what: 'Credit note ' + (cn.number || cn.id) + ' for ' + (ZERO_DEC.has(row.cur) ? a : (a / 100).toFixed(2)) + ' ' + row.cur + ' issued by ' + who + ' – taken off the next bills' }].concat(x.billLog || []).slice(0, 50); await kvSet(db, 'licenses', L);
     return J(200, { ok: true, creditNote: x.creditNotes[0] }); }
   if (parts[3] === 'rekey' && req.method === 'POST') { const key = 'COS-' + hex(rnd(16)).toUpperCase().match(/.{1,8}/g).join('-'); x.keyHash = await licHash(key); x.rekeyedAt = Date.now(); await kvSet(db, 'licenses', L); return J(200, { license: pub(x), key }); }
-  if (req.method === 'PUT') { const d = await body(req, 2e4); { const e_ = addonErr(await catalogGet(db), licClean(d, x), x); if (e_) return J(400, { error: e_ }); } L[id] = Object.assign(licClean(d, x), { id, keyHash: x.keyHash, at: x.at, by: x.by, updatedAt: Date.now(), updatedBy: me.name || me.login }); await kvSet(db, 'licenses', L); return J(200, { license: pub(L[id]) }); }
+  if (req.method === 'PUT') { const d = await body(req, 2e4); { const l_ = licClean(d, x); const e_ = addonErr(await catalogGet(db), l_, x) || await countryErr(db, l_, x); if (e_) return J(400, { error: e_ }); } L[id] = Object.assign(licClean(d, x), { id, keyHash: x.keyHash, at: x.at, by: x.by, updatedAt: Date.now(), updatedBy: me.name || me.login }); await kvSet(db, 'licenses', L); return J(200, { license: pub(L[id]) }); }
   if (req.method === 'DELETE') { delete L[id]; await kvSet(db, 'licenses', L); return J(200, { ok: true }); }
   return J(405, { error: 'Not allowed' }); }
 /* owner's money view: paid, refunded, failed, disputed and outstanding, per currency – built from Stripe's signed events */
@@ -1377,6 +1383,23 @@ async function api(req, env, url, parts, ctx) {
   /* Ownership dashboard (Phase 3): every figure from real records – customers and subscriptions from the licence register, money
      from Stripe's signed events (payRevenue), add-ons and storage packs from what customers actually have, support from the
      ticket inbox, health from what is switched on, backups from the backup log. Owner, or someone given the revenue area. */
+  /* Country registry (Ownership Phase 12, provider only): for every country you sell in – whether it is open for sale, currency, tax
+     (name, rate, note), payment methods offered and where customer data is kept. The starting rates are common standard rates to
+     check with an accountant, all editable. A customer can't be given a country switched off here. Read: revenue, customers or
+     catalogue; change: catalogue (audited). */
+  if (r === 'countries') { if (!isProvider(env)) return J(403, { error: 'The country registry is on the provider’s own Construction-OS.' });
+    if (!(platCan(env, me, 'revenue') || platCan(env, me, 'customers') || platCan(env, me, 'catalog'))) return J(403, { error: 'Only the owner, or someone given revenue, customers or the catalogue, can see the country registry.' });
+    const CR = await kvGet(db, 'countries', null) || COUNTRY_DEFAULT();
+    if (req.method === 'POST') { if (!platCan(env, me, 'catalog')) return J(403, { error: 'Only the owner, or someone given the catalogue, can change countries.' }); const d = await body(req, 2e5); const S_ = (v, n) => String(v == null ? '' : v).replace(/[<>]/g, '').slice(0, n);
+      const PM = ['card', 'bacs', 'sepa', 'ach', 'paypal', 'paybybank', 'invoice']; const RES = ['uk', 'eu', 'us', 'any'];
+      for (const [cc, x] of Object.entries(d.countries || {})) { const c = String(cc).toUpperCase(); if (!/^[A-Z]{2}$/.test(c)) continue; if (x === null) { delete CR[c]; continue; } const o = CR[c] || {};
+        const rate = x.taxRate !== undefined ? (x.taxRate === '' || x.taxRate === null ? null : (isFinite(+x.taxRate) && +x.taxRate >= 0 && +x.taxRate <= 100 ? +x.taxRate : undefined)) : o.taxRate; if (rate === undefined) return J(400, { error: 'Tax rate for ' + c + ' is a percentage from 0 to 100.' });
+        CR[c] = { name: S_(x.name !== undefined ? x.name : o.name, 80) || c, on: x.on !== undefined ? !!x.on : o.on !== false, currency: /^[A-Z]{3}$/.test(String(x.currency || '').toUpperCase()) ? String(x.currency).toUpperCase() : (o.currency || 'GBP'), taxName: S_(x.taxName !== undefined ? x.taxName : o.taxName, 30), taxRate: rate, taxNote: S_(x.taxNote !== undefined ? x.taxNote : o.taxNote, 200),
+          pay: x.pay !== undefined ? (Array.isArray(x.pay) ? x.pay : []).filter(p => PM.includes(p)) : (o.pay || ['card']), residency: RES.includes(x.residency) ? x.residency : (o.residency || 'any'), notes: S_(x.notes !== undefined ? x.notes : o.notes, 500) }; }
+      await kvSet(db, 'countries', CR); audit(A, me, 'changed the country registry', Object.keys(d.countries || {}).join(', ').slice(0, 200)); await save(); }
+    else if (req.method !== 'GET') return J(405, { error: 'Not allowed' });
+    const L = await kvGet(db, 'licenses', {}); const byC = {}; for (const l of Object.values(L)) if (!l.deleted && l.country) byC[l.country] = (byC[l.country] || 0) + 1;
+    return J(200, { countries: Object.entries(CR).map(([code, x]) => Object.assign({ code, customers: byC[code] || 0 }, x)).sort((a, b) => a.name.localeCompare(b.name)), canEdit: platCan(env, me, 'catalog'), unlisted: Object.keys(byC).filter(c => !CR[c]) }); }
   /* System health history (Phase 6): uptime per hour, requests, errors, speed, live checks and the incident list. Owner and
      administrators on a customer site; on the provider, the owner or someone given the health area. */
   if (r === 'health') { const prov = isProvider(env); if (prov ? !platCan(env, me, 'health') : rank(me) < 4) return J(403, { error: 'Only the owner, or someone the owner gave system health to, can see this.' });
