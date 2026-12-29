@@ -173,3 +173,4 @@ fixtures_test
 pavement_test
 roundabout_test
 priorityjn_test
+corridor_test
