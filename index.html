@@ -30293,5 +30293,44 @@ document.addEventListener('input',e=>{if(e.target&&e.target.id==='bp_q'){LS.set(
 })();
 </script>
 
+<script>
+/* ---------- OWNERSHIP 5: go-live & deployments ----------
+   🚀 Go-live opens with Releases & deployments: the build both live sites run (from Cloudflare), the release history and release
+   notes (from GitHub, read in the owner's browser – nothing stored), the last release checks with their real result (a failed
+   run is shown as failed), how approvals work (GitHub "production" environment), rollback steps, and feature switches:
+   switching an application off hides it for everyone on this site without touching its records (/api/flags, audited). */
+(()=>{let RL=null,FL=null;
+async function flLoad(){try{const r=await fetch('/api/flags',{credentials:'same-origin'});FL=r.ok?await r.json():null}catch(e){FL=null}flApply();if(FL&&FL.off&&FL.off.includes(S.view))render(true)}
+function flApply(){if(!FL||!FL.off)return;for(const id of FL.off){try{if(APPS[id]){window._flHidden=window._flHidden||{};window._flHidden[id]=APPS[id];delete APPS[id]}}catch(e){}}}
+setTimeout(()=>{try{if(location.protocol.startsWith('http'))flLoad()}catch(e){}},1200);
+{const _r=render;render=function(){if(FL&&FL.off&&FL.off.includes(S.view)&&!(FL.canEdit)){const m=$('#main');if(m){m.innerHTML=`<h1>🔕 Switched off</h1><div class="note">This application has been switched off by the platform owner. Its records are kept and come back when it is switched on again.</div>`;return}}return _r.apply(this,arguments)}}
+const gh=async(repo,p)=>{const r=await fetch('https://api.github.com/repos/'+repo+p,{headers:{accept:'application/vnd.github+json'}});if(!r.ok)throw new Error('GitHub answered '+r.status);return r.json()};
+async function rlLoad(){RL={};try{RL.build=(await (await fetch('/api/status')).json()).build||{}}catch(e){RL.build={}}if(!FL)await flLoad();const repo=FL&&FL.repo;
+ if(repo){try{const [main,runs]=await Promise.all([gh(repo,'/commits?sha=main&per_page=15'),gh(repo,'/actions/runs?branch=staging&per_page=10')]);RL.main=main.map(c=>({sha:c.sha,msg:String(c.commit.message||'').split('\n')[0],at:c.commit.committer&&c.commit.committer.date}));RL.runs=(runs.workflow_runs||[]).map(r=>({sha:r.head_sha,name:r.name,st:r.status,res:r.conclusion,at:r.updated_at,url:r.html_url}))}catch(e){RL.err=e.message}}
+ if(S.view==='golive')render(true)}
+const D=t=>t?new Date(t).toLocaleString('en-GB',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'}):'';
+function rlHTML(){if(RL===null){rlLoad();return '<div class="empty"><span class="spin"></span></div>'}const repo=FL&&FL.repo||'';const b=RL.build||{};const ed=FL&&FL.canEdit;
+ const resIc=r=>r.st!=='completed'?'⏳ '+(r.st==='queued'||r.st==='pending'||r.st==='waiting'?(r.st==='waiting'?'waiting for approval':'waiting'):'running'):r.res==='success'?'✅ passed':r.res==='cancelled'?'⏭ replaced by a newer change':'❌ '+(r.res||'failed');
+ return `<h2 class="mt">🚀 Releases & deployments</h2>
+ <div class="card mt"><b>Live build</b><div class="small mt">${b.commit?`Both live sites run <code>${esc(b.commit.slice(0,7))}</code>${b.branch?' from <b>'+esc(b.branch)+'</b>':''}.`:'Cloudflare has not reported the build here (it does on the live sites).'} Every change goes to <b>staging</b> first; all release checks run on a fresh test server, and only when every one passes is it published to <b>main</b>, which both sites build from. A failed run is never published.</div></div>
+ ${repo?``:`<div class="note mt">Add your GitHub repository below to see the release history, release notes and check results here.</div>`}
+ ${RL.err?`<div class="note mt">Release history: ${esc(RL.err)}</div>`:''}
+ ${RL.runs?`<h3 class="mt">Release checks (latest first)</h3><div class="list">${RL.runs.map(r=>`<div class="item"><div class="grow"><div class="t">${resIc(r)} <code>${esc(r.sha.slice(0,7))}</code></div><div class="meta">${esc(r.name)} · ${D(r.at)}</div></div>${/^https:\/\/github\.com\//.test(r.url)?`<a class="btn sm" href="${esc(r.url)}" target="_blank" rel="noopener">Open</a>`:''}</div>`).join('')}</div>`:''}
+ ${RL.main?`<h3 class="mt">Released to the live sites – release notes</h3><div class="list">${RL.main.map(c=>`<div class="item"><div class="grow"><div class="t">${b.commit&&b.commit.startsWith(c.sha.slice(0,7))?'🟢 ':''}${esc(c.msg)}</div><div class="meta"><code>${esc(c.sha.slice(0,7))}</code> · ${D(c.at)}</div></div></div>`).join('')}</div>`:''}
+ <h3 class="mt">Approvals</h3><div class="card small">Releases publish automatically once every check passes. To require a person to approve each release first: GitHub → your repository → Settings → Environments → <b>production</b> → Required reviewers → add yourself. GitHub then holds every release until you approve and keeps the record of who approved what.</div>
+ <h3 class="mt">Rolling back</h3><div class="card small">1. Cloudflare → Workers & Pages → each site → <b>Deployments</b> → the last good one → ⋯ → <b>Rollback</b> (takes effect in seconds).<br>2. Then put the same fix into the code so the next release doesn’t bring the fault back: ask for the change to be reverted on staging; it goes through all the checks again.</div>
+ ${ed?`<h3 class="mt">Release settings</h3><div class="row" style="gap:6px"><input class="in grow" id="rl_repo" placeholder="owner/repository" value="${esc(repo)}"><button class="btn" data-act="rlRepo">Save</button></div>`:''}
+ <h2 class="mt">🔀 Feature switches</h2><div class="sub small">Switch an application off for everyone on this site – it leaves the menus, the app grid and search, and its address shows “switched off”. Its records are kept and return when you switch it back on. Every change is in the activity log.</div>
+ ${(FL&&FL.off&&FL.off.length)?`<div class="list mt">${FL.off.map(id=>{const a=(window._flHidden||{})[id]||APPS[id]||['🧩',id];const i=(FL.info||{})[id]||{};return `<div class="item"><span style="font-size:22px">${esc(a[0])}</span><div class="grow"><div class="t">${esc(a[1])} – off</div><div class="meta">${esc(i.by||'')} ${D(i.at)}${i.note?' · '+esc(i.note):''}</div></div>${ed?`<button class="btn sm pri" data-act="flOn" data-id="${esc(id)}">Switch on</button>`:''}</div>`}).join('')}</div>`:'<div class="small mt">Everything is switched on.</div>'}
+ ${ed?`<div class="row mt" style="gap:6px;flex-wrap:wrap"><select class="in" id="fl_app" style="max-width:280px">${Object.keys(APPS).filter(k=>!['home','ownc','adminc','golive','blueprint','more'].includes(k)).sort((x,y)=>APPS[x][1].localeCompare(APPS[y][1])).map(k=>`<option value="${k}">${esc(APPS[k][0]+' '+APPS[k][1])}</option>`).join('')}</select><input class="in grow" id="fl_note" placeholder="Why (optional)"><button class="btn" data-act="flOff">Switch off</button></div>`:''}`}
+{const _h=vHome;vHome=function(){let h=_h.apply(this,arguments);if(S.view!=='golive'||!/Go-live checklist/.test(h)||/class="spin"/.test(h))return h;const i=h.indexOf('<div class="card mt"');return i>0?h.slice(0,i)+rlHTML()+'<h2 class="mt">✅ What’s switched on</h2>'+h.slice(i):h+rlHTML()}}
+const flPost=async d=>{const r=await fetch('/api/flags',{method:'POST',credentials:'same-origin',headers:{'content-type':'application/json'},body:JSON.stringify(d)});const j=await r.json().catch(()=>({}));if(!r.ok)throw new Error(j.error||'Not saved');return j};
+Object.assign(H,{rlRepo:async()=>{try{FL=Object.assign(FL||{},await flPost({repo:$('#rl_repo').value}));toast('Saved');RL=null;render(true)}catch(e){toast(e.message)}},
+ flOff:async()=>{const id=$('#fl_app').value;try{FL=Object.assign(FL||{},await flPost({app:id,on:false,note:$('#fl_note').value}));flApply();toast('Switched off');render(true)}catch(e){toast(e.message)}},
+ flOn:async t=>{const id=t.dataset.id;try{FL=Object.assign(FL||{},await flPost({app:id,on:true}));if(window._flHidden&&window._flHidden[id]){APPS[id]=window._flHidden[id];delete window._flHidden[id]}toast('Switched on');render(true)}catch(e){toast(e.message)}}});
+window.flLoad=flLoad;
+})();
+</script>
+
 </body>
 </html>

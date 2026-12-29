@@ -180,3 +180,4 @@ orgs_test
 ownsum_test
 screens_test
 bpapps_test
+release_test

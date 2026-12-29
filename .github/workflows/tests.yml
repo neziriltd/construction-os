@@ -50,8 +50,18 @@ jobs:
           name: screenshots
           path: /tmp/cos-shots
           if-no-files-found: ignore
+  # Publishing is its own job in the "production" environment. In GitHub → Settings → Environments → production the owner can add
+  # required reviewers: then nothing goes live until one of them approves, and GitHub keeps the approval record.
+  publish:
+    needs: checks
+    if: github.event_name == 'push' && github.ref == 'refs/heads/staging'
+    runs-on: ubuntu-latest
+    environment: production
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
       - name: Publish to the live sites
-        if: github.event_name == 'push' && github.ref == 'refs/heads/staging'
         run: |
           git fetch origin main
           if git merge-base --is-ancestor origin/main HEAD; then git push origin HEAD:main; echo "Published to main – Cloudflare is now updating the live sites."; else echo "main has changes that staging does not – merge main into staging first."; exit 1; fi

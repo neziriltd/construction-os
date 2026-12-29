@@ -1264,6 +1264,17 @@ async function api(req, env, url, parts, ctx) {
       Object.assign(out, { customers: { total: lic.length, live: live.length, paying: paying.length, trial: trial.length, cancelling: rev.cancelling.length, byPlan }, money: rev.currencies.map(c => Object.assign({}, c, { arr: c.mrr * 12 })), failed: rev.failed.length, disputes: rev.disputes.length, fraud: rev.fraud.length,
         addons: add, currency: cat.currency.base, support: { open: tk.filter(t => t.status === 'Open').length, answered: tk.filter(t => t.status === 'Answered').length, total: tk.length }, requests: (await kvGet(db, 'lic_requests', [])).filter(q => !q.done).length }); }
     return J(200, out); }
+  /* Go-live & deployment (Phase 5): owner-controlled feature switches. Switching an application off hides it for everyone on
+     this site (menus, app grid, search, opening its address) without touching its records – switching it back on restores it.
+     Release settings: which GitHub repository the release history is read from. Owner, or someone given the deploy area. */
+  if (r === 'flags') { const F = await kvGet(db, 'flags', { off: {}, repo: '' }); F.off = F.off || {};
+    if (req.method === 'GET') return J(200, { off: Object.keys(F.off), info: platCan(env, me, 'deploy') ? F.off : undefined, repo: F.repo || '', canEdit: platCan(env, me, 'deploy') });
+    if (req.method !== 'POST') return J(405, { error: 'Not allowed' }); if (!platCan(env, me, 'deploy')) return J(403, { error: 'Only the owner, or someone the owner gave deployments to, can switch applications on or off.' });
+    const d = await body(req, 1e4);
+    if (d.repo !== undefined) { const rp = String(d.repo || '').trim(); if (rp && !/^[A-Za-z0-9_.-]{1,100}\/[A-Za-z0-9_.-]{1,100}$/.test(rp)) return J(400, { error: 'Use owner/repository, like my-company/construction-os.' }); F.repo = rp; audit(A, me, 'set the release repository', rp || 'none'); }
+    if (d.app !== undefined) { const id = String(d.app || ''); if (!/^[a-z0-9_]{1,40}$/.test(id)) return J(400, { error: 'Unknown application' }); if (['home', 'ownc', 'adminc', 'golive', 'blueprint', 'more'].includes(id)) return J(400, { error: 'This screen can’t be switched off – it is needed to switch things back on.' });
+      if (d.on) { delete F.off[id]; audit(A, me, 'switched an application back on', id); } else { F.off[id] = { at: Date.now(), by: me.name || me.login, note: String(d.note || '').replace(/[<>]/g, '').slice(0, 300) }; audit(A, me, 'switched an application off', id, F.off[id].note); } }
+    await kvSet(db, 'flags', F); await save(); return J(200, { off: Object.keys(F.off), info: F.off, repo: F.repo || '', canEdit: true }); }
   if (r === 'platroles') { if (!isProvider(env)) return J(404, { error: 'Platform roles are only on the provider’s own Construction-OS.' });
     if (req.method === 'GET') { if (me.level !== 'owner') return J(200, { areas: PLAT_AREAS, presets: PLAT_PRESETS, mine: Array.isArray(me.plat) ? me.plat : [] });
       return J(200, { areas: PLAT_AREAS, presets: PLAT_PRESETS, people: Object.values(A.users).filter(u => u.status !== 'removed').map(u => ({ id: u.id, name: u.name || u.login, login: u.login, level: u.level, levelName: LEVEL_NAMES[u.level], status: u.status, plat: Array.isArray(u.plat) ? u.plat : [] })) }); }
