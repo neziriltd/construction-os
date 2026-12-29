@@ -30472,5 +30472,42 @@ SEC_ADD.push(['salespipe','📈','Sales pipeline – deals, targets, renewals an
 })();
 </script>
 
+<script>
+/* ---------- OWNERSHIP 11: partners & resellers ----------
+   👑 Ownership Centre → 🤝 Partners & resellers (provider only): resellers, referral partners and suppliers with verification (who and
+   when), agreement reference and date, commission rate and the customers they brought. Commission earned is worked out from those
+   customers' paid invoices (less refunds); record each payout after paying the partner, and the screen shows what is still owed,
+   per currency. No money is moved from here. From /api/licenses/partners. */
+(()=>{let PA=null;
+async function paLoad(){try{const r=await fetch('/api/licenses/partners',{credentials:'same-origin'});PA=r.ok?await r.json():{err:(await r.json().catch(()=>({}))).error||'Not available here'}}catch(e){PA={err:'Needs the live server'}}if(S.view==='partners')render(true)}
+const TY={reseller:'Reseller',referral:'Referral partner',supplier:'Supplier'};
+const mo=o=>Object.entries(o||{}).filter(([,v])=>v).map(([c,v])=>{try{return new Intl.NumberFormat('en-GB',{style:'currency',currency:c}).format(v)}catch(e){return c+' '+v}}).join(' + ')||'–';
+function vPartners(){const T='🤝 Partners & resellers';if(PA===null){paLoad();return `<h1>${T}</h1><div class="empty"><span class="spin"></span></div>`}
+ if(PA.err)return `<h1>${T}</h1><div class="note">${esc(PA.err)}</div>`;const ed=PA.canEdit;
+ return `<h1>${T} ${ed?'<button class="btn pri sm" data-act="paEdit" style="float:right">＋ New partner</button>':''}</h1><div class="sub">Commission is worked out from the paid invoices of the customers each partner brought. Pay partners yourself, then record the payout here.</div>
+ ${PA.partners.length?`<div style="overflow:auto"><table class="tbl mt" style="min-width:900px"><tr><th>Partner</th><th>Type</th><th>Checked</th><th>Agreement</th><th>Commission</th><th>Customers</th><th>Earned</th><th>Paid out</th><th>Owed</th><th></th></tr>${PA.partners.map(p=>`<tr${p.active===false?' style="opacity:.55"':''}><td><b>${esc(p.name)}</b><div class="small">${esc(p.country||'')}${p.contact?' · '+esc(p.contact):''}${p.active===false?' · inactive':''}</div></td><td>${TY[p.type]||esc(p.type)}</td><td>${p.verified?`✅ <span class="small">${esc(p.verifiedBy||'')}<br>${new Date(p.verifiedAt).toLocaleDateString()}</span>`:'⚪ Not yet'}</td><td class="small">${esc(p.agreement||'–')}${p.agreementAt?'<br>'+new Date(p.agreementAt).toLocaleDateString():''}</td><td>${p.commission}%</td><td class="small">${p.customers.map(c=>esc(c.company)).join(', ')||'–'}</td><td>${mo(p.earned)}</td><td>${mo(p.paid)}</td><td><b>${mo(p.owed)}</b></td><td style="white-space:nowrap">${ed?`<button class="btn sm" data-act="paEdit" data-id="${esc(p.id)}">Edit</button> <button class="btn sm" data-act="paPay" data-id="${esc(p.id)}">💷 Record payout</button>`:''}</td></tr>`).join('')}</table></div>`:'<div class="empty mt">No partners yet.</div>'}<div style="height:90px"></div>`}
+function paSheet(p){p=p||{};const has=new Set(p.lids||[]);sheet(`<h2>${p.id?'Edit partner':'New partner'}</h2>
+ <label class="small">Name<input class="in" id="pa_n" value="${esc(p.name||'')}"></label>
+ <div class="row" style="gap:6px"><label class="small grow">Type<select class="in" id="pa_t">${Object.entries(TY).map(([k,v])=>`<option value="${k}" ${k===(p.type||'reseller')?'selected':''}>${v}</option>`).join('')}</select></label><label class="small">Country<input class="in" id="pa_c" maxlength="2" style="width:70px" value="${esc(p.country||'')}" placeholder="GB"></label><label class="small">Commission %<input class="in" id="pa_p" type="number" min="0" max="100" step="0.5" style="width:100px" value="${p.commission!=null?p.commission:10}"></label></div>
+ <label class="small">Contact<input class="in" id="pa_ct" value="${esc(p.contact||'')}"></label>
+ <div class="row" style="gap:6px"><label class="small grow">Agreement reference<input class="in" id="pa_a" value="${esc(p.agreement||'')}"></label><label class="small">Signed<input class="in" id="pa_ad" type="date" value="${p.agreementAt?new Date(p.agreementAt).toISOString().slice(0,10):''}"></label><label class="small">Commission from<input class="in" id="pa_si" type="date" value="${(p.since||p.at)?new Date(p.since||p.at).toISOString().slice(0,10):''}"></label></div>
+ <label class="small"><input type="checkbox" id="pa_v" ${p.verified?'checked':''}> I have checked this partner (identity, company and bank details)</label>
+ <label class="small"><input type="checkbox" id="pa_ac" ${p.active!==false?'checked':''}> Active</label>
+ <div class="small mt"><b>Customers they brought</b></div><div class="list small" style="max-height:180px;overflow:auto">${(PA.licences||[]).map(l=>`<label class="item"><input type="checkbox" class="pa_l" value="${esc(l.id)}" ${has.has(l.id)?'checked':''}> ${esc(l.company)}</label>`).join('')||'No customers yet.'}</div>
+ <label class="small">Notes<textarea class="in" id="pa_no" rows="2">${esc(p.notes||'')}</textarea></label>
+ <div class="row mt" style="gap:6px"><button class="btn pri" data-act="paSave" data-id="${esc(p.id||'')}">Save</button>${p.id&&!(p.payouts||[]).length?`<button class="btn" data-act="paDel" data-id="${esc(p.id)}">Delete</button>`:''}<button class="btn" data-act="closeSheet">Cancel</button></div>`)}
+const post=async b=>{const r=await fetch('/api/licenses/partners',{method:'POST',credentials:'same-origin',headers:{'content-type':'application/json'},body:JSON.stringify(b)});const j=await r.json().catch(()=>({}));if(!r.ok)throw new Error(j.error||'Not saved');PA=j;render(true)};
+Object.assign(H,{paEdit:t=>paSheet(t.dataset.id?PA.partners.find(x=>x.id===t.dataset.id):null),
+ paSave:async t=>{const v=id=>($('#'+id)||{}).value;try{await post({id:t.dataset.id||undefined,name:v('pa_n'),type:v('pa_t'),country:v('pa_c'),commission:v('pa_p'),contact:v('pa_ct'),agreement:v('pa_a'),agreementAt:v('pa_ad'),since:v('pa_si')||undefined,verified:$('#pa_v').checked,active:$('#pa_ac').checked,lids:[...document.querySelectorAll('.pa_l:checked')].map(x=>x.value),notes:v('pa_no')});closeSheet();toast('Saved')}catch(e){toast(e.message)}},
+ paDel:async t=>{if(!confirm('Delete this partner?'))return;try{await post({id:t.dataset.id,remove:true});closeSheet();toast('Deleted')}catch(e){toast(e.message)}},
+ paPay:t=>{const p=PA.partners.find(x=>x.id===t.dataset.id);const c=Object.keys(p.owed||{})[0]||'GBP';sheet(`<h2>Record a payout to ${esc(p.name)}</h2><div class="small">Record it after you have paid them. Owed now: <b>${mo(p.owed)}</b></div><div class="row mt" style="gap:6px"><label class="small">Amount<input class="in" id="pp_a" type="number" min="0" step="0.01" value="${(p.owed||{})[c]>0?p.owed[c]:''}"></label><label class="small">Currency<input class="in" id="pp_c" maxlength="3" style="width:70px" value="${esc(c)}"></label></div><label class="small">Payment reference<input class="in" id="pp_r"></label><label class="small">Note<input class="in" id="pp_n"></label><div class="row mt" style="gap:6px"><button class="btn pri" data-act="paPayGo" data-id="${esc(p.id)}">Record payout</button><button class="btn" data-act="closeSheet">Cancel</button></div>`)},
+ paPayGo:async t=>{try{await post({id:t.dataset.id,payout:{amount:$('#pp_a').value,cur:String($('#pp_c').value||'').toUpperCase(),ref:$('#pp_r').value,note:$('#pp_n').value}});closeSheet();toast('Payout recorded')}catch(e){toast(e.message)}}});
+window.vPartners=vPartners;
+SEC_ADD.push(['partners','🤝','Partners & resellers – commission and payouts']);Object.assign(SEC_V,{partners:'Ownership Centre'});Object.assign(VIEW_MOD,{partners:'__admin'});Object.assign(PARENT,{partners:'ownc'});Object.assign(APPS,{partners:['🤝','Partners & resellers']});
+{const _m=sideMod;sideMod=function(v){if(v==='partners')return '__admin';return _m.apply(this,arguments)}}
+{const _h=vHome;vHome=function(){if(S.view==='partners')return vPartners();return _h.apply(this,arguments)}}
+})();
+</script>
+
 </body>
 </html>

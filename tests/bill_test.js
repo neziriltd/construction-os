@@ -102,6 +102,10 @@ const lic=async id=>((await api(P,'p','/api/licenses')).j.licenses||[]).find(l=>
  ck('credit can be at most what is left after refunds and credits',(await api(P,'p','/api/licenses/'+LID+'/credit',{method:'POST',body:{invoice:'in_1',amount:29990-5000-2000+1}})).s===400);
  l=await lic(LID);ck('credit note recorded on the licence and the invoice',l.invoices.find(x=>x.id==='in_1').credited===2000&&(l.creditNotes||[])[0].no&&/Credit note/.test(JSON.stringify(l.billLog)),[l.creditNotes,l.invoices.find(x=>x.id==='in_1')]);
  ck('customer sees the credit note in billing',((await api(C,'c','/api/billing/invoices')).j.credits||[]).some(x=>x.amount===2000&&x.invoice==='in_1'),(await api(C,'c','/api/billing/invoices')).j.credits);
+ // partner commission from this customer's paid invoices, less refunds (Phase 11)
+ {const pr=await api(P,'p','/api/licenses/partners',{method:'POST',body:{name:'Bill Partner',commission:10,lids:[LID],since:'2020-01-01'}});const bp=(pr.j.partners||[]).find(q=>q.name==='Bill Partner')||{};
+  const inv1=(await lic(LID)).invoices.filter(v=>['paid','part_refunded','refunded'].includes(v.status));const want=Math.round(inv1.reduce((s,v)=>s+Math.max(0,v.amount-(v.refunded||0)),0)/100*10)/100;
+  ck('partner commission is worked out from paid invoices less refunds',pr.s===200&&bp.earned&&Math.abs((bp.earned.EUR||0)-want)<0.02&&want>0,[bp.earned,want]);}
  // admin (not owner) cannot refund
  const np=(await api(P,'p','/api/people',{method:'POST',body:{login:'adm@n.co.uk',name:'Ada',level:'admin'}})).j;
  await api(P,'a','/api/login',{method:'POST',body:{login:'adm@n.co.uk',password:np.password}});await api(P,'a','/api/password',{method:'POST',body:{password:'Secret123'}});await login(P,'a','adm@n.co.uk');

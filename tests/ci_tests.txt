@@ -185,3 +185,4 @@ syshealth_test
 catalog7_test
 aiuse_test
 salespipe_test
+partners_test
