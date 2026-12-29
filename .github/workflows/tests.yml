@@ -39,6 +39,8 @@ jobs:
         run: node tools/libs_check.js
       - name: Engineering register document matches the app
         run: node tools/eng_register.js && git diff --exit-code docs/ENGINEERING.md
+      - name: Platform blueprint matches the evidence (screens, checks, register)
+        run: node tools/blueprint.js && git diff --exit-code blueprint.json
       - name: Run the regression checks
         run: ./tests/run.sh $(grep -v "^\s*\(#\|$\)" tests/ci_tests.txt)
       - name: Keep screenshots if a check failed

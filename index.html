@@ -30263,5 +30263,35 @@ try{const fix={'Subscription management':'v:plans','Company subscriptions, billi
 })();
 </script>
 
+<script>
+/* ---------- OWNERSHIP 4: platform blueprint – applications from evidence ----------
+   👑 → Platform blueprint opens with every Construction-OS application (all app-grid screens, incl. the 8 engineering apps),
+   its status worked out from the repository by tools/blueprint.js (blueprint.json, rebuilt and compared in every release run):
+   Deployed (own release check), Verified (opens cleanly in the every-screen check), Partially Complete (items still partly there
+   or planned), Testing, Planned. The owner can mark Failed, Blocked or Deprecated and record a developer, planned release and
+   issues for each. The live build commit comes from Cloudflare. */
+(()=>{let BPJ=null,BLD=null;const STS=['Planned','In Development','Partially Complete','Testing','Verified','Deployed','Failed','Blocked','Deprecated'];
+const IC={Planned:'🔜','In Development':'🛠','Partially Complete':'🟡',Testing:'🧪',Verified:'✅',Deployed:'🚀',Failed:'❌',Blocked:'⛔',Deprecated:'🗄'};
+async function bpjLoad(){try{const r=await fetch('/blueprint.json',{cache:'no-store'});BPJ=r.ok?await r.json():{err:'Not on this copy'}}catch(e){BPJ={err:'Needs the live site'}}try{BLD=(await (await fetch('/api/status')).json()).build||null}catch(e){}if(S.view==='blueprint')render(true)}
+const ov=id=>((Store.c().bpOv||{})['app:'+id])||{};const stOf=a=>ov(a.id).s||a.status;
+function bpApps(){if(BPJ===null){bpjLoad();return '<div class="empty"><span class="spin"></span></div>'}if(BPJ.err)return `<div class="note">${esc(BPJ.err)} – the application register is built from the repository on the live site.</div>`;
+ const f=LS.get('bpAF','');const q=(LS.get('bpAQ','')||'').toLowerCase();const A=BPJ.apps;const cnt={};A.forEach(a=>{const s=stOf(a);cnt[s]=(cnt[s]||0)+1});
+ const L=A.filter(a=>(!f||stOf(a)===f)&&(!q||(a.n+' '+a.cat).toLowerCase().includes(q)));
+ return `<h2 class="mt">🧩 Applications <span class="sub small">${A.length} in Construction-OS</span></h2>
+ <div class="sub small">Status from evidence in the repository: 🚀 Deployed = has its own release check · ✅ Verified = opens cleanly in the every-screen release check · 🟡 Partially Complete = items still partly there or planned · ❌ Failed, ⛔ Blocked and 🗄 Deprecated are set by you. ${BLD&&BLD.commit?`Live build <code>${esc(BLD.commit.slice(0,7))}</code>${BLD.branch?' ('+esc(BLD.branch)+')':''}.`:''}</div>
+ <div class="tabs mt">${[['','All '+A.length]].concat(STS.filter(s=>cnt[s]).map(s=>[s,IC[s]+' '+s+' '+cnt[s]])).map(([k,l])=>`<button class="${f===k?'on':''}" data-act="bpAF" data-f="${esc(k)}">${esc(l)}</button>`).join('')}</div>
+ <input class="in mt" id="bp_q" placeholder="🔍 Search applications" value="${esc(LS.get('bpAQ','')||'')}">
+ <div style="overflow:auto"><table class="tbl mt" style="min-width:860px"><tr><th>Application</th><th>Section</th><th>Status</th><th>Release checks</th><th>Engineering items</th><th>Owner notes</th><th></th></tr>${L.map(a=>{const o=ov(a.id);const s=stOf(a);return `<tr><td><a href="#" data-act="ocGo" data-t="v:${esc(a.id)}">${esc(a.ic)} ${esc(a.n)}</a></td><td class="small">${esc(a.cat)}</td><td>${IC[s]||''} ${esc(s)}${o.s?' <span class="small" style="color:var(--mute)">(set by you)</span>':''}</td><td class="small">${a.ci.length?esc(a.ci.join(', ')):'every-screen check'}</td><td class="small">${a.eng.y+a.eng.p+a.eng.n?`✅ ${a.eng.y} · 🟡 ${a.eng.p} · 🔜 ${a.eng.n}`:'–'}${a.missing.length?`<details><summary>Still to do (${a.missing.length})</summary>${a.missing.slice(0,60).map(esc).join('<br>')}${a.missing.length>60?'<br>…':''}</details>`:''}</td><td class="small">${[o.dev?'👤 '+esc(o.dev):'',o.rel?'📅 '+esc(o.rel):'',o.iss?'⚠ '+esc(o.iss):''].filter(Boolean).join('<br>')}</td><td><button class="btn sm" data-act="bpAEd" data-id="${esc(a.id)}">✎</button></td></tr>`}).join('')}</table></div>`}
+{const _v=vBlueprint;vBlueprint=function(){let h=_v.apply(this,arguments);const i=h.indexOf('<div class="tabs">');return i>0?h.slice(0,i)+bpApps()+'<h2 class="mt">📋 Requirements from your documents</h2>'+h.slice(i):h+bpApps()}}
+Object.assign(H,{bpAF:t=>{LS.set('bpAF',t.dataset.f);render(true)},
+ bpAEd:t=>{const id=t.dataset.id;const a=(BPJ.apps||[]).find(x=>x.id===id);const o=ov(id);sheet(`<h3>${esc(a.ic)} ${esc(a.n)}</h3><div class="sub small">From evidence: <b>${esc(a.status)}</b>. Choose a status only to override it.</div>
+  <label class="lb">Status</label><select class="in" id="bpa_s"><option value="">Use the evidence (${esc(a.status)})</option>${STS.map(s=>`<option ${o.s===s?'selected':''}>${s}</option>`).join('')}</select>
+  <label class="lb">Assigned developer</label><input class="in" id="bpa_d" value="${esc(o.dev||'')}"><label class="lb">Planned release</label><input class="in" id="bpa_r" value="${esc(o.rel||'')}" placeholder="e.g. Construction-OS 2027"><label class="lb">Outstanding issues</label><textarea class="in" id="bpa_i" rows="3">${esc(o.iss||'')}</textarea>
+  <div class="sbtns"><button class="btn" data-act="closeSheet">Cancel</button><button class="btn pri" data-act="bpASave" data-id="${esc(id)}">Save</button></div>`)},
+ bpASave:async t=>{const id=t.dataset.id;const c=clone(Store.c());c.bpOv=c.bpOv||{};const v={s:$('#bpa_s').value,dev:$('#bpa_d').value.trim(),rel:$('#bpa_r').value.trim(),iss:$('#bpa_i').value.trim()};Object.keys(v).forEach(k=>{if(!v[k])delete v[k]});if(Object.keys(v).length)c.bpOv['app:'+id]=v;else delete c.bpOv['app:'+id];await Store.putCfg(c);closeSheet();toast('Saved');render(true)}});
+document.addEventListener('input',e=>{if(e.target&&e.target.id==='bp_q'){LS.set('bpAQ',e.target.value);clearTimeout(window._bpq);window._bpq=setTimeout(()=>{render(true);const el=$('#bp_q');if(el){el.focus();el.setSelectionRange(el.value.length,el.value.length)}},350)}});
+})();
+</script>
+
 </body>
 </html>

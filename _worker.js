@@ -937,7 +937,7 @@ async function api(req, env, url, parts, ctx) {
   { const rl = await rateGate(req, db, r); if (rl) return rl; }
   if (r === 'license') return await licensePublic(req, env, db, parts);
   if (r === 'stripe' && parts[2] === 'webhook' && req.method === 'POST') return await stripeWebhook(req, env, db);
-  if (r === 'status') return J(200, Object.assign({ sso: await ssoReady(db, env, A), setup: !Object.keys(A.users).length, needCode: !!env.SETUP_CODE, ai: aiReady(env).length > 0, aiBy: aiReady(env), mail: mailOn(env, A), edition: 'cloudflare', recovery: recReady(env, A) }, await company(db)));
+  if (r === 'status') return J(200, Object.assign({ build: { commit: String(env.CF_PAGES_COMMIT_SHA || '').slice(0, 40), branch: String(env.CF_PAGES_BRANCH || '').slice(0, 60) }, sso: await ssoReady(db, env, A), setup: !Object.keys(A.users).length, needCode: !!env.SETUP_CODE, ai: aiReady(env).length > 0, aiBy: aiReady(env), mail: mailOn(env, A), edition: 'cloudflare', recovery: recReady(env, A) }, await company(db)));
   if (r === 'setup' && req.method === 'POST') { if (Object.keys(A.users).length) return J(403, { error: 'Already set up.' }); const d = await body(req, 1e5);
     if (env.SETUP_CODE && String(d.code || '').trim() !== String(env.SETUP_CODE).trim()) return J(403, { error: 'Enter the set-up code (from your Cloudflare settings).' });
     const login = loginKey(d.login); if (!/^[^\s@/]+@[^\s@/]+\.[a-z]{2,}$/i.test(login)) return J(400, { error: 'Enter your email address.' }); if (!pwOK(A, d.password)) return J(400, { error: 'Password: at least 8 characters with letters and a number.' });

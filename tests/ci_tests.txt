@@ -178,3 +178,5 @@ platroles_test
 teamscope_test
 orgs_test
 ownsum_test
+screens_test
+bpapps_test
