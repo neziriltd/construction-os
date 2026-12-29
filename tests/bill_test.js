@@ -16,7 +16,8 @@ const lic=async id=>((await api(P,'p','/api/licenses')).j.licenses||[]).find(l=>
 (async()=>{let ms;try{
  try{execSync('pkill -f mock_stripe.js; pkill -f harness.mjs',{stdio:'ignore'})}catch(e){}
  ms=spawn('node',[path.join(D,'mock_stripe.js')],{stdio:'ignore'});await new Promise(r=>setTimeout(r,800));
- execSync('bash '+path.join(D,'fresh.sh'),{env:Object.assign({},process.env,{EXTRA:`STRIPE_SECRET_KEY=sk_test_abcdefghijkl STRIPE_WEBHOOK_SECRET=${WH} STRIPE_API_BASE=${M}`}),stdio:'ignore'});
+ try{require('fs').unlinkSync('/tmp/sent.json')}catch(e){}
+ execSync('bash '+path.join(D,'fresh.sh'),{env:Object.assign({},process.env,{EXTRA:`STRIPE_SECRET_KEY=sk_test_abcdefghijkl STRIPE_WEBHOOK_SECRET=${WH} STRIPE_API_BASE=${M} MOCKSEND=1`}),stdio:'ignore'});
  await login(P,'p','s@n.co.uk');
  const cat=(await api(P,'p','/api/catalog')).j.catalog;cat.billing={promoCodes:true,autoTax:true};ck('owner sets VAT and promo codes',(await api(P,'p','/api/catalog',{method:'PUT',body:{catalog:cat}})).j.catalog.billing.autoTax===true);
  const mk=(await api(P,'p','/api/licenses',{method:'POST',body:{company:'Customer Co Ltd',plan:'small',currency:'EUR',contact:'buyer@example.com'}})).j;const LID=mk.license.id;
@@ -59,6 +60,11 @@ const lic=async id=>((await api(P,'p','/api/licenses')).j.licenses||[]).find(l=>
  // 7–8. failure then retry
  await hook({id:'evt_3',type:'invoice.payment_failed',data:{object:{id:'in_2',subscription:'sub_1',amount_due:29990,currency:'eur',next_payment_attempt:Math.floor(Date.now()/1000)+3*86400}}});
  l=await lic(LID);ck('failed payment marks past due',l.subStatus==='past_due'&&l.invoices[0].status==='failed');
+ {const sent=()=>{try{return JSON.parse(require('fs').readFileSync('/tmp/sent.json','utf8')).filter(x=>/resend/.test(x.to)).map(x=>({body:JSON.parse(x.body)})).filter(x=>/didn’t go through/.test(x.body.subject||''))}catch(e){return []}};const em=sent();const e1=em[em.length-1]||{body:{}};
+  ck('the billing contact is emailed about the failed payment',em.length===1&&JSON.stringify(e1.body.to)==='["buyer@example.com"]'&&/didn’t go through/.test(e1.body.subject)&&/EUR 299\.90/.test(e1.body.html)&&/try your card again/.test(e1.body.html),e1.body);
+  await hook({id:'evt_3',type:'invoice.payment_failed',data:{object:{id:'in_2',subscription:'sub_1',amount_due:29990,currency:'eur',next_payment_attempt:Math.floor(Date.now()/1000)+3*86400}}});
+  ck('a repeated event does not email twice',sent().length===1);
+  const lg=JSON.stringify((await lic(LID)).billLog||[]);ck('the reminder is in the billing history',/Payment reminder emailed/.test(lg),lg.slice(0,300));}
  ck('customer told about failure',(await cview()).status==='past_due');
  await hook({id:'evt_4',type:'invoice.paid',data:{object:{id:'in_2',subscription:'sub_1',amount_paid:29990,currency:'eur',charge:'ch_2',lines:{data:[{period:{end:end+30*86400}}]}}}});
  l=await lic(LID);ck('retry succeeds and clears the failure',l.subStatus==='active'&&l.failCount===0&&l.invoices.find(x=>x.id==='in_2').status==='paid');
