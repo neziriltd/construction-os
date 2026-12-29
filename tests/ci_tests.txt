@@ -166,3 +166,4 @@ calcpkg_test
 civsvc_test
 aligncheck_test
 floodwall_test
+sprinkler_test
