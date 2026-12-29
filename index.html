@@ -30432,5 +30432,45 @@ const _r=render;render=function(){const x=_r.apply(this,arguments);try{if(S.view
 })();
 </script>
 
+<script>
+/* ---------- OWNERSHIP 10: sales pipeline ----------
+   👑 Ownership Centre → 📈 Sales pipeline (provider only): deals for selling Construction-OS by stage (lead, qualified, demo, proposal,
+   won, lost) with value, plan, owner, next step and date, linked to the customer's licence once won; won this month against the
+   monthly target per currency; renewals due in the next 60 days and upsell candidates from real licences. From /api/licenses/pipeline. */
+(()=>{let SP=null;
+async function spLoad(){try{const r=await fetch('/api/licenses/pipeline',{credentials:'same-origin'});SP=r.ok?await r.json():{err:(await r.json().catch(()=>({}))).error||'Not available here'}}catch(e){SP={err:'Needs the live server'}}if(S.view==='salespipe')render(true)}
+const SN={lead:'Lead',qualified:'Qualified',demo:'Demo',proposal:'Proposal',won:'Won',lost:'Lost'};
+const money=(v,c)=>{try{return new Intl.NumberFormat('en-GB',{style:'currency',currency:c,maximumFractionDigits:0}).format(v)}catch(e){return c+' '+v}};
+const D=t=>t?new Date(t).toLocaleDateString('en-GB',{day:'numeric',month:'short'}):'';
+function vSalespipe(){const T='📈 Sales pipeline';if(SP===null){spLoad();return `<h1>${T}</h1><div class="empty"><span class="spin"></span></div>`}
+ if(SP.err)return `<h1>${T}</h1><div class="note">${esc(SP.err)}</div>`;const ed=SP.canEdit;
+ const curs=[...new Set([...Object.keys(SP.targets||{}),...Object.keys(SP.wonThisMonth||{}),...Object.keys(SP.openValue||{})])];if(!curs.length)curs.push('GBP');
+ const card=x=>`<div class="card" style="margin-bottom:6px;cursor:${ed?'pointer':'default'}" ${ed?`data-act="spEdit" data-id="${esc(x.id)}"`:''}><b>${esc(x.company)}</b><div class="small">${money(x.value||0,x.cur)}${x.plan?' · '+esc(x.plan):''}${x.owner?' · '+esc(x.owner):''}</div>${x.next?`<div class="small">➡ ${esc(x.next)}${x.due?' · '+D(x.due):''}</div>`:''}${x.lid?`<div class="small">🔗 Licence ${esc(((SP.licences||[]).find(l=>l.id===x.lid)||{}).company||x.lid)}</div>`:''}</div>`;
+ return `<h1>${T} ${ed?'<button class="btn pri sm" data-act="spEdit" style="float:right">＋ New deal</button>':''}</h1><div class="sub">Selling Construction-OS: every deal from first contact to a signed customer, linked to their licence when won.</div>
+ <div class="mt" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:8px">${curs.map(c=>{const t=(SP.targets||{})[c],w=(SP.wonThisMonth||{})[c]||0;return `<div class="card"><div class="small">Won this month · ${esc(c)}</div><div style="font-size:22px;font-weight:700">${money(w,c)}</div><div class="small">${t!=null?'Target '+money(t,c)+' · '+Math.round(100*w/Math.max(1,t))+'%':'No target set'} · open ${money((SP.openValue||{})[c]||0,c)}</div></div>`}).join('')}</div>
+ ${ed?`<div class="row mt small" style="gap:6px;flex-wrap:wrap"><span>Monthly target</span><input class="in" id="sp_tc" style="width:80px" value="${esc(curs[0])}" maxlength="3"><input class="in" id="sp_tv" style="width:140px" placeholder="Amount (empty = none)"><button class="btn sm" data-act="spTarget">Set target</button></div>`:''}
+ <div style="overflow:auto"><div class="mt" style="display:grid;grid-template-columns:repeat(6,minmax(180px,1fr));gap:8px;min-width:1100px">${SP.stages.map(st=>{const L=SP.deals.filter(x=>x.stage===st);return `<div><div class="small" style="font-weight:700;margin-bottom:6px">${SN[st]} (${L.length})</div>${L.map(card).join('')||'<div class="small" style="color:var(--mute)">–</div>'}</div>`}).join('')}</div></div>
+ <h2 class="mt">🔁 Renewals in the next 60 days</h2>${SP.renewals.length?`<div class="list">${SP.renewals.map(r=>`<div class="item"><div class="grow"><div class="t">${esc(r.company)}</div><div class="meta">${esc(r.plan||'')} · paid until ${D(r.paidUntil)}${r.cancelling?' · ⚪ cancelling':''}</div></div></div>`).join('')}</div>`:'<div class="small">None due.</div>'}
+ <h2 class="mt">⬆ Upsell candidates</h2>${SP.upsell.length?`<div class="list">${SP.upsell.map(r=>`<div class="item"><div class="grow"><div class="t">${esc(r.company)}</div><div class="meta">${esc(r.why)}</div></div>${ed?`<button class="btn sm" data-act="spFrom" data-l="${esc(r.id)}" data-c="${esc(r.company)}">＋ Deal</button>`:''}</div>`).join('')}</div>`:'<div class="small">None right now.</div>'}<div style="height:90px"></div>`}
+function spSheet(x){x=x||{};sheet(`<h2>${x.id?'Edit deal':'New deal'}</h2>
+ <label class="small">Company<input class="in" id="sp_co" value="${esc(x.company||'')}"></label><label class="small">Contact<input class="in" id="sp_ct" value="${esc(x.contact||'')}"></label>
+ <div class="row" style="gap:6px"><label class="small grow">Stage<select class="in" id="sp_st">${SP.stages.map(s=>`<option value="${s}" ${s===(x.stage||'lead')?'selected':''}>${SN[s]}</option>`).join('')}</select></label><label class="small">Value / month<input class="in" id="sp_v" type="number" min="0" value="${x.value||''}" style="width:120px"></label><label class="small">Currency<input class="in" id="sp_cu" maxlength="3" value="${esc(x.cur||'GBP')}" style="width:70px"></label></div>
+ <div class="row" style="gap:6px"><label class="small grow">Plan<input class="in" id="sp_pl" value="${esc(x.plan||'')}"></label><label class="small grow">Owner<input class="in" id="sp_ow" value="${esc(x.owner||'')}"></label></div>
+ <div class="row" style="gap:6px"><label class="small grow">Next step<input class="in" id="sp_nx" value="${esc(x.next||'')}"></label><label class="small">By<input class="in" id="sp_du" type="date" value="${x.due?new Date(x.due).toISOString().slice(0,10):''}"></label></div>
+ <label class="small">Linked licence<select class="in" id="sp_li"><option value="">– none –</option>${(SP.licences||[]).map(l=>`<option value="${esc(l.id)}" ${l.id===x.lid?'selected':''}>${esc(l.company)}</option>`).join('')}</select></label>
+ <label class="small">Notes<textarea class="in" id="sp_no" rows="3">${esc(x.notes||'')}</textarea></label>
+ <div class="row mt" style="gap:6px"><button class="btn pri" data-act="spSave" data-id="${esc(x.id||'')}">Save</button>${x.id?`<button class="btn" data-act="spDel" data-id="${esc(x.id)}">Delete</button>`:''}<button class="btn" data-act="closeSheet">Cancel</button></div>`)}
+const post=async b=>{const r=await fetch('/api/licenses/pipeline',{method:'POST',credentials:'same-origin',headers:{'content-type':'application/json'},body:JSON.stringify(b)});const j=await r.json().catch(()=>({}));if(!r.ok)throw new Error(j.error||'Not saved');SP=j;render(true)};
+Object.assign(H,{spEdit:t=>spSheet(t.dataset.id?SP.deals.find(x=>x.id===t.dataset.id):null),spFrom:t=>spSheet({company:t.dataset.c,lid:t.dataset.l,stage:'qualified'}),
+ spSave:async t=>{const v=id=>($('#'+id)||{}).value;try{await post({deal:{id:t.dataset.id||undefined,company:v('sp_co'),contact:v('sp_ct'),stage:v('sp_st'),value:v('sp_v'),cur:String(v('sp_cu')||'').toUpperCase(),plan:v('sp_pl'),owner:v('sp_ow'),next:v('sp_nx'),due:v('sp_du'),lid:v('sp_li'),notes:v('sp_no')}});closeSheet();toast('Saved')}catch(e){toast(e.message)}},
+ spDel:async t=>{if(!confirm('Delete this deal?'))return;try{await post({deal:{id:t.dataset.id,remove:true}});closeSheet();toast('Deleted')}catch(e){toast(e.message)}},
+ spTarget:async()=>{try{await post({targets:{[String($('#sp_tc').value||'').toUpperCase()]:$('#sp_tv').value}});toast('Target saved')}catch(e){toast(e.message)}}});
+window.vSalespipe=vSalespipe;
+SEC_ADD.push(['salespipe','📈','Sales pipeline – deals, targets, renewals and upsell']);Object.assign(SEC_V,{salespipe:'Ownership Centre'});Object.assign(VIEW_MOD,{salespipe:'__admin'});Object.assign(PARENT,{salespipe:'ownc'});Object.assign(APPS,{salespipe:['📈','Sales pipeline']});
+{const _m=sideMod;sideMod=function(v){if(v==='salespipe')return '__admin';return _m.apply(this,arguments)}}
+{const _h=vHome;vHome=function(){if(S.view==='salespipe')return vSalespipe();return _h.apply(this,arguments)}}
+})();
+</script>
+
 </body>
 </html>
