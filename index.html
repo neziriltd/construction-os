@@ -30167,5 +30167,29 @@ const i=CL.findIndex(x=>x.id===CALC.id);if(i>=0)CL.splice(i,1,CALC);else CL.push
 })();
 </script>
 
+<script>
+/* ---------- OWNERSHIP 2: platform roles ----------
+   On the provider's own Construction-OS the owner alone controls prices, customers and revenue. The owner can hand named
+   areas to a manager or administrator – a platform executive (revenue, customers) or a platform administrator (deployments,
+   health, support) – or tick areas one by one. Admin rights alone never include them. Everything is checked on the server. */
+(()=>{let PR=null;
+async function prLoad(){try{const r=await fetch('/api/platroles',{credentials:'same-origin'});PR=r.ok?await r.json():{err:(await r.json().catch(()=>({}))).error||'Not available here'}}catch(e){PR={err:'Needs the live server'}}if(S.view==='platroles')render(true)}
+function vPlatroles(){const T='🎖 Platform roles';if(PR===null){prLoad();return `<h1>${T}</h1><div class="empty"><span class="spin"></span></div>`}
+ if(PR.err)return `<h1>${T}</h1><div class="note">${esc(PR.err)}</div>`;const A=PR.areas||{},P=PR.presets||{};
+ if(!PR.people)return `<h1>${T}</h1><div class="sub">Areas of the platform the owner has handed to you.</div><div class="list mt">${(PR.mine||[]).map(a=>`<div class="item"><span>✅</span><div class="grow">${esc(A[a]||a)}</div></div>`).join('')||'<div class="empty">None – the platform owner controls prices, customers and revenue.</div>'}</div>`;
+ const rows=PR.people.filter(u=>u.level!=='owner'&&u.status!=='removed').map(u=>{const can=['admin','member'].includes(u.level);return `<tr><td><b>${esc(u.name)}</b><div class="small" style="color:var(--mute)">${esc(u.login)} · ${esc(u.levelName||u.level)}</div></td>${Object.keys(A).map(a=>`<td style="text-align:center"><input type="checkbox" class="prchk" data-u="${esc(u.id)}" data-a="${a}" ${u.plat.includes(a)?'checked':''} ${can?'':'disabled'} style="width:20px;height:20px"></td>`).join('')}<td>${can?`<button class="btn sm" data-act="prPreset" data-u="${esc(u.id)}" data-p="exec">Executive</button> <button class="btn sm" data-act="prPreset" data-u="${esc(u.id)}" data-p="padmin">Platform admin</button> <button class="btn sm" data-act="prPreset" data-u="${esc(u.id)}" data-p="none">None</button>`:'<span class="small">Needs a manager or administrator login</span>'}</td></tr>`}).join('');
+ return `<h1>${T}</h1><div class="sub">You control Construction-OS. Administrators run their own company tools but never get prices, customers or revenue unless you hand them an area here. Every change is recorded in the activity log.</div>
+ <div class="note mt">👑 <b>Executive</b> = ${(P.exec||[]).map(a=>esc(A[a])).join(', ')}. 🛠 <b>Platform administrator</b> = ${(P.padmin||[]).map(a=>esc(A[a])).join(', ')}.</div>
+ <div style="overflow:auto"><table class="tbl mt" style="min-width:900px"><tr><th>Person</th>${Object.values(A).map(n=>`<th style="font-size:12px">${esc(n)}</th>`).join('')}<th>Quick set</th></tr>${rows||`<tr><td colspan="9"><div class="empty">No other people yet.</div></td></tr>`}</table></div><div style="height:90px"></div>`}
+async function prSave(id,areas){try{const r=await fetch('/api/platroles',{method:'POST',credentials:'same-origin',headers:{'content-type':'application/json'},body:JSON.stringify({id,areas})});const j=await r.json();if(!r.ok)throw new Error(j.error||'Not saved');const u=PR.people.find(x=>x.id===id);if(u)u.plat=j.plat;toast('Saved');render(true)}catch(e){toast(e.message);prLoad()}}
+document.addEventListener('change',e=>{const t=e.target;if(!t||!t.classList||!t.classList.contains('prchk')||!PR||!PR.people)return;const u=PR.people.find(x=>x.id===t.dataset.u);if(!u)return;const s=new Set(u.plat);t.checked?s.add(t.dataset.a):s.delete(t.dataset.a);prSave(u.id,[...s])});
+Object.assign(H,{prPreset:t=>{const p=t.dataset.p;prSave(t.dataset.u,p==='none'?[]:(PR.presets[p]||[]).slice())}});
+window.vPlatroles=vPlatroles;window.prLoad=prLoad;
+SEC_ADD.push(['platroles','🎖','Platform roles – executives and platform administrators']);Object.assign(SEC_V,{platroles:'Ownership Centre'});Object.assign(VIEW_MOD,{platroles:'__admin'});Object.assign(PARENT,{platroles:'ownc'});Object.assign(APPS,{platroles:['🎖','Platform roles']});
+{const _m=sideMod;sideMod=function(v){if(v==='platroles')return '__admin';return _m.apply(this,arguments)}}
+{const _h=vHome;vHome=function(){if(S.view==='platroles')return vPlatroles();return _h.apply(this,arguments)}}
+})();
+</script>
+
 </body>
 </html>
