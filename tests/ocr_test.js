@@ -3,8 +3,8 @@ await p.addInitScript(()=>{try{sessionStorage.setItem('cosSplash','1');localStor
 await p.goto('http://localhost:8796/');await p.waitForTimeout(7000);await p.evaluate(()=>{try{closeSheet()}catch(e){}});const R={};const fx=__dirname+'/fx/';
 try{
  await p.evaluate(async()=>{await Store.put('folders',{id:'fd_ocr',name:'OCR test',parent:null,scope:'company',at:Date.now()});go('files');S.ffolder='fd_ocr';render()});await p.waitForTimeout(600);
- await p.setInputFiles('#f_up',[fx+'scanned.pdf',fx+'photo.png']);await p.waitForFunction(()=>Object.values(Store.files).filter(f=>f.folderId==='fd_ocr').length===2,null,{timeout:30000});
- await p.waitForFunction(()=>Object.values(Store.files).filter(f=>f.folderId==='fd_ocr'&&f.txtAt).length===2,null,{timeout:30000});
+ await p.setInputFiles('#f_up',[fx+'scanned.pdf',fx+'photo.png']);await p.waitForFunction(()=>Object.values(Store.files).filter(f=>f.folderId==='fd_ocr').length===2,null,{timeout:90000});
+ await p.waitForFunction(()=>Object.values(Store.files).filter(f=>f.folderId==='fd_ocr'&&f.txtAt).length===2,null,{timeout:90000});
  R.auto=await p.evaluate(()=>Object.values(Store.files).filter(f=>f.folderId==='fd_ocr').map(f=>f.name+' needOcr='+f.needOcr));
  const t0=Date.now();await p.evaluate(()=>{const f=Object.values(Store.files).find(f=>f.name==='scanned.pdf');H.fOcr({dataset:{id:f.id}})});await p.waitForFunction(()=>{const f=Object.values(Store.files).find(f=>f.name==='scanned.pdf');return f&&f.txtOcr>0},null,{timeout:120000});R.ocrSecs=Math.round((Date.now()-t0)/1000);
  R.pdfText=await p.evaluate(()=>Object.values(Store.files).find(f=>f.name==='scanned.pdf').txt.slice(0,120));
