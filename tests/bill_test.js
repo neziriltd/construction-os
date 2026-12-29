@@ -74,6 +74,9 @@ const lic=async id=>((await api(P,'p','/api/licenses')).j.licenses||[]).find(l=>
  ck('upgrade confirmed by Stripe event',(await lic(LID)).plan==='large');
  await fetch(M+'/reset');const dn=await api(C,'c','/api/billing/change',{method:'POST',body:{plan:'sole',period:'month'}});L=await stripeLog();const d2=L.find(x=>x.path==='/v1/subscriptions/sub_1'&&x.method==='POST')||{body:{}};
  ck('downgrade credits the unused part',dn.j.upgrade===false&&d2.body.proration_behavior==='create_prorations',[dn.j,d2.body]);
+ // 8b. every three months: Stripe bills three months at a time
+ await fetch(M+'/reset');const qn=await api(C,'c','/api/billing/change',{method:'POST',body:{plan:'sole',period:'quarter'}});L=await stripeLog();const q3=L.find(x=>x.path==='/v1/subscriptions/sub_1'&&x.method==='POST')||{body:{}};
+ ck('every 3 months is billed as three months at a time',qn.s===200&&qn.j.quote&&qn.j.quote.period==='quarter'&&q3.body['items[0][price_data][recurring][interval]']==='month'&&q3.body['items[0][price_data][recurring][interval_count]']==='3'&&Math.abs(qn.j.quote.amount-qn.j.quote.monthly*3)<0.01,[qn.j,q3.body]);
  // 9. cancel and reactivate (owner only)
  await fetch(M+'/reset');ck('owner can cancel at period end',(await api(C,'c','/api/billing/cancel',{method:'POST',body:{}})).j.pending===true&&(await stripeLog()).some(x=>x.body.cancel_at_period_end==='true'));
  await hook({id:'evt_7',type:'customer.subscription.updated',data:{object:{id:'sub_1',status:'active',cancel_at_period_end:true,metadata:{}}}});
