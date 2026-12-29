@@ -161,7 +161,7 @@ The customer's site reads its plan from the provider every hour and keeps workin
 
 Manual set-up without a provider still works: `COS_PLAN`, `COS_ADDONS`, `COS_PAID_UNTIL`, `COS_TRIAL_END`, `COS_SEATS`, `COS_STORAGE_TB`, `COS_SALES_EMAIL`.
 
-Storage, logins and renewal are enforced by the server. See [docs/16-plans-and-billing.md](docs/16-plans-and-billing.md).
+Storage starts at 10 TB on every plan and goes up to unlimited (leave storage empty, or sell the “Unlimited storage” add-on); the provider’s own account always has unlimited storage. Storage, logins and renewal are enforced by the server. See [docs/16-plans-and-billing.md](docs/16-plans-and-billing.md).
 
 ---
 © 2026 Saimir Neziri. All rights reserved – see LICENSE.txt. Proprietary software: viewing this code does not give any right to copy or reuse it.

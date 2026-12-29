@@ -13,6 +13,13 @@ try{
  cat=(await api('catalog',{method:'PUT',body:{catalog:cat}})).j.catalog;
  ck('owner price changes are saved',cat.addons.eng_dwg.price===59&&cat.addons.eng_dwg.status==='ready'&&cat.addons.eng_dwg.on===true&&cat.addons.storage10.price===120,cat.addons.eng_dwg);
  ck('owner adds a new add-on',cat.addons.drone&&cat.addons.drone.price===650&&cat.addons.drone.group==='Site services');
+ // storage: plans start at 10 TB, an unlimited storage add-on is for sale, and the owner can type unlimited or a number
+ ck('unlimited storage add-on on sale',cat.addons.storage_unl&&cat.addons.storage_unl.unlimited===true&&cat.addons.storage_unl.type==='storage'&&cat.addons.storage_unl.on!==false,cat.addons.storage_unl);
+ cat.plans.personal.tb=5;cat.plans.small.tb='';cat.addons.big={n:'Big pack',type:'storage',amount:'unlimited',price:500,on:true};cat.addons.storage_unl.amount='20';
+ cat=(await api('catalog',{method:'PUT',body:{catalog:cat}})).j.catalog;
+ ck('a plan below 10 TB is raised to 10; empty means unlimited',cat.plans.personal.tb===10&&cat.plans.small.tb===null,[cat.plans.personal.tb,cat.plans.small.tb]);
+ ck('typing unlimited makes a storage pack unlimited; typing a number makes it a fixed pack',cat.addons.big.unlimited===true&&cat.addons.storage_unl.unlimited===false&&cat.addons.storage_unl.amount===20,[cat.addons.big,cat.addons.storage_unl]);
+ cat.addons.storage_unl.amount='unlimited';cat.plans.small.tb=15;cat=(await api('catalog',{method:'PUT',body:{catalog:cat}})).j.catalog;
  // customer with agreed prices
  const mk=(await api('licenses',{method:'POST',body:{company:'Agreed Price Ltd',plan:'small',currency:'GBP',addons:['support','eng_dwg','eng_fea','bim'],adPrice:{support:60,bim:50,'BAD KEY':5,eng_dwg:''}}})).j;const id=mk.license.id;
  ck('agreed prices stored, bad entries dropped',JSON.stringify(mk.license.adPrice)===JSON.stringify({support:60,bim:50}),mk.license.adPrice);
