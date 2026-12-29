@@ -169,3 +169,4 @@ floodwall_test
 sprinkler_test
 pumpsel_test
 stack_test
+fixtures_test
