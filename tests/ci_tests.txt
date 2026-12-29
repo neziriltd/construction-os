@@ -167,3 +167,4 @@ civsvc_test
 aligncheck_test
 floodwall_test
 sprinkler_test
+pumpsel_test

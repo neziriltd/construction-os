@@ -25406,7 +25406,7 @@ const ENGAPPS=[
    ['Plumbing','Domestic water~p~calcs~Pipe sizes and pressure loss, hot water heat-up, mixing and heater power, cold water storage;Hot water~y~calcs~Heat-up time and storage temperature check; outlet mixing, instantaneous heater power and draw-off volume;Cold water~p~calcs~Cold water storage and pipe sizing;Wastewater~y~calcs~Design flow from discharge units (K√ΣDU plus continuous flows) and the smallest drain half full by Colebrook–White;Soil and vent systems~p~calcs~Wastewater drain sizing; stack and vent sizing not yet;Water storage~y~calcs~Cold water storage volume from occupants, daily use and days held, with tank size and freeboard;Pipe sizing~y~calcs~Smallest bore for a velocity, pressure loss, pump suction (NPSH) and water main networks;Pumps~y~calcs~Pump power, motor size and suction NPSH;Plumbing fixtures~n'],
    ['Fire engineering','Fire alarm coordination~p~calcs~Detector count for an area; no system design yet;Detection systems~y~calcs~Point detector count for rooms (square grid) and corridors from the coverage radius of the system standard;Fire suppression~p~calcs~Sprinklers: design density and area by hazard class (editable BS EN 12845 table), heads operating, remote head pressure, pipe friction, pump duty and tank – a first sizing, not the full hydraulic calculation;Fire protection interfaces~n;Fire strategy coordination~n;Fire safety documentation~p~doclib~Fire documents in C-OS HSEQ'],
    ['Building performance','Energy modelling~n;Thermal calculations~y~calcs~Room heat loss, U-values, radiator and heat source sizing, cooling load;Lighting calculations~y~calcs~Lumen method and point-by-point illuminance and uniformity;Ventilation calculations~y~calcs~Air changes, per-person rates, CO₂ dilution, duct size and pressure loss;Equipment efficiency~y~calcs~Power factor correction; running cost, carbon and payback of efficiency upgrades and speed drives;Sustainability assessments~p~reg:carbon~Carbon & energy register'],
-   ['MEP AI','Assist equipment selection~n;Suggest routing alternatives~n;Identify model conflicts~y~cadlist~CLASH finds services that overlap or come too close to structure or each other in the 3D model;Prepare equipment schedules~p~reg:asset~From the asset register;Analyse system information~n;Generate technical reports~n']]},
+   ['MEP AI','Assist equipment selection~y~calcs~Pump selection: your catalogue curves matched to the duty with margin and oversize limits, operating point on the system curve, absorbed power and price, ranked;Suggest routing alternatives~n;Identify model conflicts~y~cadlist~CLASH finds services that overlap or come too close to structure or each other in the 3D model;Prepare equipment schedules~p~reg:asset~From the asset register;Analyse system information~n;Generate technical reports~n']]},
  {id:'eng3d',ic:'🧊',n:'C-OS 3D & BIM AI™',p:'3D models, BIM coordination, assets and digital twin, and construction plant in 3D.',
   open:[['bim','🧊','3D BIM models'],['reg:models','⚠','BIM models & clash log'],['reg:assets','🏢','Building assets (FM)'],['reg:iot','📡','Sensors & building monitoring'],['reg:wo','🛠','Work orders & helpdesk'],['reg:props','🏠','Properties & leases']],
   S:[['3D viewer','View cube~y~bim~Clickable faces, edges and corners; follows the camera as you orbit; Home view;Standard views~y~bim;Isometric views~y~bim;Shaded mode~y~bim;Wireframe~y~bim~Edges;X-ray~y~bim;Section planes~y~bim;Section boxes~y~bim~Six-sided section box with sliders;Exploded views~y~bim;Model tree~y~bim;Model search~y~bim;Object properties~y~bim;Object colours~y~bim;Walkthrough mode~y~bim'],
@@ -29958,6 +29958,39 @@ const CALC={id:'sprinkler',cat:'MEP',ic:'🧯',n:'Sprinklers – heads, pressure
   if(!covOk)rows.push(['More than '+F(maxc,0)+' m² per head – add heads','','','bad']);if(vel>6)rows.push(['Velocity over 6 m/s – increase the pipe size','','','bad']);
   return {rows,pass:covOk&&vel<=6,fx:'Design flow = density (mm/min) × area (m²) in l/min; remote head flow = density × coverage; P = (Q ÷ K)² bar.\nFriction (EN 12845 form): p = 6.05 × 10⁵ · L · Q^1.85 ÷ (C^1.85 · d^4.87) bar, Q in l/min, d in mm; static 0.0981 bar per metre.\nA first sizing: the installed layout needs the full hydraulic calculation by an accredited sprinkler designer.'}}};
 const i=CL.findIndex(x=>x.id===CALC.id);if(i>=0)CL.splice(i,1,CALC);else CL.push(CALC);CL_BY[CALC.id]=CALC;window.MEP3={row};
+})();
+</script>
+
+<script>
+/* ---------- MEP 4: equipment selection – pumps from your catalogue ----------
+   The duty (flow and head) is matched against pump curves you paste from the makers' data: each curve is a few flow:head points,
+   read by straight lines between them. A pump suits when its head at the duty flow is at least the duty head plus your margin and not
+   more than your oversize limit; it is then trimmed to the duty along the system curve H = Hs + (Hd − Hs)·(Q ÷ Qd)², giving the actual
+   operating point. Suitable pumps are ranked by absorbed power P = ρ·g·Q·H ÷ η, then price. Catalogue data and the maker's selection
+   software stay the final word. */
+(()=>{if(typeof CL==='undefined')return;
+const F=(x,d)=>Number(x).toFixed(d);
+const headAt=(pts,q)=>{for(let i=0;i+1<pts.length;i++){const [q1,h1]=pts[i],[q2,h2]=pts[i+1];if(q>=q1-1e-9&&q<=q2+1e-9)return h1+(h2-h1)*(q-q1)/(q2-q1)}return null};
+function opPoint(pts,Hs,Qd,Hd){/* intersection of pump curve and system curve by bisection on the pump curve range */const sys=q=>Hs+(Hd-Hs)*Math.pow(q/Qd,2);let a=pts[0][0],b=pts[pts.length-1][0];
+ const f=q=>headAt(pts,q)-sys(q);if(f(a)*f(b)>0)return null;for(let i=0;i<60;i++){const m=(a+b)/2;if(f(a)*f(m)<=0)b=m;else a=m}const q=(a+b)/2;return {q,h:headAt(pts,q)}}
+const DEMO='P-A 40-160, 0:24, 3:22, 6:18, 9:12, 62, 640\nP-B 50-160, 0:28, 4:26, 8:22, 12:15, 68, 780\nP-C 50-200, 0:38, 5:36, 10:31, 15:22, 70, 1150\nP-D 32-125, 0:16, 2:15, 4:12, 6:8, 55, 420';
+const CALC={id:'pumpsel',cat:'MEP',ic:'⚙',n:'Equipment selection – pumps from your catalogue',d:'Pumps that meet the duty with your margin, their operating point on the system curve, power and price, ranked.',
+ i:[['qd','Duty flow','l/s',6],['hd','Duty head','m',20],['hs','Static head (system curve at zero flow)','m',8],['mg','Margin on head','%',5],['ov','Most oversize on head allowed','%',30],
+  ['cat','Pump curves – one per line: model, flow:head points (l/s:m), efficiency at duty %, price £','',DEMO,{t:'text'}]],
+ run:v=>{const Qd=+v.qd,Hd=+v.hd,Hs=+v.hs||0,mg=(+v.mg||0)/100,ov=(+v.ov||30)/100;if(!(Qd>0&&Hd>0&&Hs<Hd))return {rows:[['Give the duty flow and head (static head below the duty head)','','','bad']],pass:false};
+  const L=String(v.cat||'').split(/\r?\n/).map(l=>l.split(/[,;\t]+/).map(s=>s.trim())).filter(a=>a[0]);const out=[],rows=[];
+  L.forEach(a=>{const pts=a.slice(1).filter(s=>/:/.test(s)).map(s=>s.split(':').map(Number)).filter(p=>p.every(isFinite)).sort((x,y)=>x[0]-y[0]);const rest=a.slice(1).filter(s=>!/:/.test(s)).map(Number);
+   const eff=(rest[0]||60)/100,price=rest[1]||0;if(pts.length<2){rows.push(['⚠ '+a[0]+': give at least two flow:head points','','','bad']);return}
+   const h=headAt(pts,Qd);if(h==null){out.push({m:a[0],fit:false,why:'duty flow beyond its curve'});return}
+   const need=Hd*(1+mg),fit=h>=need-1e-9&&h<=Hd*(1+ov)+1e-9;const op=opPoint(pts,Hs,Qd,Hd);const P=op?1000*9.81*op.q/1000*op.h/eff/1000:null;
+   out.push({m:a[0],h,fit,why:h<need?'head '+F(h,1)+' m – short of '+F(need,1)+' m':h>Hd*(1+ov)?'head '+F(h,1)+' m – more than '+F(ov*100,0)+' % oversize':'',op,P,price,eff})});
+  const ok=out.filter(o=>o.fit).sort((x,y)=>(x.P||1e9)-(y.P||1e9)||x.price-y.price);
+  rows.push(['Duty',F(Qd,2)+' l/s at '+F(Hd,1)+' m (+'+F(mg*100,0)+' %), static '+F(Hs,1)+' m','']);
+  ok.forEach((o,i)=>rows.push([(i+1)+'. '+o.m,'head at duty '+F(o.h,1)+' m · runs at '+(o.op?F(o.op.q,2)+' l/s, '+F(o.op.h,1)+' m':'–')+' · '+(o.P!=null?F(o.P,2)+' kW':'')+(o.price?' · £'+F(o.price,0):''),'','ok']));
+  out.filter(o=>!o.fit).forEach(o=>rows.push([o.m+' – not suitable',o.why,'','bad']));
+  rows.push(ok.length?['Suggested: '+ok[0].m,'lowest absorbed power that meets the duty','','ok']:['No pump in the list meets the duty – add larger pumps or check the duty','','','bad']);
+  return {rows,pass:!!ok.length,fx:'Head at the duty flow read along the pump curve (straight lines between your points); suitable when duty head × (1 + margin) ≤ head ≤ duty head × (1 + oversize).\nOperating point = where the pump curve meets the system curve H = Hs + (Hd − Hs)(Q/Qd)². Absorbed power P = ρ·g·Q·H ÷ η (kW, Q in m³/s).\nConfirm NPSH, motor size and the selection with the maker’s data.'}}};
+const i=CL.findIndex(x=>x.id===CALC.id);if(i>=0)CL.splice(i,1,CALC);else CL.push(CALC);CL_BY[CALC.id]=CALC;window.MEP4={headAt,opPoint};
 })();
 </script>
 
