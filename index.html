@@ -22902,7 +22902,7 @@ function vPvPay(){if(!prov()||!isAdm())return '<h1>💳 Card payments</h1><div c
  ${(R.failed||[]).length?`<div class="note mt">🔴 <b>Failed payments:</b> ${R.failed.map(f=>esc(f.company)+' ('+esc(f.status.replace('_',' '))+(f.tries?', '+f.tries+' tries':'')+')').join(' · ')} – Stripe retries automatically and emails the customer.</div>`:''}
  ${(R.disputes||[]).length?`<div class="note mt">⚠️ <b>Chargebacks to answer in Stripe:</b> ${R.disputes.map(d=>esc(d.company)+' – '+mm(d.dispute.amount,d.dispute.cur)+' ('+esc(d.dispute.reason)+(d.dispute.due?', reply by '+new Date(d.dispute.due).toLocaleDateString():'')+')').join(' · ')}</div>`:''}
  ${(R.fraud||[]).length?`<div class="note mt">🚩 <b>Fraud warnings:</b> ${R.fraud.map(f=>esc(f.company)).join(' · ')} – check the payment in Stripe and refund it if it wasn’t genuine.</div>`:''}
- ${(R.cancelling||[]).length?`<div class="small mt">⚪ Cancelling at the end of their period: ${R.cancelling.map(f=>esc(f.company)).join(' · ')}</div>`:''}`:''}
+ ${(R.cancelling||[]).length?`<div class="small mt">⚪ Cancelling at the end of their period: ${R.cancelling.map(f=>esc(f.company)).join(' · ')}</div>`:''}<h2 class="mt">🏦 Payouts</h2><div id="pv_po" class="small"><span class="spin"></span></div>`:''}
  <h2 class="mt">Settings</h2><div class="card mt"><label class="row small" style="gap:8px"><input type="checkbox" data-act="pvSet" data-k="autoTax" ${bs.autoTax?'checked':''} style="width:22px;height:22px"> Work out VAT / sales tax automatically (needs Stripe Tax switched on in Stripe → Tax)</label>
  <label class="row small mt" style="gap:8px"><input type="checkbox" data-act="pvSet" data-k="promoCodes" ${bs.promoCodes?'checked':''} style="width:22px;height:22px"> Let customers type a promotion code at checkout (codes you create in Stripe → Products → Coupons)</label></div>
  <h2 class="mt">Ways to pay</h2><div class="card mt small">Customers pay on Stripe’s own secure page, so card numbers never reach Construction-OS. Which ways appear depends on what you switch on in <b>Stripe → Settings → Payment methods</b> and on the customer’s country and currency: cards (Visa, Mastercard, American Express, debit and credit), Apple Pay and Google Pay, Link, Bacs Direct Debit (UK), SEPA Direct Debit (EU), ACH Direct Debit (US), PayPal, Klarna and other local methods where Stripe allows them for subscriptions. Direct Debits take a few days to clear – the plan shows “waiting to clear” until Stripe confirms. <br><br>Bank transfer by invoice still works for any customer: leave them on “Invoice”. GoCardless and Clearpay are not connected yet.</div>
@@ -30413,6 +30413,22 @@ window.vAiuse=vAiuse;
 SEC_ADD.push(['aiuse','🤖','AI usage – credits used, per person, allowance']);Object.assign(SEC_V,{aiuse:'Ownership Centre'});Object.assign(VIEW_MOD,{aiuse:'__admin'});Object.assign(PARENT,{aiuse:'ownc'});Object.assign(APPS,{aiuse:['🤖','AI usage']});
 {const _m=sideMod;sideMod=function(v){if(v==='aiuse')return '__admin';return _m.apply(this,arguments)}}
 {const _h=vHome;vHome=function(){if(S.view==='aiuse')return vAiuse();return _h.apply(this,arguments)}}
+})();
+</script>
+
+<script>
+/* ---------- OWNERSHIP 9: payouts ----------
+   👑 Provider Console → Card payments → 🏦 Payouts: money available and on its way in Stripe, and the last 20 payouts to your bank
+   with their state (paid, on the way, failed – with Stripe’s reason). Read live from Stripe through /api/licenses/payouts. */
+(()=>{let PO=null,at=0;
+const zd=new Set(['JPY','KRW','VND','CLP','UGX','XAF','XOF','ISK','PYG','RWF','KMF','GNF','DJF','BIF','MGA','VUV','XPF']);
+const m=(v,c)=>{try{return new Intl.NumberFormat('en-GB',{style:'currency',currency:c}).format(zd.has(c)?v:v/100)}catch(e){return c+' '+(zd.has(c)?v:(v/100).toFixed(2))}};
+const ST={paid:'✅ Paid into your bank',in_transit:'🚚 On the way',pending:'⏳ Waiting',failed:'🔴 Failed',canceled:'⚪ Cancelled'};
+function fill(){const el=document.getElementById('pv_po');if(!el)return;if(!PO){if(Date.now()-at>30000){at=Date.now();fetch('/api/licenses/payouts',{credentials:'same-origin'}).then(async r=>{PO=r.ok?await r.json():{err:(await r.json().catch(()=>({}))).error||'Not available'};fill()}).catch(()=>{PO={err:'Needs the live server'};fill()})}return}
+ if(PO.err){el.innerHTML=esc(PO.err);return}
+ el.innerHTML=`<div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:8px">${PO.available.map(a=>`<div class="card"><div class="small">Available ${esc(a.cur)}</div><b>${m(a.amount,a.cur)}</b></div>`).join('')}${PO.pending.map(a=>`<div class="card"><div class="small">On its way ${esc(a.cur)}</div><b>${m(a.amount,a.cur)}</b></div>`).join('')}</div>
+ ${PO.payouts.length?`<div class="list mt">${PO.payouts.map(p=>`<div class="item"><div class="grow"><div class="t">${m(p.amount,p.cur)} · ${ST[p.status]||esc(p.status)}</div><div class="meta">${p.arrival?'Arrives '+new Date(p.arrival).toLocaleDateString():''}${p.failure?' · '+esc(p.failure):''}</div></div></div>`).join('')}</div>`:'<div class="mt">No payouts yet.</div>'}<div class="mt">Payouts go to the bank account set in Stripe → Settings → Payouts.</div>`}
+const _r=render;render=function(){const x=_r.apply(this,arguments);try{if(S.view==='pvpay')setTimeout(fill,0)}catch(e){}return x};
 })();
 </script>
 

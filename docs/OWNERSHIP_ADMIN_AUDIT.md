@@ -95,6 +95,7 @@ This report only describes what the code and the checks show. Nothing is marked 
 4. **Phase 5 – Go-live & deployment:** ✅ done 29 Dec – release history from GitHub, approval record, rollback instructions, feature flags.
 5. **Phase 6 – System health:** ✅ done 29 Dec – uptime history, backup tile, incident list (queue monitoring not applicable).
 6. **Phases 7–9 – Catalogue, add-ons, subscriptions, payments:** Phase 7 add-on store ✅ done 29 Dec; bundles, country availability, quarterly / usage / AI-credit billing, credit notes, failed-payment emails, disputes.
+   Phase 9 payments: chargebacks with reply-by dates, failed payments and fraud warnings were already on Card payments; 29 Dec added 🏦 Payouts – money available and on its way, last 20 payouts with failures explained, read live from Stripe (`bill_test`).
 7. **Phases 10–12 – Sales, suppliers, global markets:** platform sales pipeline linked to licences, supplier commissions and payouts, country registry.
 8. **Phases 13–15 – AI, storage, security:** AI token and cost tracking with limits, storage allowances and cost report, privileged-access review.
 9. **Phases 16–17 – Administrator Centre and support:** live admin tiles, permission rules editor, ticket register.

@@ -337,6 +337,12 @@ async function licenseApi(req, env, db, parts, me, url) { if (!isProvider(env)) 
     { const e_ = addonErr(await catalogGet(db), licClean(Object.assign({ plan: 'trial', status: 'active' }, d))); if (e_) return J(400, { error: e_ }); }
     L[lid] = Object.assign(licClean(Object.assign({ plan: 'trial', status: 'active' }, d)), { id: lid, keyHash: await licHash(key), at: Date.now(), by: me.name || me.login }); await kvSet(db, 'licenses', L); return J(200, { license: pub(L[lid]), key }); }
   if (id === 'revenue' && req.method === 'GET') return J(200, payRevenue(L));
+  /* Payouts (Phase 9): money waiting in Stripe and the last payouts to the provider's bank – read straight from Stripe, nothing stored.
+     Owner, or someone given revenue. Bank details are never shown, only the bank's name and last four digits as Stripe gives them. */
+  if (id === 'payouts' && req.method === 'GET') { if (!platCan(env, me, 'revenue')) return J(403, { error: 'Only the owner, or someone the owner gave revenue to, can see payouts.' }); if (!stripeOn(env)) return J(503, { error: 'Card payments aren’t switched on.', code: 'billing_off' });
+    try { const [bal, po] = await Promise.all([stripe(env, 'balance', null, 'GET'), stripe(env, 'payouts?limit=20', null, 'GET')]); const m = a => (a || []).map(x => ({ cur: String(x.currency || '').toUpperCase(), amount: +x.amount || 0 }));
+      return J(200, { available: m(bal.available), pending: m(bal.pending), payouts: ((po && po.data) || []).map(p => ({ id: String(p.id || '').slice(0, 60), amount: +p.amount || 0, cur: String(p.currency || '').toUpperCase(), status: String(p.status || '').slice(0, 20), arrival: (+p.arrival_date || 0) * 1000, created: (+p.created || 0) * 1000, failure: p.failure_message ? String(p.failure_message).slice(0, 200) : '' })) }); }
+    catch (e) { return J(502, { error: 'Stripe couldn’t be reached – ' + String(e.message || e).slice(0, 120) }); } }
   const x = L[id]; if (!x) return J(404, { error: 'Customer not found' });
   if (parts[3] === 'invoices' && req.method === 'GET') return J(200, billHistory(x));
   if (parts[3] === 'quote' && req.method === 'GET') { const q = billQuote(await catalogGet(db), x, x.plan, ['year', 'quarter'].includes(url.searchParams.get('period')) ? url.searchParams.get('period') : 'month'); return J(q.error ? 400 : 200, q); }

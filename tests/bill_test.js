@@ -107,6 +107,8 @@ const lic=async id=>((await api(P,'p','/api/licenses')).j.licenses||[]).find(l=>
  await api(P,'a','/api/login',{method:'POST',body:{login:'adm@n.co.uk',password:np.password}});await api(P,'a','/api/password',{method:'POST',body:{password:'Secret123'}});await login(P,'a','adm@n.co.uk');
  ck('administrator signed in',(await api(P,'a','/api/me')).j.me&&(await api(P,'a','/api/me')).j.me.level==='admin');const ar=await api(P,'a','/api/licenses/'+LID+'/refund',{method:'POST',body:{invoice:'in_1',amount:100}});
  ck('administrator cannot refund (owner only)',ar.s===403||ar.s===401,ar.s);
+ {const po=await api(P,'p','/api/licenses/payouts');ck('owner sees money available and payouts from Stripe',po.s===200&&po.j.available.some(a=>a.cur==='EUR'&&a.amount===120000)&&po.j.payouts.length===2&&po.j.payouts[1].status==='failed'&&/closed/.test(po.j.payouts[1].failure),po);
+  ck('an administrator without revenue cannot see payouts',(await api(P,'a','/api/licenses/payouts')).s===403);}
  ck('administrator cannot issue credit notes (owner only)',[401,403].includes((await api(P,'a','/api/licenses/'+LID+'/credit',{method:'POST',body:{invoice:'in_1',amount:100}})).s));
  // chargeback and fraud warning
  await hook({id:'evt_10',type:'charge.dispute.created',data:{object:{id:'dp_1',charge:'ch_2',amount:29990,currency:'eur',reason:'fraudulent',status:'needs_response',evidence_details:{due_by:Math.floor(Date.now()/1000)+7*86400}}}});
@@ -135,6 +137,7 @@ const lic=async id=>((await api(P,'p','/api/licenses')).j.licenses||[]).find(l=>
   const pp=await page(P,'s@n.co.uk','pvpay');await pp.evaluate(()=>{const x=document.querySelector('[data-act="pvInv"]');x&&x.click()});await pp.waitForTimeout(800);const pt=await pp.evaluate(()=>document.body.innerText);
   ck('screen: owner sees money per currency',/Last 30 days/.test(pt)&&/EUR/.test(pt));ck('screen: owner sees chargebacks',/Chargebacks to answer/.test(pt));ck('screen: owner sees ways to pay',/Apple Pay and Google Pay/.test(pt));
   ck('screen: owner can refund from the invoice list',await pp.evaluate(()=>!!document.querySelector('[data-act="pvRefund"]')));
+  await pp.waitForTimeout(1500);const pt2=await pp.evaluate(()=>(document.getElementById('pv_po')||{}).innerText||'');ck('screen: owner sees payouts with a failed one explained',/Available EUR/.test(pt2)&&/Failed/.test(pt2)&&/closed/.test(pt2),pt2.slice(0,300));
   ck('screen: owner can issue a credit note from the invoice list',await pp.evaluate(()=>!!document.querySelector('[data-act="pvCredit"]')));
   ck('screen: customer sees credit notes',/Credit notes/.test(ct)&&/off your next bills/.test(ct),ct.slice(0,200));
  }finally{await b.close()}
