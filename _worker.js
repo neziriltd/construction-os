@@ -290,10 +290,14 @@ const platCan = (env, me, area) => { if (!isProvider(env)) return rank(me) >= 4;
 const PLAN_TB = 1e12, PLAN_GRACE = 7 * 864e5;
 const isProvider = env => !env.COS_PLAN && !(env.COS_LICENSE_KEY && env.COS_PROVIDER_URL);
 async function licFetch(env, db) { const c = await kvGet(db, 'lic_cache', null); if (c && Date.now() - c.at < 36e5) return c.d;
-  try { const r = await fetch(String(env.COS_PROVIDER_URL).replace(/\/+$/, '') + '/api/license/check', { headers: { 'x-cos-license': String(env.COS_LICENSE_KEY) } });
+  let use = ''; try { const u = await planUsage(db, null); use = JSON.stringify({ files: u.files, bytes: u.bytes }); } catch (e) {}
+  try { const r = await fetch(String(env.COS_PROVIDER_URL).replace(/\/+$/, '') + '/api/license/check', { headers: Object.assign({ 'x-cos-license': String(env.COS_LICENSE_KEY) }, use ? { 'x-cos-usage': use } : {}) });
     if (r.ok) { const d = await r.json(); await kvSet(db, 'lic_cache', { at: Date.now(), d }); return d; }
     if (r.status === 404 || r.status === 403) { const d = { revoked: true }; await kvSet(db, 'lic_cache', { at: Date.now(), d }); return d; } } catch (e) {}
   return c ? c.d : null; }
+/* A customer's storage allowance in TB from their licence: plan storage, any agreed override, plus storage add-ons (null = unlimited). */
+function licStorageTB(cat, l) { const P = cat.plans[l.plan] || cat.plans.trial || {}; let tb = l.tb === undefined || l.tb === '' ? (P.tb === undefined ? null : P.tb) : (l.tb === null || /^unlimited$/i.test(String(l.tb))) ? null : +l.tb;
+  for (const a of l.addons || []) { const A = cat.addons[a]; if (!A || A.on === false || A.status === 'planned' || A.type !== 'storage') continue; if (A.unlimited) tb = null; else if (tb !== null) tb += +A.amount || 0; } return tb; }
 async function planInfo(env, db) { const now = Date.now(); const ov = (v, d) => v === undefined || v === '' ? d : (v === null || /^unlimited$/i.test(String(v))) ? null : +v;
   let lic = null, cat, key, addons = [], seatsOv, tbOv, paidUntil = null, trialEnd = null, extra = {};
   if (env.COS_LICENSE_KEY && env.COS_PROVIDER_URL) { lic = await licFetch(env, db); if (lic && lic.revoked) return { key: 'revoked', provider: false, name: 'Licence not active', seats: null, tb: null, limitBytes: null, mods: '*', addons: [], expired: true, catalog: catMerge(null), source: 'licence' };
@@ -387,6 +391,19 @@ async function licenseApi(req, env, db, parts, me, url) { if (!isProvider(env)) 
     { const l_ = licClean(Object.assign({ plan: 'trial', status: 'active' }, d)); const e_ = addonErr(await catalogGet(db), l_) || await countryErr(db, l_); if (e_) return J(400, { error: e_ }); }
     L[lid] = Object.assign(licClean(Object.assign({ plan: 'trial', status: 'active' }, d)), { id: lid, keyHash: await licHash(key), at: Date.now(), by: me.name || me.login }); await kvSet(db, 'licenses', L); return J(200, { license: pub(L[lid]), key }); }
   if (id === 'revenue' && req.method === 'GET') return J(200, payRevenue(L));
+  /* Storage report (Ownership Phase 14): each customer's storage used (reported by their site with its hourly licence check) against
+     their allowance, and what it costs you to keep – at the price per GB per month you enter for your storage provider. Read: revenue
+     or customers; the price is changed by the owner or someone given revenue. */
+  if (id === 'storage') { const SC = await kvGet(db, 'storage_cost', { perGB: null, cur: 'USD' });
+    if (req.method === 'POST') { if (!platCan(env, me, 'revenue')) return J(403, { error: 'Only the owner, or someone given revenue, can change the storage price.' }); const d = await body(req, 2e3);
+      if (d.perGB !== undefined) { if (d.perGB === '' || d.perGB === null) SC.perGB = null; else if (isFinite(+d.perGB) && +d.perGB >= 0) SC.perGB = +d.perGB; else return J(400, { error: 'Enter the price per GB per month.' }); }
+      if (d.cur !== undefined) { if (!/^[A-Z]{3}$/.test(String(d.cur))) return J(400, { error: 'Use a three-letter currency, like USD.' }); SC.cur = d.cur; } await kvSet(db, 'storage_cost', SC); }
+    else if (req.method !== 'GET') return J(405, { error: 'Not allowed' });
+    const cat = await catalogGet(db); const GB = 1073741824; const rows = Object.values(L).filter(l => !l.deleted && !l.revoked).map(l => { const tb = licStorageTB(cat, l), used = l.storage ? l.storage.bytes : null;
+      return { id: l.id, company: l.company || l.id, plan: l.plan, allowanceTB: tb, usedBytes: used, files: l.storage ? l.storage.files : null, reportedAt: l.storage ? l.storage.at : null, pct: used != null && tb ? Math.round(1000 * used / (tb * PLAN_TB)) / 10 : null, cost: used != null && SC.perGB != null ? Math.round(100 * used / GB * SC.perGB) / 100 : null }; })
+      .sort((a, b) => (b.usedBytes || 0) - (a.usedBytes || 0));
+    const total = rows.reduce((a, r) => a + (r.usedBytes || 0), 0);
+    return J(200, { customers: rows, totalBytes: total, perGB: SC.perGB, cur: SC.cur, totalCost: SC.perGB != null ? Math.round(100 * total / GB * SC.perGB) / 100 : null, notReporting: rows.filter(r => r.usedBytes == null).length, canEdit: platCan(env, me, 'revenue') }); }
   /* Payouts (Phase 9): money waiting in Stripe and the last payouts to the provider's bank – read straight from Stripe, nothing stored.
      Owner, or someone given revenue. Bank details are never shown, only the bank's name and last four digits as Stripe gives them. */
   if (id === 'payouts' && req.method === 'GET') { if (!platCan(env, me, 'revenue')) return J(403, { error: 'Only the owner, or someone the owner gave revenue to, can see payouts.' }); if (!stripeOn(env)) return J(503, { error: 'Card payments aren’t switched on.', code: 'billing_off' });
@@ -436,7 +453,8 @@ async function supList(db, lid) { const T = await kvGet(db, 'sup_inbox', {}); re
 /* customer deployments call these with their key – no login */
 async function licensePublic(req, env, db, parts) { if (!isProvider(env)) return J(404, { error: 'Not found' }); const key = req.headers.get('x-cos-license') || ''; if (!/^COS-[0-9A-F-]{20,60}$/.test(key)) return J(403, { error: 'Licence key missing' });
   const h = await licHash(key); const L = await kvGet(db, 'licenses', {}); const x = Object.values(L).find(l => l.keyHash === h); if (!x) return J(404, { error: 'Unknown licence' });
-  if (parts[2] === 'check' && req.method === 'GET') { if (x.status === 'suspended') return J(403, { error: 'Licence suspended' }); x.seenAt = Date.now(); await kvSet(db, 'licenses', L);
+  if (parts[2] === 'check' && req.method === 'GET') { if (x.status === 'suspended') return J(403, { error: 'Licence suspended' }); x.seenAt = Date.now();
+    try { const u = JSON.parse(req.headers.get('x-cos-usage') || 'null'); if (u && isFinite(+u.bytes) && +u.bytes >= 0) x.storage = { bytes: Math.min(+u.bytes, 1e18), files: Math.min(Math.max(0, +u.files || 0), 1e12), at: Date.now() }; } catch (e) {} await kvSet(db, 'licenses', L);
     return J(200, { id: x.id, company: x.company, country: x.country, currency: x.currency, plan: x.plan, addons: x.addons || [], seats: x.seats === undefined ? '' : x.seats, tb: x.tb === undefined ? '' : x.tb, paidUntil: x.paidUntil || null, trialEnd: x.trialEnd || null, price: x.price == null ? null : x.price, adPrice: x.adPrice || {}, offer: x.offer || '', billing: { on: stripeOn(env), card: !!x.stripeCustomer, status: x.subStatus || '', period: x.billPeriod || '', lastPaid: x.lastPaid || null, cancelAtEnd: !!x.cancelAtEnd, action: x.actionUrl || '' }, catalog: (c => { c.offers = c.offers.filter(o => !o.code || o.id === x.offer); return c; })(await catalogGet(db)) }); }
   if (parts[2] === 'support') { if (req.method === 'GET') return J(200, { tickets: await supList(db, x.id) }); if (req.method === 'POST') { const d = await body(req, 2e4); return J(200, { ticket: await supAdd(db, x.id, x.company, d) }); } }
   if (parts[2] === 'checkout' && req.method === 'POST') { const d = await body(req, 4e3); return await billCheckout(env, db, await catalogGet(db), x, d); }

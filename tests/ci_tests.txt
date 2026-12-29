@@ -187,3 +187,4 @@ aiuse_test
 salespipe_test
 partners_test
 countries_test
+storagerep_test
