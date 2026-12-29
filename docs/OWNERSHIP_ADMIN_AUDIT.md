@@ -1,0 +1,105 @@
+# Ownership Centre & Administrator Centre – Phase 1 audit
+
+Audit date: 29 December 2026 · Baseline commit on `staging`: d49b7ec · Live sites build from `main` after every check passes.
+Marks: ✅ live and covered by an automated check · 🟡 partly there · 🔜 not built yet.
+This report only describes what the code and the checks show. Nothing is marked ✅ because a menu item or screen exists.
+
+## 1. How the platform is built today (production baseline)
+
+| What | Today | Evidence |
+|---|---|---|
+| Two management areas | 👑 **Ownership Centre** (`ownc`) and 🛡 **Administrator Centre** (`adminc`), both in the existing sidebar group, layout unchanged | `index.html` `vOwnc`, `vAdminc`, `OC_SPEC` |
+| Who the platform owner is | The **provider deployment** (the one with no plan settings – the founder edition) is the platform; its owner account is the platform owner | `_worker.js` `isProvider`, `planInfo` key `founder` |
+| Customer companies | Each customer runs on its **own site and database**, licensed by the provider (licence key → `/api/license/check`). Inside one site, `org` and `org_member` tables hold the company group (parents, subsidiaries) | `_worker.js` `licFetch`, tables `org`, `org_member` |
+| Roles on the server | 5 levels: owner 5, admin 4, member 3, crew 2, viewer 1; plus 23 ready-made job roles and unlimited custom roles in the app; outside companies through the portal and share links | `LEVELS`, `rank()`, `share` route |
+| Database | 18 D1 tables, incl. `audit_log` with a hash chain (`prev_hash`, `hash`) so edits to history can be detected | `schema()` |
+| Server API areas | aiset, all, apikeys, backups, billing, catalog, changes, core, devices, doc, events, gov, hooks, license(s), logout, mailset, me, mfa, oauth, pay, people, policy, projects, record-types, recovery, scimset, share, ssoset, status, support, v1, workflows | `api()` in `_worker.js` |
+| Release path | Push to `staging` → 27+ checks on a fresh server → published to `main` → both live sites | `.github/workflows/tests.yml` |
+| Duplicate check | No duplicate files, views, app ids or registers (`dupes` passes) | `tests/dupes.js`, `tests/dupes_ui.js` |
+
+## 2. Existing feature inventory, against the specification
+
+### Part A – Ownership Centre (spec sections 2–26)
+
+| # | Spec area | Status | What exists (menu location) | What is missing |
+|---|---|---|---|---|
+| 2 | Access hierarchy (10 levels) | 🟡 | Owner / admin / member / crew / viewer enforced on the server; job roles and custom roles; portal and share links for outside people; two-person approval for sensitive changes | No separate **platform executive** and **platform administrator** roles on the provider (only its owner and admins); project-administrator and department-manager are job roles, not server levels; guest expiry exists on share links only |
+| 3 | Ownership dashboard | 🟡 | 👑 Ownership Centre: companies, projects, people, files, Recycle Bin, health tiles; Executive strip | Paying customers, active subscriptions, MRR/ARR, add-on / storage / AI revenue, outstanding payments, security and deployment tiles from real records; configurable widgets |
+| 4 | Executive & portfolio | 🟡 | 👑 → Executive & Portfolio (KPIs, BI builder) – for the company’s own projects | Platform-level sales, revenue and retention reports by country, plan, product and date |
+| 5 | Platform blueprint | 🟡 | 👑 → Platform blueprint – what’s built | The nine statuses from the spec, Git commit and test evidence per application |
+| 6 | Go-live & deployment | 🟡 | 👑 → Go-live checklist (live site checks itself); staging → checks → main in GitHub | In-app release history, deployment approvals, rollback, feature flags, release notes view |
+| 7 | System health | 🟡 | 👑 → System health (Mission Control); error reporting (Sentry-lite) | Uptime history, API and queue monitoring, incident list, backup health tile (backups screen has it) |
+| 8 | Logo & branding | ✅ | 👑 → Logo & branding; each company its own brand and web address (white-label) | Fonts, email and invoice branding presets |
+| 9 | Sales & revenue | 🟡 | Plan & billing → Customers (licences, quotes, agreed prices); C-OS CRM has leads, pipeline and quotations for a company’s own sales | Sales pipeline for selling Construction-OS itself, linked to licences; targets; renewal and upsell lists |
+| 10 | Subscriptions & billing | 🟡 | ⚙ Plan, billing & storage: plans, trial, products, add-ons, offers, promo codes, automatic tax, monthly / yearly, agreed prices, bills, refunds recorded | Quarterly, per-project, usage and AI-credit billing; credit notes; failed-payment recovery emails; self-service cancel / reactivate |
+| 11 | Global payments | 🟡 | Card payments and UK Direct Debit through Stripe (card details never touch our servers); payment events stored | Needs the Stripe keys; SEPA, ACH, PayPal, Pay by Bank switched on per country; disputes screen; supplier payouts |
+| 12 | Product & application catalogue | 🟡 | 12 products, 9 plans, add-ons, all editable with prices per currency | Every application registered as a product or included capability, with country availability and AI allowances |
+| 13 | Add-on store | 🟡 | Create, price, put on sale or keep planned (never charged), offers, one-off or monthly, unlimited storage pack | Bundles, country restriction, purchase and revenue report per add-on, retire workflow |
+| 14 | Licensing & entitlements | ✅ | Products, logins and storage enforced on the server; licence keys for customer sites; trial and grace period | Project- and application-level licences; AI allowances |
+| 15 | Global markets | 🟡 | Currencies and rates, 400+ currencies selectable, languages, countries & standards view, automatic tax via Stripe | Country registry with tax, payment methods and data residency per country |
+| 16 | Customer companies | 🟡 | Plan & billing → Customers: company, country, plan, add-ons, logins, storage, paid until | Usage per customer (storage, AI, active users) reported back by each licensed site; support status |
+| 17 | Suppliers & partners | 🟡 | Supplier sign-up, portal and marketplace shop | Supplier verification, agreements, commission rates, payouts, reseller records |
+| 18 | AI control centre | 🟡 | ⚙ AI providers: Claude, ChatGPT, Gemini order, models, on/off, test; keys only in Cloudflare secrets | Token and cost tracking, company and user limits, AI audit list |
+| 19 | C-OS Drive storage control | 🟡 | Plan storage limits enforced; R2 storage; daily cloud backups kept without limit (owner can shorten) | Per-user and per-project allowances, storage cost report, regional storage |
+| 20 | Security centre | ✅ | 2-step (MFA), SSO, SCIM, sessions and devices, sign-out everyone, password and IP rules, login alerts | Privileged-access review list |
+| 21 | Audit & compliance | ✅ | Hash-chained audit log, legal holds, keep rules, two-person approval, weekly owner report | Audit export filtered by area |
+| 22 | Customer support | 🟡 | 🛟 24/7 Support (AI, chat, phone, video, tutorials); support requests sent to the provider | Ticket register with status, assignee and service-level targets |
+| 23 | Developers & integrations | ✅ | API keys, webhooks with signatures, v1 API, OAuth connections | Developer sandbox |
+| 24 | Ownership succession & recovery | ✅ | Ownership handover with two-person approval, recovery codes | Recorded legal-ownership evidence |
+| 25 | Annual updates (C-OS Evergreen) | 🟡 | 👑 → Annual updates & compatibility; monthly update check, yearly review in January; tool updates taken in after checks pass | Release register per year (2027, 2028…), customer release notes and update notices |
+| 26 | Master configuration | 🟡 | Platform settings, catalogue defaults, menu and colours | Feature flags with audit |
+
+### Part B – Administrator Centre (spec sections 27–41)
+
+| # | Spec area | Status | What exists (menu location) | What is missing |
+|---|---|---|---|---|
+| 27 | Administrator dashboard | 🟡 | 🛡 Administrator Centre lists every control with its status | Live tiles: users, invitations, approvals, expiring documents, storage, support |
+| 28 | Company settings | ✅ | Company details, departments, locations, branding, language, currency | – |
+| 29 | Users & accounts | ✅ | 👤 Users, logins & roles: invite, create, suspend, remove, restore, bulk import | – |
+| 30 | Roles & permissions | 🟡 | Server levels, job roles, custom roles, view-as | Department and record-level permission rules editor |
+| 31 | Project administration | ✅ | 🏗 Projects – create, clone, archive, restore, share with outside companies | – |
+| 32 | Workflow & approvals | ✅ | Workflow engine, approval matrices, escalation | – |
+| 33 | Documents & templates | ✅ | Templates library, numbering, revisions, RAMS / ITP / O&M templates | – |
+| 34 | Company C-OS Drive | ✅ | Folders, sharing, versions, Recycle Bin, recovery | Archive policies screen |
+| 35 | Company AI settings | 🟡 | AI providers screen | Company AI allowances and usage report |
+| 36 | Company subscriptions | ✅ | Plan & billing (customer view): plan, add-ons, invoices, logins, storage | – |
+| 37 | Company integrations | ✅ | 🔌 Connections: Microsoft 365, Google, Dropbox, Autodesk, finance software | – |
+| 38 | Check-ups & compliance | ✅ | 🛡 → Check-ups | – |
+| 39 | Company reporting | ✅ | Reports, BI builder, dashboards | AI usage report (see 35) |
+| 40 | Recycle Bin & recovery | ✅ | 🛡 → Recycle Bin, legal holds block deletion | – |
+| 41 | Company support | ✅ | 🛟 Support, Help Centre, tutorials, system status | – |
+
+## 3. Duplicate functionality report
+
+| Possible duplicate | Finding | Decision |
+|---|---|---|
+| Two places for prices (Plan & billing and catalogue) | One catalogue (`/api/catalog`) behind one screen | ✅ not a duplicate |
+| Ownership Centre and Administrator Centre lists | `OC_SPEC` drives both; the Ownership Centre shows its owner groups | ✅ shared, not duplicated |
+| AI providers screen used by owner and company admin | One screen; on a customer site it uses that site’s own keys | ✅ intended |
+| Sales pipeline (CRM) vs selling Construction-OS | CRM is for a company’s own customers; platform sales will reuse the same CRM records linked to licences, not a second CRM | Plan for Phase 10 |
+| Files, folders, tables | `dupes` check: none | ✅ |
+
+## 4. Broken or misleading controls found
+
+| Control | Problem | Fix (phase) |
+|---|---|---|
+| Ownership Centre tile “System health ✓” | Always shows ✓, not the real health result | Phase 3 – read real status |
+| Some `OC_SPEC` lines marked “Server edition” or “Firebase edition” | Wording from older editions; on the live server they are available | Phase 3 – show real status from the server |
+| Five `OC_SPEC` lines still “Still to come” (suspend / archive company, group management, managed devices, compress videos, card payments) | Several are now built (card payments, company group) | Phase 3 – correct each line from evidence |
+
+## 5. Development backlog (in the spec’s order)
+
+1. **Phase 2 – Ownership & identity:** platform executive and platform administrator roles on the provider (delegated, never owner rights); project-administrator and department-manager scopes enforced on the server; guest access with expiry; tests for every refused action.
+2. **Phase 3 – Ownership dashboard:** tiles from real records (customers, subscriptions, MRR/ARR, add-on / storage / AI revenue, outstanding payments, health, deployments, support); fix the misleading tiles above; choose-your-widgets.
+3. **Phase 4 – Platform blueprint:** nine statuses, Git commit and test per application, from the engineering and feature registers.
+4. **Phase 5 – Go-live & deployment:** release history from GitHub, approval record, rollback instructions, feature flags.
+5. **Phase 6 – System health:** uptime history, queue and backup tiles, incident list.
+6. **Phases 7–9 – Catalogue, add-ons, subscriptions, payments:** bundles, country availability, quarterly / usage / AI-credit billing, credit notes, failed-payment emails, disputes.
+7. **Phases 10–12 – Sales, suppliers, global markets:** platform sales pipeline linked to licences, supplier commissions and payouts, country registry.
+8. **Phases 13–15 – AI, storage, security:** AI token and cost tracking with limits, storage allowances and cost report, privileged-access review.
+9. **Phases 16–17 – Administrator Centre and support:** live admin tiles, permission rules editor, ticket register.
+10. **Phases 18–20 – Evergreen 2027, full testing, release.**
+
+## 6. Things only the owner can do (outside the code)
+
+Stripe keys and webhook, Resend email key, AI provider keys, Twilio, Sentry DSN, Microsoft / Google app values, and the R2 `BACKUP` binding are set in Cloudflare by the owner. Card payments, emails, AI answers and cloud backups switch on when they are added.

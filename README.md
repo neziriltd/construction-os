@@ -130,6 +130,7 @@ Universal search · universal workflow engine · universal permissions · univer
 | Path | Contents |
 |---|---|
 | `index.html` | The web app (single-file build) |
+| `docs/OWNERSHIP_ADMIN_AUDIT.md` | Ownership & Administrator Centres: Phase 1 audit – what exists, what is missing, duplicates and the phased backlog |
 | `_worker.js` | The server: API, logins, workflow engine, storage, plans – runs on Cloudflare Pages Functions |
 | `sw.js`, `manifest.webmanifest`, `install.js` | Offline and install-as-app support |
 | `CLAUDE.md` | Rules for AI-assisted development |
