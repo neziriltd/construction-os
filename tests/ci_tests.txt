@@ -183,3 +183,4 @@ bpapps_test
 release_test
 syshealth_test
 catalog7_test
+aiuse_test
