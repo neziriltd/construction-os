@@ -165,3 +165,4 @@ strfab_test
 calcpkg_test
 civsvc_test
 aligncheck_test
+floodwall_test
