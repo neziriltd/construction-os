@@ -101,6 +101,10 @@ const lic=async id=>((await api(P,'p','/api/licenses')).j.licenses||[]).find(l=>
  // owner money view
  const rev=(await api(P,'p','/api/licenses/revenue')).j;const eur=(rev.currencies||[]).find(x=>x.cur==='EUR')||{};
  ck('revenue report per currency',eur.paid30===59980&&eur.refunded===5000,eur);ck('open chargebacks listed',(rev.disputes||[]).length===1);ck('fraud warnings listed',(rev.fraud||[]).length===1);
+ // Ownership dashboard (Phase 3) shows the same money, from the same records
+ const os=(await api(P,'p','/api/ownsum')).j;const oe=(os.money||[]).find(x=>x.cur==='EUR')||{};
+ ck('ownership dashboard: money matches the revenue report',oe.paid30===eur.paid30&&oe.mrr===eur.mrr&&oe.arr===eur.mrr*12&&oe.outstanding===eur.outstanding,[oe,eur]);
+ ck('ownership dashboard: customers, disputes, fraud and health from real records',os.customers&&os.customers.total>=1&&os.disputes===rev.disputes.length&&os.fraud===rev.fraud.length&&os.health&&typeof os.health.on==='number'&&os.health.of===6,os);
  ck('revenue is owner/admin only',(await api(C,'c','/api/licenses/revenue')).s>=400);
  // events seen once, stored in the database
  ck('unknown event types accepted without change',(await hook({id:'evt_13',type:'balance.available',data:{object:{}}})).j.ok===true);

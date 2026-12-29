@@ -1245,6 +1245,25 @@ async function api(req, env, url, parts, ctx) {
     if (req.method === 'POST' && (tact === 'suspend' || tact === 'activate')) { if (tact === 'suspend') { u.status = 'suspended'; kill(A, u.id); } else { u.status = 'active'; delete u.autoSuspended; } audit(A, me, tact === 'suspend' ? 'suspended (team manager)' : 'reactivated (team manager)', u.name); await save(); return J(200, { user: pub(A, u) }); }
     if (req.method === 'POST' && tact === 'until') { const d = await body(req, 1e3); const v = String(d.until || ''); if (v && !/^\d{4}-\d{2}-\d{2}$/.test(v)) return J(400, { error: 'Use a date like 2027-03-31, or leave it empty.' }); u.until = v; if (v && v < new Date().toISOString().slice(0, 10)) kill(A, u.id); audit(A, me, 'set an end date (team manager)', u.name, v || 'none'); await save(); return J(200, { user: pub(A, u) }); }
     return J(405, { error: 'Not allowed' }); }
+  /* Ownership dashboard (Phase 3): every figure from real records – customers and subscriptions from the licence register, money
+     from Stripe's signed events (payRevenue), add-ons and storage packs from what customers actually have, support from the
+     ticket inbox, health from what is switched on, backups from the backup log. Owner, or someone given the revenue area. */
+  if (r === 'ownsum' && req.method === 'GET') { const prov = isProvider(env); if (prov ? !platCan(env, me, 'revenue') : rank(me) < 4) return J(403, { error: 'Only the owner, or someone the owner gave revenue to, can see this.' });
+    const now = Date.now(); const out = { provider: prov, at: now, people: Object.values(A.users).filter(u => u.status === 'active').length, admins: Object.values(A.users).filter(u => rank(u) >= 4 && u.status === 'active').length };
+    try { const pr = await db.prepare("SELECT COUNT(*) AS n FROM docs WHERE path LIKE 'config/%' AND deleted = 0").first(); out.configDocs = (pr && pr.n) || 0; } catch (e) {}
+    const st = await db.prepare('SELECT COUNT(*) AS n, COALESCE(SUM(size),0) AS b FROM blobmeta WHERE parts != -2').first(); out.files = (st && st.n) || 0; out.bytes = (st && st.b) || 0;
+    out.backup = { on: !!bkBucket(env), last: await kvGet(db, 'bk_last', 0), err: await kvGet(db, 'bk_err', null) };
+    const sw = { ai: aiReady(env).length > 0, mail: mailOn(env, A), storage: R2OK(env), backup: !!bkBucket(env), payments: stripeOn(env) && !!env.STRIPE_WEBHOOK_SECRET, mfaOwner: Object.values(A.users).some(u => u.level === 'owner' && u.mfa) };
+    out.health = { checks: sw, on: Object.values(sw).filter(Boolean).length, of: Object.keys(sw).length, backupFresh: !!(out.backup.last && now - out.backup.last < 30 * 3600e3) };
+    if (prov) { const L = await kvGet(db, 'licenses', {}); const cat = await catalogGet(db); const lic = Object.values(L).filter(l => !l.deleted);
+      const paying = lic.filter(l => l.lastPaid && SUB_LIVE.includes(l.subStatus) && !l.cancelAtEnd); const trial = lic.filter(l => (l.plan || '') === 'trial' || l.subStatus === 'trialing');
+      const live = lic.filter(l => !l.revoked && !(l.paidUntil && now > l.paidUntil + PLAN_GRACE) && !(l.trialEnd && now > l.trialEnd && !l.paidUntil));
+      const byPlan = {}; for (const l of lic) byPlan[l.plan || 'trial'] = (byPlan[l.plan || 'trial'] || 0) + 1;
+      const add = { count: 0, storage: 0, monthly: 0, byCode: {} }; for (const l of live) for (const a of l.addons || []) { const A_ = cat.addons[a]; if (!A_ || A_.status === 'planned') continue; add.count++; add.byCode[a] = (add.byCode[a] || 0) + 1; if (A_.type === 'storage') add.storage++; if (!A_.oneoff) add.monthly += +((l.adPrice || {})[a] != null ? l.adPrice[a] : A_.price) || 0; }
+      const rev = payRevenue(L); const T = await kvGet(db, 'sup_inbox', {}); const tk = Object.values(T);
+      Object.assign(out, { customers: { total: lic.length, live: live.length, paying: paying.length, trial: trial.length, cancelling: rev.cancelling.length, byPlan }, money: rev.currencies.map(c => Object.assign({}, c, { arr: c.mrr * 12 })), failed: rev.failed.length, disputes: rev.disputes.length, fraud: rev.fraud.length,
+        addons: add, currency: cat.currency.base, support: { open: tk.filter(t => t.status === 'Open').length, answered: tk.filter(t => t.status === 'Answered').length, total: tk.length }, requests: (await kvGet(db, 'lic_requests', [])).filter(q => !q.done).length }); }
+    return J(200, out); }
   if (r === 'platroles') { if (!isProvider(env)) return J(404, { error: 'Platform roles are only on the provider’s own Construction-OS.' });
     if (req.method === 'GET') { if (me.level !== 'owner') return J(200, { areas: PLAT_AREAS, presets: PLAT_PRESETS, mine: Array.isArray(me.plat) ? me.plat : [] });
       return J(200, { areas: PLAT_AREAS, presets: PLAT_PRESETS, people: Object.values(A.users).filter(u => u.status !== 'removed').map(u => ({ id: u.id, name: u.name || u.login, login: u.login, level: u.level, levelName: LEVEL_NAMES[u.level], status: u.status, plat: Array.isArray(u.plat) ? u.plat : [] })) }); }

@@ -30233,5 +30233,35 @@ Object.assign(SEC_V,{teamscope:'Administrator Centre',myteam:'Administrator Cent
 })();
 </script>
 
+<script>
+/* ---------- OWNERSHIP 3: ownership dashboard ----------
+   👑 Ownership Centre opens with “Business today”: customers, paying customers, subscriptions, monthly and yearly recurring
+   revenue, add-ons and storage packs, outstanding and failed payments, disputes, support, health and backups – every figure
+   read from /api/ownsum (real records on the server). The owner chooses which tiles to show. The old health tile that always
+   showed ✓ now shows what is really switched on. */
+(()=>{let OS=null;const TILES=[['cust','🏢 Customers'],['paying','💳 Paying customers'],['trial','🧪 On a trial'],['mrr','💷 Monthly recurring'],['arr','📈 Yearly recurring'],['paid30','💰 Paid last 30 days'],['out','⏳ Outstanding'],['failed','⚠ Failed payments'],['disp','⚖ Disputes'],['addons','🧩 Add-ons in use'],['addmo','🧩 Add-on revenue / month'],['storage','💾 Storage packs'],['support','🛟 Open support'],['requests','📨 Customer requests'],['health','🛡 Switched on'],['backup','☁ Last backup'],['people','👤 People here']];
+async function osLoad(){try{const r=await fetch('/api/ownsum',{credentials:'same-origin'});OS=r.ok?await r.json():{err:(await r.json().catch(()=>({}))).error||'Not available'}}catch(e){OS={err:'Needs the live server'}}if(S.view==='ownc')render(true)}
+const cur=(v,c)=>{try{return new Intl.NumberFormat('en-GB',{style:'currency',currency:c||'GBP',maximumFractionDigits:0}).format((+v||0)/100)}catch(e){return (c||'')+' '+Math.round((+v||0)/100)}};
+const ago=t=>{if(!t)return 'never';const h=(Date.now()-t)/36e5;return h<1?'under an hour ago':h<48?Math.round(h)+' h ago':Math.round(h/24)+' days ago'};
+function osTiles(){if(!OS)return '';if(OS.err)return '';const M=(OS.money||[]);const m0=M.find(x=>x.cur===OS.currency)||M[0]||{};const money=k=>M.length?M.map(x=>cur(x[k],x.cur)).join(' + '):cur(0,OS.currency);
+ const C=OS.customers||{};const v={cust:OS.provider?[C.total||0,(C.live||0)+' live']:null,paying:OS.provider?[C.paying||0,C.cancelling?C.cancelling+' cancelling':'subscriptions active']:null,trial:OS.provider?[C.trial||0,'']:null,
+  mrr:OS.provider?[money('mrr'),'from paid subscriptions']:null,arr:OS.provider?[money('arr'),'monthly × 12']:null,paid30:OS.provider?[money('paid30'),'last 12 months '+money('paid365')]:null,out:OS.provider?[money('outstanding'),'failed or waiting']:null,
+  failed:OS.provider?[OS.failed||0,'need a new card or retry']:null,disp:OS.provider?[OS.disputes||0,OS.fraud?OS.fraud+' fraud warnings':'']:null,addons:OS.provider?[(OS.addons||{}).count||0,'on live customers']:null,addmo:OS.provider?[cur((OS.addons||{}).monthly*100,OS.currency),'list or agreed prices']:null,
+  storage:OS.provider?[(OS.addons||{}).storage||0,'extra storage packs sold']:null,support:OS.provider?[(OS.support||{}).open||0,((OS.support||{}).total||0)+' tickets in all']:null,requests:OS.provider?[OS.requests||0,'quotes and changes asked for']:null,
+  health:[(OS.health.on)+' / '+OS.health.of,Object.entries(OS.health.checks).filter(([,x])=>!x).map(([k])=>({ai:'AI',mail:'email',storage:'file storage',backup:'backups',payments:'card payments',mfaOwner:'your 2-step'}[k])).join(', ')||'everything on'],
+  backup:[OS.backup.on?ago(OS.backup.last):'off',OS.backup.err?'last problem: '+OS.backup.err.msg:OS.backup.on?'daily, kept without limit':'needs the BACKUP storage link'],people:[OS.people,OS.admins+' administrators']};
+ let pick;try{pick=LS.get('ownTiles',null)}catch(e){}const show=TILES.filter(([k])=>v[k]&&(!pick||pick.includes(k)));
+ return `<h2 class="mt">📊 Business today <button class="btn sm" data-act="osPick" style="float:right">⚙ Choose tiles</button></h2><div class="ocK osK">${show.map(([k,n])=>`<div data-act="ocGo" data-t="${['health'].includes(k)?'v:golive':['backup'].includes(k)?'v:offsite':['support','requests'].includes(k)?'v:plans':k==='people'?'v:users':'v:plans'}"><b>${esc(String(v[k][0]))}</b><span>${n}</span>${v[k][1]?`<small style="display:block;color:var(--mute);font-size:11px">${esc(v[k][1])}</small>`:''}</div>`).join('')}</div><div class="small" style="color:var(--mute)">Figures from the server records, ${new Date(OS.at).toLocaleTimeString()}. Money comes from Stripe’s signed payment events.</div>`}
+{const _v=window.vOwnc||vOwnc;const w=function(){let h=_v.apply(this,arguments);if(OS===null)osLoad();if(OS&&!OS.err){h=h.replace(/<b>✓<\/b><span>🛡 System health<\/span>/,`<b>${OS.health.on}/${OS.health.of}</b><span>🛡 Switched on</span>`);h=h.replace('<h2 class="mt">Ownership controls</h2>',osTiles()+'<h2 class="mt">Ownership controls</h2>')}return h};try{vOwnc=w}catch(e){}try{V.ownc=w}catch(e){}window.vOwnc=w;
+ {const _h=vHome;vHome=function(){if(S.view==='ownc')return w();return _h.apply(this,arguments)}}}
+Object.assign(H,{osPick:()=>{let pick;try{pick=LS.get('ownTiles',null)}catch(e){}const on=k=>!pick||pick.includes(k);sheet(`<h3>⚙ Choose tiles</h3><div class="list">${TILES.map(([k,n])=>`<label class="item"><input type="checkbox" class="osT" data-k="${k}" ${on(k)?'checked':''} style="width:20px;height:20px"><div class="grow">${n}</div></label>`).join('')}</div><div class="sbtns"><button class="btn" data-act="osAll">Show all</button><button class="btn pri" data-act="osSave">Save</button></div>`)},
+ osSave:()=>{const k=[...document.querySelectorAll('#sheet .osT')].filter(x=>x.checked).map(x=>x.dataset.k);try{LS.set('ownTiles',k)}catch(e){}closeSheet();render(true)},osAll:()=>{try{LS.set('ownTiles',null)}catch(e){}closeSheet();render(true)}});
+/* control list: show what really works on the live server instead of old edition labels */
+try{const fix={'Subscription management':'v:plans','Company subscriptions, billing & limits':'v:plans','Platform & subscription revenue, tenant billing':'v:plans','Card payments inside Construction-OS':'v:plans','Suspend / archive a company':'v:cos','Parent companies, subsidiaries, JVs, group management':'v:cos'};
+ OC_SPEC.forEach(([,L])=>L.forEach(x=>{if(fix[x[0]])x[1]=fix[x[0]];if(x[1]==='srv'||x[1]==='fb'){x[2]=x[1]}}));
+ const _st=ocStat;ocStat=function(t){if((t==='srv'||t==='fb')&&typeof live==='function'&&live())return ['✅','Available'];return _st.apply(this,arguments)}}catch(e){}
+})();
+</script>
+
 </body>
 </html>

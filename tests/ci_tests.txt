@@ -177,3 +177,4 @@ corridor_test
 platroles_test
 teamscope_test
 orgs_test
+ownsum_test

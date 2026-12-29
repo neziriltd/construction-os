@@ -24,7 +24,7 @@ This report only describes what the code and the checks show. Nothing is marked 
 | # | Spec area | Status | What exists (menu location) | What is missing |
 |---|---|---|---|---|
 | 2 | Access hierarchy (10 levels) | ✅ | Owner / admin / member / crew / viewer enforced on the server; **platform executive and platform administrator roles (Phase 2, 29 Dec): on the provider, prices, customers and revenue belong to the owner alone unless handed over by area** – 👑 → Platform roles; job roles and custom roles; portal and share links for outside people; two-person approval for sensitive changes | ✅ Phase 2 done (29 Dec): **project administrators and department managers** (🛡 → Manager scopes, 👥 My team) – add crew and view-only people inside their projects or departments, end dates, suspend and reactivate, refused everything else; **temporary and guest access** ends on its end date (sign-in refused) |
-| 3 | Ownership dashboard | 🟡 | 👑 Ownership Centre: companies, projects, people, files, Recycle Bin, health tiles; Executive strip | Paying customers, active subscriptions, MRR/ARR, add-on / storage / AI revenue, outstanding payments, security and deployment tiles from real records; configurable widgets |
+| 3 | Ownership dashboard | ✅ | 👑 Ownership Centre → 📊 Business today (Phase 3, 29 Dec): customers, paying customers, trials, monthly and yearly recurring revenue, paid last 30 days, outstanding and failed payments, disputes, add-ons and add-on revenue, storage packs, open support, customer requests, what is switched on, last backup, people – all from server records (`/api/ownsum`), owner chooses tiles (`ownsum_test`, `bill_test`) | AI usage revenue (needs AI usage tracking, Phase 13); deployment tile (Phase 5) |
 | 4 | Executive & portfolio | 🟡 | 👑 → Executive & Portfolio (KPIs, BI builder) – for the company’s own projects | Platform-level sales, revenue and retention reports by country, plan, product and date |
 | 5 | Platform blueprint | 🟡 | 👑 → Platform blueprint – what’s built | The nine statuses from the spec, Git commit and test evidence per application |
 | 6 | Go-live & deployment | 🟡 | 👑 → Go-live checklist (live site checks itself); staging → checks → main in GitHub | In-app release history, deployment approvals, rollback, feature flags, release notes view |
@@ -83,9 +83,9 @@ This report only describes what the code and the checks show. Nothing is marked 
 
 | Control | Problem | Fix (phase) |
 |---|---|---|
-| Ownership Centre tile “System health ✓” | Always shows ✓, not the real health result | Phase 3 – read real status |
-| Some `OC_SPEC` lines marked “Server edition” or “Firebase edition” | Wording from older editions; on the live server they are available | Phase 3 – show real status from the server |
-| Five `OC_SPEC` lines still “Still to come” (suspend / archive company, group management, managed devices, compress videos, card payments) | Several are now built (card payments, company group) | Phase 3 – correct each line from evidence |
+| Ownership Centre tile “System health ✓” | Always showed ✓ | ✅ Fixed in Phase 3 – shows how many of the six essentials are switched on |
+| Some `OC_SPEC` lines marked “Server edition” or “Firebase edition” | Wording from older editions | ✅ Fixed in Phase 3 – shown as available on the live server |
+| Five `OC_SPEC` lines still “Still to come” | Card payments, subscriptions, suspend / archive and group management are built | ✅ Fixed in Phase 3 – they link to their screens; managed devices and video compression stay 🔜 |
 
 ## 5. Development backlog (in the spec’s order)
 
@@ -115,3 +115,5 @@ Stripe keys and webhook, Resend email key, AI provider keys, Twilio, Sentry DSN,
 | Organisation types | ✅ | 27 types (government, local authority, developer, contractor, supplier, individual…) on each organisation |
 | One login across several independent customer sites | 🔜 | Today a person signs in to each customer’s own site; a single sign-in with an organisation switcher across sites is a planned phase |
 | Existing companies, projects and records kept | ✅ | No data moved or deleted; projects keep their organisation |
+
+| Support inbox keeps the newest 2,000 tickets | A count limit | Phase 17 – move tickets into the records table so none are dropped |
