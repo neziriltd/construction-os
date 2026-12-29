@@ -103,3 +103,15 @@ This report only describes what the code and the checks show. Nothing is marked 
 ## 6. Things only the owner can do (outside the code)
 
 Stripe keys and webhook, Resend email key, AI provider keys, Twilio, Sentry DSN, Microsoft / Google app values, and the R2 `BACKUP` binding are set in Cloudflare by the owner. Card payments, emails, AI answers and cloud backups switch on when they are added.
+
+## 7. Independent organisations (owner’s instruction, 29 Dec)
+
+| Requirement | Status | Where / how |
+|---|---|---|
+| Construction-OS is the provider, not the parent of customers | ✅ | Each customer company gets its own site and database, licensed by the provider; the provider owner never becomes their owner (platform rights are separate – 👑 Platform roles) |
+| No “main” company inside an account | ✅ | 🏢 Companies: every organisation is shown as independent; the old “(main)” label is gone |
+| “My default organisation” is personal | ✅ | “Make my default” is stored for that person only; it decides what opens first and changes nothing for anyone else (`orgs_test`) |
+| Groups only when someone sets them | ✅ | 🏛 Groups & partnerships lists only parent / subsidiary / JV links someone set; organisations without a link stand side by side |
+| Organisation types | ✅ | 27 types (government, local authority, developer, contractor, supplier, individual…) on each organisation |
+| One login across several independent customer sites | 🔜 | Today a person signs in to each customer’s own site; a single sign-in with an organisation switcher across sites is a planned phase |
+| Existing companies, projects and records kept | ✅ | No data moved or deleted; projects keep their organisation |
