@@ -20,8 +20,12 @@ try{
  const a3=await ask(ad,'Is a permit needed for hot works?');ck('another person still has their own allowance',a3[0]===200,a3);
  [s,u]=await O('post','/api/aiuse',{perUser:'',credits:u.used+1});const a4=await ask(own,'one more');ck('a site cap stops AI answers once used up',a4[0]===200);const a5=await ask(own,'and another '+'y'.repeat(8000));const a6=await ask(own,'last');ck('at the site cap answers stop',a6[0]===429,[a5[0],a6]);
  [s,u]=await O('post','/api/aiuse',{credits:'unlimited'});ck('unlimited again',u.allowance.total===null&&(await ask(own,'ok'))[0]===200,u.allowance);
+ ck('a wrong AI price is refused',(await O('post','/api/aiuse',{prices:{workers:{in:-1,out:1}}}))[0]===400);
+ [s,u]=await O('post','/api/aiuse',{prices:{workers:{in:1,out:2}},priceCur:'GBP'});const wk=u.byAi.find(x=>x.key==='workers')||{};const want=Math.round(100*((wk.tokensIn/1e6)*1+(wk.tokensOut/1e6)*2))/100;
+ ck('the month cost is worked out from real tokens and the price entered',wk.cost===want&&u.cost===want&&u.costCur==='GBP'&&u.costComplete===true&&u.people.every(p=>p.cost!=null),{wk,cost:u.cost});
+ ck('only the owner sees the price list',!!u.prices&&(await J(await ad.request.get(U+'/api/aiuse')))[1].prices===undefined);
  const lg=JSON.stringify((await O('get','/api/people'))[1].audit||[]);ck('changes to the allowance are in the activity log',/changed the AI allowance/.test(lg));
  const p=await own.newPage();p.on('pageerror',e=>errs.push(e.message.slice(0,200)));await p.addInitScript(()=>{try{sessionStorage.setItem('cosSplash','1')}catch(e){}});await p.goto(U+'/');await p.waitForTimeout(6500);
  await p.evaluate(()=>{try{closeSheet()}catch(e){}go('aiuse')});await p.waitForTimeout(2500);const tx=await p.evaluate(()=>document.querySelector('#main').innerText);
- ck('the AI usage screen shows this month, people and the allowance',/AI usage/.test(tx)&&/This month/.test(tx)&&/Test Owner/.test(tx)&&/Unlimited/.test(tx),tx.slice(0,500));
+ ck('the AI usage screen shows this month, people and the allowance',/AI usage/.test(tx)&&/This month/.test(tx)&&/Test Owner/.test(tx)&&/Unlimited/.test(tx)&&/AI prices/.test(tx)&&/Cost this month/.test(tx),{p:/AI prices/.test(tx),c:/Cost this month/.test(tx),u:/Unlimited/.test(tx),o:/Test Owner/.test(tx),t:/This month/.test(tx)});
 }catch(e){R.EXC=String(e.stack||e).slice(0,500)}R.errs=errs;console.log(JSON.stringify(R,null,1));await b.close()})();

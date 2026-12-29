@@ -1325,12 +1325,21 @@ async function api(req, env, url, parts, ctx) {
   if (r === 'aiuse') { if (rank(me) < 4) return J(403, { error: 'Only owners and administrators can see AI usage.' });
     if (req.method === 'POST') { if (me.level !== 'owner') return J(403, { error: 'Only the owner can change AI allowances.' }); const d = await body(req, 2e3); const lim = await kvGet(db, 'ai_limit', {});
       const val = v => v === null || v === '' || /^unlimited$/i.test(String(v)) ? null : (isFinite(+v) && +v >= 0 ? Math.round(+v) : undefined);
+      if (d.prices) { const P = lim.prices = lim.prices || {}; for (const [k, v] of Object.entries(d.prices)) { if (!/^[a-z0-9_-]{1,30}$/.test(k)) continue; if (v === null) { delete P[k]; continue; } const n = x => x === '' || x == null ? null : (isFinite(+x) && +x >= 0 ? +x : undefined); const pi = n(v.in), po = n(v.out); if (pi === undefined || po === undefined) return J(400, { error: 'Prices are amounts per million tokens.' }); P[k] = { in: pi, out: po }; } }
+      if (d.priceCur !== undefined) { if (!/^[A-Z]{3}$/.test(String(d.priceCur))) return J(400, { error: 'Use a three-letter currency, like USD.' }); lim.priceCur = d.priceCur; }
       for (const k of ['credits', 'perUser']) if (d[k] !== undefined) { const v = val(d[k]); if (v === undefined) return J(400, { error: 'Use a number of credits, or leave empty for unlimited.' }); lim[k] = v; }
       await kvSet(db, 'ai_limit', lim); audit(A, me, 'changed the AI allowance', 'site ' + (lim.credits == null ? 'unlimited' : lim.credits) + ' · per person ' + (lim.perUser == null ? 'unlimited' : lim.perUser)); await save(); }
     else if (req.method !== 'GET') return J(405, { error: 'Not allowed' });
     const U = await aiUseGet(db), L = await aiAllowance(env, db), m = aiMonth(); const M = U[m] || { n: 0, tin: 0, tout: 0, byUser: {}, byAi: {} };
     const people = Object.entries(M.byUser || {}).map(([id, x]) => ({ id, name: (A.users[id] || {}).name || (A.users[id] || {}).login || 'Removed person', n: x.n, credits: credits(x) })).sort((a, b) => b.credits - a.credits);
-    return J(200, { month: m, allowance: L, used: credits(M), answers: M.n, tokensIn: M.tin, tokensOut: M.tout, byAi: Object.entries(M.byAi || {}).map(([k, x]) => ({ ai: (AI_P[k] || {}).n || k, n: x.n, credits: credits(x) })), people,
+    /* Cost (Phase 13): the owner enters each AI provider's price per million tokens read and written; cost per provider is worked out
+       from real token counts, and a person's share from their credits at the month's average cost per credit – an estimate. */
+    const LM = await kvGet(db, 'ai_limit', {}), PR = LM.prices || {}, pcur = LM.priceCur || 'USD'; const cost = (k, x) => { const p = PR[k]; if (!p || (p.in == null && p.out == null)) return null; return Math.round(100 * (((x.tin || 0) / 1e6) * (p.in || 0) + ((x.tout || 0) / 1e6) * (p.out || 0))) / 100; };
+    const byAi = Object.entries(M.byAi || {}).map(([k, x]) => ({ key: k, ai: (AI_P[k] || {}).n || (k === 'workers' ? 'Cloudflare built-in AI' : k), n: x.n, credits: credits(x), tokensIn: x.tin, tokensOut: x.tout, cost: cost(k, x) }));
+    const priced = byAi.filter(x => x.cost != null), total = priced.length ? Math.round(100 * priced.reduce((a, x) => a + x.cost, 0)) / 100 : null; const perCredit = total != null && credits(M) > 0 ? total / credits(M) : null;
+    for (const p of people) p.cost = perCredit == null ? null : Math.round(100 * p.credits * perCredit) / 100;
+    const provs = [...new Set([...Object.keys(AI_P), 'workers', ...Object.keys(M.byAi || {})])].map(k => ({ key: k, ai: (AI_P[k] || {}).n || (k === 'workers' ? 'Cloudflare built-in AI' : k), price: PR[k] || null }));
+    return J(200, { month: m, allowance: L, used: credits(M), answers: M.n, tokensIn: M.tin, tokensOut: M.tout, byAi, cost: total, costCur: pcur, costComplete: byAi.every(x => x.cost != null), prices: me.level === 'owner' ? provs : undefined, people,
       months: Object.keys(U).sort().reverse().slice(0, 12).map(k => ({ month: k, answers: U[k].n, credits: credits(U[k]) })) }); }
   if (r === 'aiset') { if (rank(me) < 4) return J(403, { error: 'Only owners and administrators can change AI settings.' }); const C = await aiCfgGet(db);
     const out = c => ({ order: c.order, off: c.off, models: c.models, ready: aiReady(env), providers: Object.fromEntries(Object.entries(AI_P).map(([k, v]) => [k, { n: v.n, key: v.key, def: v.def(env) }])) });
