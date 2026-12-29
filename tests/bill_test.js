@@ -96,11 +96,18 @@ const lic=async id=>((await api(P,'p','/api/licenses')).j.licenses||[]).find(l=>
  ck('refund over the invoice amount refused',(await api(P,'p','/api/licenses/'+LID+'/refund',{method:'POST',body:{invoice:'in_1',amount:9999999}})).s===400);
  await hook({id:'evt_9',type:'charge.refunded',data:{object:{id:'ch_1',payment_intent:'pi_1',customer:'cus_1',amount_refunded:5000,currency:'eur'}}});
  l=await lic(LID);ck('refund recorded on the invoice',l.invoices.find(x=>x.id==='in_1').status==='part_refunded'&&l.invoices.find(x=>x.id==='in_1').refunded===5000);
+ // credit note: owner credits part of a paid invoice to the next bills (no money leaves)
+ await fetch(M+'/reset');const cn=await api(P,'p','/api/licenses/'+LID+'/credit',{method:'POST',body:{invoice:'in_1',amount:2000,reason:'order_change',memo:'Two weeks of downtime'}});L=await stripeLog();const cr=L.find(x=>x.path==='/v1/credit_notes')||{body:{}};
+ ck('owner credit note goes to Stripe against the invoice',cn.j.ok===true&&cr.body.invoice==='in_1'&&cr.body.amount==='2000'&&cr.body.credit_amount==='2000'&&cr.body.memo==='Two weeks of downtime'&&/^cn-in_1-2000-0$/.test(cr.idem),[cn.j,cr]);
+ ck('credit can be at most what is left after refunds and credits',(await api(P,'p','/api/licenses/'+LID+'/credit',{method:'POST',body:{invoice:'in_1',amount:29990-5000-2000+1}})).s===400);
+ l=await lic(LID);ck('credit note recorded on the licence and the invoice',l.invoices.find(x=>x.id==='in_1').credited===2000&&(l.creditNotes||[])[0].no&&/Credit note/.test(JSON.stringify(l.billLog)),[l.creditNotes,l.invoices.find(x=>x.id==='in_1')]);
+ ck('customer sees the credit note in billing',((await api(C,'c','/api/billing/invoices')).j.credits||[]).some(x=>x.amount===2000&&x.invoice==='in_1'),(await api(C,'c','/api/billing/invoices')).j.credits);
  // admin (not owner) cannot refund
  const np=(await api(P,'p','/api/people',{method:'POST',body:{login:'adm@n.co.uk',name:'Ada',level:'admin'}})).j;
  await api(P,'a','/api/login',{method:'POST',body:{login:'adm@n.co.uk',password:np.password}});await api(P,'a','/api/password',{method:'POST',body:{password:'Secret123'}});await login(P,'a','adm@n.co.uk');
  ck('administrator signed in',(await api(P,'a','/api/me')).j.me&&(await api(P,'a','/api/me')).j.me.level==='admin');const ar=await api(P,'a','/api/licenses/'+LID+'/refund',{method:'POST',body:{invoice:'in_1',amount:100}});
  ck('administrator cannot refund (owner only)',ar.s===403||ar.s===401,ar.s);
+ ck('administrator cannot issue credit notes (owner only)',[401,403].includes((await api(P,'a','/api/licenses/'+LID+'/credit',{method:'POST',body:{invoice:'in_1',amount:100}})).s));
  // chargeback and fraud warning
  await hook({id:'evt_10',type:'charge.dispute.created',data:{object:{id:'dp_1',charge:'ch_2',amount:29990,currency:'eur',reason:'fraudulent',status:'needs_response',evidence_details:{due_by:Math.floor(Date.now()/1000)+7*86400}}}});
  await hook({id:'evt_11',type:'radar.early_fraud_warning.created',data:{object:{charge:'ch_2',fraud_type:'unauthorized_use_of_card'}}});
@@ -128,6 +135,8 @@ const lic=async id=>((await api(P,'p','/api/licenses')).j.licenses||[]).find(l=>
   const pp=await page(P,'s@n.co.uk','pvpay');await pp.evaluate(()=>{const x=document.querySelector('[data-act="pvInv"]');x&&x.click()});await pp.waitForTimeout(800);const pt=await pp.evaluate(()=>document.body.innerText);
   ck('screen: owner sees money per currency',/Last 30 days/.test(pt)&&/EUR/.test(pt));ck('screen: owner sees chargebacks',/Chargebacks to answer/.test(pt));ck('screen: owner sees ways to pay',/Apple Pay and Google Pay/.test(pt));
   ck('screen: owner can refund from the invoice list',await pp.evaluate(()=>!!document.querySelector('[data-act="pvRefund"]')));
+  ck('screen: owner can issue a credit note from the invoice list',await pp.evaluate(()=>!!document.querySelector('[data-act="pvCredit"]')));
+  ck('screen: customer sees credit notes',/Credit notes/.test(ct)&&/off your next bills/.test(ct),ct.slice(0,200));
  }finally{await b.close()}
  R.stripeCalls=(await stripeLog()).length;
 }catch(e){R.EXC=String(e&&e.stack||e).slice(0,400)}finally{try{ms&&ms.kill()}catch(e){}try{execSync("pkill -f 'harness.mjs .* 8797'",{stdio:'ignore'})}catch(e){}}

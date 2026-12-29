@@ -7,6 +7,7 @@ http.createServer((q,r)=>{let b='';q.on('data',c=>b+=c);q.on('end',()=>{const o=
  if(q.url==='/v1/coupons')return send({id:'co_'+log.length});
  if(q.url==='/v1/checkout/sessions')return send({id:'cs_'+log.length,url:'http://localhost:9911/pay/cs_'+log.length});
  if(q.url==='/v1/billing_portal/sessions')return send({url:'http://localhost:9911/portal/x'});
+ if(q.url==='/v1/credit_notes')return send({id:'cn_'+log.length,number:'CN-000'+log.length,status:'issued',amount:+o.amount});
  if(q.url==='/v1/refunds')return send({id:'re_'+log.length,status:'succeeded',amount:+o.amount});
  const m=q.url.match(/^\/v1\/subscriptions\/([^/?]+)/);if(m&&subs[m[1]])return send(subs[m[1]]);
  r.statusCode=404;r.end(JSON.stringify({error:{message:'No such object'}}))})}).listen(9911,()=>console.log('mock stripe 9911'));
