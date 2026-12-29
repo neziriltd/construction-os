@@ -1,0 +1,37 @@
+name: Take in passing updates
+# Saimir approved taking in tool updates automatically (29 Dec 2026). When GitHub's own update bot (Dependabot) proposes an
+# update to staging and the full "Checks before going live" pass on it, this merges it into staging. That push runs the checks
+# again before anything reaches main and the live sites, so nothing goes live untested.
+# Safe by design: it never checks out or runs the proposed code; it merges only the exact commit that passed (sha), and only
+# proposals made by Dependabot into staging.
+on:
+  workflow_run:
+    workflows: ["Checks before going live"]
+    types: [completed]
+permissions:
+  contents: write
+  pull-requests: write
+jobs:
+  merge:
+    if: >-
+      github.event.workflow_run.conclusion == 'success' &&
+      github.event.workflow_run.event == 'pull_request' &&
+      github.event.workflow_run.actor.login == 'dependabot[bot]'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Merge the update that passed
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          SHA: ${{ github.event.workflow_run.head_sha }}
+          PRS: ${{ toJSON(github.event.workflow_run.pull_requests) }}
+        run: |
+          echo "$PRS" | jq -c '.[]' | while read -r pr; do
+            n=$(echo "$pr" | jq -r '.number'); base=$(echo "$pr" | jq -r '.base.ref'); head=$(echo "$pr" | jq -r '.head.sha')
+            [ "$base" = "staging" ] || { echo "#$n is not for staging – left alone"; continue; }
+            [ "$head" = "$SHA" ] || { echo "#$n changed since the checks ran – left alone"; continue; }
+            author=$(gh api "repos/$REPO/pulls/$n" --jq '.user.login')
+            [ "$author" = "dependabot[bot]" ] || { echo "#$n was not proposed by Dependabot – left alone"; continue; }
+            gh api -X PUT "repos/$REPO/pulls/$n/merge" -f merge_method=merge -f sha="$SHA" --jq '"#'"$n"' merged: \(.merged)"' \
+              || echo "#$n could not be merged (conflict?) – needs a look"
+          done
