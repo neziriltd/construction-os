@@ -171,3 +171,4 @@ pumpsel_test
 stack_test
 fixtures_test
 pavement_test
+roundabout_test
