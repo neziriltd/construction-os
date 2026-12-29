@@ -30332,5 +30332,36 @@ window.flLoad=flLoad;
 })();
 </script>
 
+<script>
+/* ---------- OWNERSHIP 6: system health history ----------
+   👑 Ownership Centre → 🩺 System health history: uptime for the last day, week and month (an hour counts as up when fewer
+   than 5 in 100 requests failed on the server), requests, server errors and speed, the last 24 hours as bars, live checks
+   (database, AI, email, file storage, a fresh backup, card payments, error reports) and the incident list – every server error
+   with when and where, which the owner or an administrator marks resolved with a note (audited). All from /api/health. */
+(()=>{let HS=null;
+async function hsLoad(){try{const r=await fetch('/api/health',{credentials:'same-origin'});HS=r.ok?await r.json():{err:(await r.json().catch(()=>({}))).error||'Not available here'}}catch(e){HS={err:'Needs the live server'}}if(S.view==='syshealth')render(true)}
+const D=t=>new Date(t).toLocaleString('en-GB',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'});
+const pc=x=>x==null?'–':x+'%';
+function bars(L){const W=24*14,H=60,mx=Math.max(1,...L.map(x=>x.n));return `<svg viewBox="0 0 ${W} ${H+14}" width="100%" style="max-width:560px" role="img" aria-label="Requests per hour, last 24 hours">${L.map((x,i)=>{const h=x.n?Math.max(2,Math.round(H*x.n/mx)):0;const c=x.up===false?'var(--bad,#c0392b)':x.n?'var(--ok,#2e7d32)':'#ccc';return `<rect x="${i*14+1}" y="${H-h}" width="12" height="${h}" fill="${c}"><title>${D(x.at)} · ${x.n} requests · ${x.e5} server errors${x.avgMs!=null?' · '+x.avgMs+' ms':''}</title></rect>`}).join('')}<text x="0" y="${H+12}" font-size="10" fill="currentColor">24 h ago</text><text x="${W}" y="${H+12}" font-size="10" text-anchor="end" fill="currentColor">now</text></svg>`}
+function vSyshealth(){const T='🩺 System health history';if(HS===null){hsLoad();return `<h1>${T}</h1><div class="empty"><span class="spin"></span></div>`}
+ if(HS.err)return `<h1>${T}</h1><div class="note">${esc(HS.err)}</div>`;
+ const t=(k,v,s)=>`<div class="card"><div class="small">${k}</div><div style="font-size:22px;font-weight:700">${v}</div>${s?`<div class="small">${s}</div>`:''}</div>`;
+ const CN={database:'Database',ai:'AI assistant',mail:'Email',storage:'File storage',backup:'Fresh backup (last 30 h)',payments:'Card payments',errorReports:'Error reports (Sentry)'};
+ const inc=HS.incidents||[];
+ return `<h1>${T} <button class="btn sm" data-act="hsRe" style="float:right">↻ Refresh</button></h1><div class="sub">Recorded by this site itself from every request since the history began. An hour counts as up when fewer than 5 in 100 requests failed on the server.</div>
+ <div class="grid3 mt" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px">${t('Uptime – 24 h',pc(HS.day.uptime),HS.day.hoursSeen+' hours with traffic')}${t('Uptime – 7 days',pc(HS.week.uptime),HS.week.hoursSeen+' hours')}${t('Uptime – 30 days',pc(HS.month.uptime),HS.month.hoursSeen+' hours')}${t('Requests – 24 h',HS.day.requests,HS.day.errors+' server errors')}${t('Average answer',HS.day.avgMs==null?'–':HS.day.avgMs+' ms','slowest '+HS.day.slowestMs+' ms')}${t('Open incidents',HS.open,inc.length+' recorded')}</div>
+ <h2 class="mt">Last 24 hours</h2><div class="card">${bars(HS.last24||[])}<div class="small">Green: requests in that hour. Red: an hour with server errors above 5 in 100. Grey: no traffic.</div></div>
+ <h2 class="mt">Live checks</h2><div class="list">${Object.entries(HS.checks||{}).map(([k,v])=>`<div class="item"><span style="font-size:20px">${v?'✅':'⚪'}</span><div class="grow"><div class="t">${esc(CN[k]||k)}</div><div class="meta">${v?'Working':k==='backup'?(HS.backup.on?(HS.backup.err?'Last backup failed: '+esc(String(HS.backup.err).slice(0,120)):'No backup in the last 30 hours'):'Backups need a storage bucket – Go-live checklist shows how'):'Not switched on – Go-live checklist shows how'}</div></div></div>`).join('')}</div>
+ ${HS.backup.last?`<div class="small mt">Last backup ${D(HS.backup.last)}.</div>`:''}
+ <h2 class="mt">Incidents</h2>${inc.length?`<div class="list">${inc.map(x=>`<div class="item"><span style="font-size:20px">${x.done?'✅':'🔴'}</span><div class="grow"><div class="t">${esc(x.kind)} · <code>${esc(x.path)}</code></div><div class="meta">${D(x.at)} · ${esc(x.msg||'')}${x.done?` · resolved by ${esc(x.by||'')}${x.note?' – '+esc(x.note):''}`:''}</div></div>${x.done?'':`<button class="btn sm" data-act="hsRes" data-id="${x.id}">Mark resolved</button>`}</div>`).join('')}</div>`:`<div class="empty">No incidents recorded.</div>`}<div style="height:90px"></div>`}
+Object.assign(H,{hsRe:()=>{HS=null;render(true)},hsRes:t=>{const id=t.dataset.id;sheet(`<h2>Mark incident resolved</h2><label class="small">What was done (optional)</label><textarea class="in" id="hs_note" rows="3" style="width:100%"></textarea><div class="row mt" style="gap:6px"><button class="btn pri" data-act="hsResGo" data-id="${esc(id)}">Mark resolved</button><button class="btn" data-act="closeSheet">Cancel</button></div>`)},
+ hsResGo:async t=>{try{const r=await fetch('/api/health/'+encodeURIComponent(t.dataset.id)+'/resolve',{method:'POST',credentials:'same-origin',headers:{'content-type':'application/json'},body:JSON.stringify({note:($('#hs_note')||{}).value||''})});const j=await r.json().catch(()=>({}));if(!r.ok)throw new Error(j.error||'Not saved');closeSheet();toast('Resolved');HS=null;render(true)}catch(e){toast(e.message)}}});
+window.vSyshealth=vSyshealth;
+SEC_ADD.push(['syshealth','🩺','System health history – uptime, errors, speed and incidents']);Object.assign(SEC_V,{syshealth:'Ownership Centre'});Object.assign(VIEW_MOD,{syshealth:'__admin'});Object.assign(PARENT,{syshealth:'ownc'});Object.assign(APPS,{syshealth:['🩺','System health history']});
+{const _m=sideMod;sideMod=function(v){if(v==='syshealth')return '__admin';return _m.apply(this,arguments)}}
+{const _h=vHome;vHome=function(){if(S.view==='syshealth')return vSyshealth();return _h.apply(this,arguments)}}
+})();
+</script>
+
 </body>
 </html>

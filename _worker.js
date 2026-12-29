@@ -87,7 +87,18 @@ async function schema(db) { if (SCHEMA) return; await db.batch([
   db.prepare('CREATE TABLE IF NOT EXISTS docs (path TEXT PRIMARY KEY, data TEXT, updated INTEGER, deleted INTEGER DEFAULT 0)'),
   db.prepare('CREATE INDEX IF NOT EXISTS docs_up ON docs(updated)'),
   db.prepare('CREATE TABLE IF NOT EXISTS blobs (id TEXT, idx INTEGER, data BLOB, PRIMARY KEY(id, idx))'),
-  db.prepare('CREATE TABLE IF NOT EXISTS blobmeta (id TEXT PRIMARY KEY, type TEXT, size INTEGER, parts INTEGER, by TEXT, at INTEGER)')]); SCHEMA = true; }
+  db.prepare('CREATE TABLE IF NOT EXISTS blobmeta (id TEXT PRIMARY KEY, type TEXT, size INTEGER, parts INTEGER, by TEXT, at INTEGER)'),
+  db.prepare('CREATE TABLE IF NOT EXISTS health (b INTEGER PRIMARY KEY, n INTEGER, e5 INTEGER, ms INTEGER, mx INTEGER)'),
+  db.prepare('CREATE TABLE IF NOT EXISTS incident (id INTEGER PRIMARY KEY AUTOINCREMENT, at INTEGER, kind TEXT, path TEXT, msg TEXT, done INTEGER DEFAULT 0, note TEXT, by TEXT)')]); SCHEMA = true; }
+/* ---------- 🩺 System health history (Ownership Phase 6) ----------
+   Every API request adds to a 10-minute bucket (requests, server errors, total and slowest time) – one small write, done after
+   the answer has gone. A server error is also written to the incident list (path and a short message, never a body, key or
+   password). Buckets older than 90 days and incidents older than a year are cleared as new ones arrive. */
+const HB = 600e3;
+async function healthNote(env, path, status, ms, err) { const db = env.DB; if (!db) return; try { await schema(db); const b = Math.floor(Date.now() / HB), e5 = status >= 500 ? 1 : 0;
+  await db.prepare('INSERT INTO health (b, n, e5, ms, mx) VALUES (?, 1, ?, ?, ?) ON CONFLICT(b) DO UPDATE SET n = n + 1, e5 = e5 + excluded.e5, ms = ms + excluded.ms, mx = MAX(mx, excluded.mx)').bind(b, e5, ms, ms).run();
+  if (e5) await db.prepare('INSERT INTO incident (at, kind, path, msg) VALUES (?, ?, ?, ?)').bind(Date.now(), 'Server error', String(path).replace(/[^\w\/.-]/g, '').slice(0, 120), String(err || ('Answered ' + status)).replace(/(key|token|secret|password)[^\s]*/gi, '$1 …').slice(0, 240)).run();
+  if (b % 144 === 0) await db.batch([db.prepare('DELETE FROM health WHERE b < ?').bind(b - 90 * 144), db.prepare('DELETE FROM incident WHERE at < ?').bind(Date.now() - 365 * 864e5)]); } catch (e) {} }
 /* ---------- 👥 users & sessions in their own tables (Phase 0 step 3, Dec 2026) ----------
    Each person and each sign-in is its own row; only rows that changed are written, so two admins (or two sign-ins)
    at the same moment no longer overwrite each other. Policy, audit, locks etc. stay in kv 'auth'.
@@ -187,7 +198,7 @@ const kill = (A, uid) => { for (const k of Object.keys(A.sessions)) if (A.sessio
 const PATH_RE = /^[A-Za-z0-9_\-.@]+(\/[A-Za-z0-9_\-.@]+)*$/;
 const validDoc = p => typeof p === 'string' && p.length < 400 && PATH_RE.test(p) && p.split('/').length % 2 === 0 && !p.split('/').some(s => s === '..' || s === '.');
 async function company(db) { const r = await db.prepare("SELECT data FROM docs WHERE path='config/main' AND deleted=0").first(); const c = r ? JSON.parse(r.data) : {}; return { company: c.company || 'Construction-OS', logo: (c.brand && c.brand.logo) || '' }; }
-async function body(req, max) { const t = await req.text(); if (t.length > max) throw Object.assign(new Error('too large'), { code: 413 }); return t ? JSON.parse(t) : {}; }
+async function body(req, max) { const t = await req.text(); if (t.length > max) throw Object.assign(new Error('too large'), { code: 413 }); if (!t) return {}; try { return JSON.parse(t); } catch (e) { throw Object.assign(new Error('The request was not valid JSON.'), { code: 400 }); } }
 async function putDoc(db, p, d) { await db.prepare('INSERT INTO docs (path, data, updated, deleted) VALUES (?, ?, ?, 0) ON CONFLICT(path) DO UPDATE SET data = excluded.data, updated = excluded.updated, deleted = 0').bind(p, JSON.stringify(d), Date.now()).run(); await coreMirror(db, p, d); }
 
 /* ---------- added: security log, devices, webhooks, API keys, REST API, outside reply links, supplier sign-up, card payments ---------- */
@@ -1248,6 +1259,21 @@ async function api(req, env, url, parts, ctx) {
   /* Ownership dashboard (Phase 3): every figure from real records – customers and subscriptions from the licence register, money
      from Stripe's signed events (payRevenue), add-ons and storage packs from what customers actually have, support from the
      ticket inbox, health from what is switched on, backups from the backup log. Owner, or someone given the revenue area. */
+  /* System health history (Phase 6): uptime per hour, requests, errors, speed, live checks and the incident list. Owner and
+     administrators on a customer site; on the provider, the owner or someone given the health area. */
+  if (r === 'health') { const prov = isProvider(env); if (prov ? !platCan(env, me, 'health') : rank(me) < 4) return J(403, { error: 'Only the owner, or someone the owner gave system health to, can see this.' });
+    if (req.method === 'POST' && parts[2] && parts[3] === 'resolve') { const id = +parts[2]; if (!(id > 0)) return J(400, { error: 'Unknown incident' }); const d = await body(req, 4e3); const note = String(d.note || '').replace(/[<>]/g, '').slice(0, 500);
+      const x = await db.prepare('UPDATE incident SET done = 1, note = ?, by = ? WHERE id = ?').bind(note, me.name || me.login, id).run(); if (!x.meta || !x.meta.changes) return J(404, { error: 'Unknown incident' }); audit(A, me, 'resolved an incident', '#' + id, note); await save(); return J(200, { ok: true }); }
+    if (req.method !== 'GET') return J(405, { error: 'Not allowed' });
+    const now = Date.now(), b0 = Math.floor(now / HB); const rows = (await db.prepare('SELECT b, n, e5, ms, mx FROM health WHERE b >= ? ORDER BY b').bind(b0 - 30 * 144).all()).results || [];
+    const hours = {}; for (const x of rows) { const h = Math.floor(x.b * HB / 3600e3); const H_ = hours[h] = hours[h] || { h, n: 0, e5: 0, ms: 0, mx: 0 }; H_.n += x.n; H_.e5 += x.e5; H_.ms += x.ms; H_.mx = Math.max(H_.mx, x.mx); }
+    const up = H_ => H_.e5 <= Math.max(0, H_.n * 0.05); const span = d => { const from = Math.floor((now - d * 864e5) / 3600e3); const hs = Object.values(hours).filter(x => x.h >= from); const n = hs.reduce((a, x) => a + x.n, 0), e5 = hs.reduce((a, x) => a + x.e5, 0), ms = hs.reduce((a, x) => a + x.ms, 0);
+      return { hoursSeen: hs.length, hoursUp: hs.filter(up).length, uptime: hs.length ? Math.round(1000 * hs.filter(up).length / hs.length) / 10 : null, requests: n, errors: e5, avgMs: n ? Math.round(ms / n) : null, slowestMs: hs.reduce((a, x) => Math.max(a, x.mx), 0) }; };
+    const lastH = Math.floor(now / 3600e3); const last24 = []; for (let h = lastH - 23; h <= lastH; h++) { const x = hours[h]; last24.push({ at: h * 3600e3, n: x ? x.n : 0, e5: x ? x.e5 : 0, avgMs: x && x.n ? Math.round(x.ms / x.n) : null, up: x ? up(x) : null }); }
+    const inc = (await db.prepare('SELECT id, at, kind, path, msg, done, note, by FROM incident ORDER BY id DESC LIMIT 100').all()).results || [];
+    const bk = { on: !!bkBucket(env), last: await kvGet(db, 'bk_last', 0), err: await kvGet(db, 'bk_err', null) }; bk.fresh = !!(bk.last && now - bk.last < 30 * 3600e3);
+    const checks = { database: true, ai: aiReady(env).length > 0, mail: mailOn(env, A), storage: R2OK(env), backup: bk.on && bk.fresh, payments: stripeOn(env) && !!env.STRIPE_WEBHOOK_SECRET, errorReports: !!env.SENTRY_DSN };
+    return J(200, { at: now, day: span(1), week: span(7), month: span(30), last24, checks, backup: bk, incidents: inc, open: inc.filter(x => !x.done).length, build: { commit: env.CF_PAGES_COMMIT_SHA || null } }); }
   if (r === 'ownsum' && req.method === 'GET') { const prov = isProvider(env); if (prov ? !platCan(env, me, 'revenue') : rank(me) < 4) return J(403, { error: 'Only the owner, or someone the owner gave revenue to, can see this.' });
     const now = Date.now(); const out = { provider: prov, at: now, people: Object.values(A.users).filter(u => u.status === 'active').length, admins: Object.values(A.users).filter(u => rank(u) >= 4 && u.status === 'active').length };
     try { const pr = await db.prepare("SELECT COUNT(*) AS n FROM docs WHERE path LIKE 'config/%' AND deleted = 0").first(); out.configDocs = (pr && pr.n) || 0; } catch (e) {}
@@ -1286,7 +1312,7 @@ async function api(req, env, url, parts, ctx) {
     return J(405, { error: 'Not allowed' }); }
   if (r === 'people') return await people(req, A, me, parts, save, env, db);
   if (dirty) await save(); return J(404, { error: 'Not found' });
-  } catch (e) { return J(e.code === 413 ? 413 : 500, { error: e.code === 413 ? 'Too large' : 'Something went wrong – please try again.' }); }
+  } catch (e) { if (e && e.code === 400) return J(400, { error: e.message }); if (!(e && e.code === 413)) { try { ctx && ctx.waitUntil(sentryReport(env, req, e, 'Construction-OS')); } catch (x) {} req.__err = String(e && e.message || e); } return J(e.code === 413 ? 413 : 500, { error: e.code === 413 ? 'Too large' : 'Something went wrong – please try again.' }); }
 }
 async function people(req, A, me, parts, save, env, db) {
   const id = parts[2], act = parts[3];
@@ -1532,7 +1558,8 @@ async function coreBackfill(db) { const f = await db.prepare("SELECT v FROM kv W
 const COS_APP = { async fetch(req, env, ctx) { const url = new URL(req.url); const parts = url.pathname.split('/').filter(Boolean);
   if (parts[0] === 'scim' && parts[1] === 'v2') { try { return await scimApi(req, env, url, parts); } catch (e) { return SE(500, 'Server error'); } }
   if (parts[0] === 'api' && ctx && ctx.waitUntil) { try { ctx.waitUntil(backupMaybe(env)); ctx.waitUntil(govMaybe(env, url.origin)); } catch (e) {} }
-  if (parts[0] === 'api') { try { return await api(req, env, url, parts, ctx); } catch (e) { try { ctx && ctx.waitUntil(sentryReport(env, req, e, 'Construction-OS')); } catch (x) {} return J(500, { error: 'Server error – ' + String(e && e.message || e).slice(0, 160) }); } }
+  if (parts[0] === 'api') { const t0 = Date.now(), hp = '/' + parts.slice(0, 2).join('/'); const note = (st, er) => { try { ctx && ctx.waitUntil(healthNote(env, hp, st, Date.now() - t0, er)); } catch (x) {} };
+    try { const res = await api(req, env, url, parts, ctx); note(res.status, req.__err); return res; } catch (e) { if (e && (e.code === 400 || e.code === 413)) { note(e.code); return J(e.code, { error: e.code === 413 ? 'That is too large to send in one go.' : e.message }); } try { ctx && ctx.waitUntil(sentryReport(env, req, e, 'Construction-OS')); } catch (x) {} note(500, e && e.message); return J(500, { error: 'Server error – ' + String(e && e.message || e).slice(0, 160) }); } }
   if (parts[0] === '_blob' && parts[1]) return blobGet(req, env, parts[1]);
   if (parts[0] === 's' && parts[1]) { try { return await shareGet(req, env, parts[1], url.searchParams.has('download')); } catch (e) { return new Response('Error', { status: 500 }); } }
   const html = t => new Response(t, { headers: { 'content-type': 'text/html; charset=utf-8', 'cache-control': 'no-store', 'x-robots-tag': 'noindex' } });

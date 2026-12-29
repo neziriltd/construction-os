@@ -181,3 +181,4 @@ ownsum_test
 screens_test
 bpapps_test
 release_test
+syshealth_test
