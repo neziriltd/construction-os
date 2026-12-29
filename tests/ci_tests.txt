@@ -164,3 +164,4 @@ connsched_test
 strfab_test
 calcpkg_test
 civsvc_test
+aligncheck_test
