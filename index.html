@@ -30191,5 +30191,45 @@ SEC_ADD.push(['platroles','🎖','Platform roles – executives and platform adm
 })();
 </script>
 
+<script>
+/* ---------- ADMIN 2: project administrators & department managers ----------
+   🛡 Administrator Centre → Manager scopes: an administrator turns a manager into a project administrator (named projects) or a
+   department manager (named departments). That manager gets 👥 My team: add crew and view-only people inside the scope, set an
+   end date, suspend and reactivate them – nothing outside it. All checked on the server (/api/people/:id/scope, /api/myteam). */
+(()=>{let TS=null,MT=null;
+const jf=async(u,o)=>{const r=await fetch(u,Object.assign({credentials:'same-origin',headers:{'content-type':'application/json'}},o||{}));const j=await r.json().catch(()=>({}));if(!r.ok)throw new Error(j.error||'Not allowed');return j};
+async function tsLoad(){try{TS=await jf('/api/people')}catch(e){TS={err:e.message}}if(S.view==='teamscope')render(true)}
+async function mtLoad(){try{MT=await jf('/api/myteam')}catch(e){MT={err:e.message}}if(S.view==='myteam')render(true)}
+const projs=()=>{try{return (Store.c().projects||[]).map(p=>[p.id,p.name||p.id])}catch(e){return []}};
+function vTeamscope(){const T='🧭 Manager scopes';if(TS===null){tsLoad();return `<h1>${T}</h1><div class="empty"><span class="spin"></span></div>`}if(TS.err)return `<h1>${T}</h1><div class="note">${esc(TS.err)}</div>`;
+ if(!TS.users||!TS.users[0]||TS.users[0].level===undefined)return `<h1>${T}</h1><div class="note">Only administrators can give managers a scope.</div>`;
+ const P=projs(),D=[...new Set(TS.users.map(u=>u.dept).filter(Boolean))].sort();const M=TS.users.filter(u=>u.level==='member'&&u.status!=='removed');
+ return `<h1>${T}</h1><div class="sub">Make a manager a <b>project administrator</b> (named projects) or a <b>department manager</b> (named departments). Inside that scope they can add crew and view-only people, set an end date, suspend and reactivate them – nothing else. Administrators keep everything else.</div>
+ <div class="list mt">${M.map(u=>{const sc=u.scope;return `<div class="item" style="align-items:flex-start"><span style="font-size:22px">${sc?(sc.kind==='project'?'🏗':'🏢'):'👤'}</span><div class="grow"><div class="t">${esc(u.name)}</div><div class="meta">${sc?(sc.kind==='project'?'Project administrator: '+esc(sc.projects.map(id=>(P.find(p=>p[0]===id)||[id,id])[1]).join(', ')):'Department manager: '+esc(sc.depts.join(', '))):'No scope – a normal manager'}</div>
+  <div class="row mt" style="gap:6px;flex-wrap:wrap"><select class="in" id="ts_k_${u.id}" style="width:auto"><option value="none">No scope</option><option value="project" ${sc&&sc.kind==='project'?'selected':''}>Project administrator</option><option value="dept" ${sc&&sc.kind==='dept'?'selected':''}>Department manager</option></select>
+  <input class="in" id="ts_v_${u.id}" style="min-width:220px" placeholder="${P.length?'Projects: '+P.slice(0,3).map(p=>p[1]).join(', '):'Projects or departments'}" value="${esc(sc?(sc.kind==='project'?sc.projects.map(id=>(P.find(p=>p[0]===id)||[id,id])[1]).join(', '):sc.depts.join(', ')):'')}" list="ts_dl"><button class="btn sm pri" data-act="tsSave" data-u="${u.id}">Save</button></div></div></div>`}).join('')||'<div class="empty">No managers yet – give someone the Manager level in 👤 Users first.</div>'}</div>
+ <datalist id="ts_dl">${P.map(p=>`<option value="${esc(p[1])}">`).join('')}${D.map(d=>`<option value="${esc(d)}">`).join('')}</datalist>
+ <div class="small mt" style="color:var(--mute)">Separate several projects or departments with commas.</div><div style="height:90px"></div>`}
+function vMyteam(){const T='👥 My team';if(MT===null){mtLoad();return `<h1>${T}</h1><div class="empty"><span class="spin"></span></div>`}if(MT.err)return `<h1>${T}</h1><div class="note">${esc(MT.err)}</div>`;
+ const sc=MT.scope,P=projs();const nm=id=>(P.find(p=>p[0]===id)||[id,id])[1];
+ return `<h1>${T}</h1><div class="sub">${sc.kind==='project'?'You are project administrator for '+esc(sc.projects.map(nm).join(', ')):'You manage the '+esc(sc.depts.join(', '))+' department'+(sc.depts.length>1?'s':'')}. Add crew and view-only people, set an end date, suspend or reactivate them.</div>
+ <div class="card mt"><div class="row" style="gap:6px;flex-wrap:wrap"><input class="in" id="mt_n" placeholder="Name" style="max-width:200px"><input class="in" id="mt_l" placeholder="Email or username" style="max-width:240px"><select class="in" id="mt_lv" style="width:auto"><option value="crew">Crew</option><option value="viewer">View only</option></select>${sc.kind==='dept'&&sc.depts.length>1?`<select class="in" id="mt_d" style="width:auto">${sc.depts.map(d=>`<option>${esc(d)}</option>`).join('')}</select>`:''}<button class="btn pri" data-act="mtAdd">➕ Add</button></div><div id="mt_pw" class="small mt"></div></div>
+ <div class="list mt">${MT.people.map(u=>`<div class="item"><span style="font-size:22px">${u.status==='active'?'🟢':'⏸'}</span><div class="grow"><div class="t">${esc(u.name)}</div><div class="meta">${esc(u.login)} · ${esc(u.levelName)}${u.until?' · until '+esc(u.until):''}</div></div><input class="in" type="date" value="${esc(u.until)}" data-u="${u.id}" style="width:auto" title="Access ends after this day"><button class="btn sm" data-act="mtState" data-u="${u.id}" data-s="${u.status==='active'?'suspend':'activate'}">${u.status==='active'?'Suspend':'Reactivate'}</button></div>`).join('')||'<div class="empty">Nobody in your team yet.</div>'}</div><div style="height:90px"></div>`}
+Object.assign(H,{
+ tsSave:async t=>{const id=t.dataset.u,k=$('#ts_k_'+id).value,v=$('#ts_v_'+id).value.split(',').map(x=>x.trim()).filter(Boolean);const P=projs();
+  const body=k==='project'?{kind:'project',projects:v.map(x=>(P.find(p=>p[1]===x||p[0]===x)||[x])[0])}:k==='dept'?{kind:'dept',depts:v}:{kind:'none'};
+  try{await jf('/api/people/'+id+'/scope',{method:'POST',body:JSON.stringify(body)});toast('Saved');tsLoad()}catch(e){toast(e.message)}},
+ mtAdd:async()=>{const d={name:$('#mt_n').value.trim(),login:$('#mt_l').value.trim(),level:$('#mt_lv').value};const dd=$('#mt_d');if(dd)d.dept=dd.value;
+  try{const j=await jf('/api/myteam',{method:'POST',body:JSON.stringify(d)});await mtLoad();const el=$('#mt_pw');if(el)el.innerHTML='✅ '+esc(j.user.name)+' added. First-time password: <b>'+esc(j.password)+'</b> – they choose their own at first sign-in.'}catch(e){toast(e.message)}},
+ mtState:async t=>{try{await jf('/api/myteam/'+t.dataset.u+'/'+t.dataset.s,{method:'POST',body:'{}'});toast('Saved');mtLoad()}catch(e){toast(e.message)}}});
+document.addEventListener('change',async e=>{const t=e.target;if(!t||S.view!=='myteam'||t.type!=='date'||!t.dataset.u)return;try{await jf('/api/myteam/'+t.dataset.u+'/until',{method:'POST',body:JSON.stringify({until:t.value})});toast(t.value?'Access ends after '+t.value:'No end date');mtLoad()}catch(x){toast(x.message)}});
+window.vTeamscope=vTeamscope;window.vMyteam=vMyteam;
+SEC_ADD.push(['teamscope','🧭','Manager scopes – project administrators and department managers'],['myteam','👥','My team – people in my projects or department']);
+Object.assign(SEC_V,{teamscope:'Administrator Centre',myteam:'Administrator Centre'});Object.assign(VIEW_MOD,{teamscope:'__admin',myteam:'home'});Object.assign(PARENT,{teamscope:'adminc',myteam:'home'});Object.assign(APPS,{teamscope:['🧭','Manager scopes'],myteam:['👥','My team']});
+{const _m=sideMod;sideMod=function(v){if(v==='teamscope')return '__admin';if(v==='myteam')return 'home';return _m.apply(this,arguments)}}
+{const _h=vHome;vHome=function(){if(S.view==='teamscope')return vTeamscope();if(S.view==='myteam')return vMyteam();return _h.apply(this,arguments)}}
+})();
+</script>
+
 </body>
 </html>

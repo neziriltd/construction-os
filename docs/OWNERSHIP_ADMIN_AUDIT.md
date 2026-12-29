@@ -23,7 +23,7 @@ This report only describes what the code and the checks show. Nothing is marked 
 
 | # | Spec area | Status | What exists (menu location) | What is missing |
 |---|---|---|---|---|
-| 2 | Access hierarchy (10 levels) | 🟡 | Owner / admin / member / crew / viewer enforced on the server; **platform executive and platform administrator roles (Phase 2, 29 Dec): on the provider, prices, customers and revenue belong to the owner alone unless handed over by area** – 👑 → Platform roles; job roles and custom roles; portal and share links for outside people; two-person approval for sensitive changes | Project-administrator and department-manager scopes as server levels; guest expiry beyond share links |
+| 2 | Access hierarchy (10 levels) | ✅ | Owner / admin / member / crew / viewer enforced on the server; **platform executive and platform administrator roles (Phase 2, 29 Dec): on the provider, prices, customers and revenue belong to the owner alone unless handed over by area** – 👑 → Platform roles; job roles and custom roles; portal and share links for outside people; two-person approval for sensitive changes | ✅ Phase 2 done (29 Dec): **project administrators and department managers** (🛡 → Manager scopes, 👥 My team) – add crew and view-only people inside their projects or departments, end dates, suspend and reactivate, refused everything else; **temporary and guest access** ends on its end date (sign-in refused) |
 | 3 | Ownership dashboard | 🟡 | 👑 Ownership Centre: companies, projects, people, files, Recycle Bin, health tiles; Executive strip | Paying customers, active subscriptions, MRR/ARR, add-on / storage / AI revenue, outstanding payments, security and deployment tiles from real records; configurable widgets |
 | 4 | Executive & portfolio | 🟡 | 👑 → Executive & Portfolio (KPIs, BI builder) – for the company’s own projects | Platform-level sales, revenue and retention reports by country, plan, product and date |
 | 5 | Platform blueprint | 🟡 | 👑 → Platform blueprint – what’s built | The nine statuses from the spec, Git commit and test evidence per application |
@@ -56,7 +56,7 @@ This report only describes what the code and the checks show. Nothing is marked 
 | 27 | Administrator dashboard | 🟡 | 🛡 Administrator Centre lists every control with its status | Live tiles: users, invitations, approvals, expiring documents, storage, support |
 | 28 | Company settings | ✅ | Company details, departments, locations, branding, language, currency | – |
 | 29 | Users & accounts | ✅ | 👤 Users, logins & roles: invite, create, suspend, remove, restore, bulk import | – |
-| 30 | Roles & permissions | 🟡 | Server levels, job roles, custom roles, view-as | Department and record-level permission rules editor |
+| 30 | Roles & permissions | 🟡 | Server levels, platform roles, manager scopes (projects / departments), job roles, custom roles, view-as | Department and record-level permission rules editor |
 | 31 | Project administration | ✅ | 🏗 Projects – create, clone, archive, restore, share with outside companies | – |
 | 32 | Workflow & approvals | ✅ | Workflow engine, approval matrices, escalation | – |
 | 33 | Documents & templates | ✅ | Templates library, numbering, revisions, RAMS / ITP / O&M templates | – |
