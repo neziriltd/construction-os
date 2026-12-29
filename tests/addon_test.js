@@ -17,7 +17,7 @@ try{
  ck('unlimited storage add-on on sale',cat.addons.storage_unl&&cat.addons.storage_unl.unlimited===true&&cat.addons.storage_unl.type==='storage'&&cat.addons.storage_unl.on!==false,cat.addons.storage_unl);
  cat.plans.personal.tb=5;cat.plans.small.tb='';cat.addons.big={n:'Big pack',type:'storage',amount:'unlimited',price:500,on:true};cat.addons.storage_unl.amount='20';
  cat=(await api('catalog',{method:'PUT',body:{catalog:cat}})).j.catalog;
- ck('a plan below 10 TB is raised to 10; empty means unlimited',cat.plans.personal.tb===10&&cat.plans.small.tb===null,[cat.plans.personal.tb,cat.plans.small.tb]);
+ ck('the owner can set any storage (5 TB kept as 5); empty means unlimited',cat.plans.personal.tb===5&&cat.plans.small.tb===null,[cat.plans.personal.tb,cat.plans.small.tb]);
  ck('typing unlimited makes a storage pack unlimited; typing a number makes it a fixed pack',cat.addons.big.unlimited===true&&cat.addons.storage_unl.unlimited===false&&cat.addons.storage_unl.amount===20,[cat.addons.big,cat.addons.storage_unl]);
  cat.addons.storage_unl.amount='unlimited';cat.plans.small.tb=15;cat=(await api('catalog',{method:'PUT',body:{catalog:cat}})).j.catalog;
  // customer with agreed prices
