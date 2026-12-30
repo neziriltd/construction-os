@@ -22,5 +22,5 @@ try{
  ck('an administrator without revenue or customers cannot read or change it',(await J(await ad.request.get(U+'/api/licenses/storage')))[0]===403&&(await J(await ad.request.post(U+'/api/licenses/storage',{data:{perGB:1}})))[0]===403);
  const pg=await own.newPage();pg.on('pageerror',e=>errs.push(e.message.slice(0,200)));await pg.addInitScript(()=>{try{sessionStorage.setItem('cosSplash','1')}catch(e){}});await pg.goto(U+'/');await pg.waitForTimeout(6500);
  await pg.evaluate(()=>{try{closeSheet()}catch(e){}go('storagerep')});await pg.waitForTimeout(2500);const tx=await pg.evaluate(()=>document.querySelector('#main').innerText);
- ck('the screen shows used, allowance, how full and cost',/Storage report/.test(tx)&&/Big Files Ltd/.test(tx)&&/1\.7 TB/.test(tx)&&/Storage price/.test(tx)&&/Not yet/.test(tx),tx.slice(0,600));
+ ck('the screen shows used, allowance, how full and cost',/Storage & usage report/.test(tx)&&/Big Files Ltd/.test(tx)&&/1\.7 TB/.test(tx)&&/Storage price/.test(tx)&&/Not yet/.test(tx),tx.slice(0,600));
 }catch(e){R.EXC=String(e.stack||e).slice(0,500)}R.errs=errs;console.log(JSON.stringify(R,null,1));await b.close()})();
