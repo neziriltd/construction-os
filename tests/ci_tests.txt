@@ -191,3 +191,4 @@ storagerep_test
 accessreview_test
 support17_test
 admintiles_test
+prules_test
