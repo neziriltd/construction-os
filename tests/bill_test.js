@@ -103,6 +103,7 @@ const lic=async id=>((await api(P,'p','/api/licenses')).j.licenses||[]).find(l=>
  l=await lic(LID);ck('credit note recorded on the licence and the invoice',l.invoices.find(x=>x.id==='in_1').credited===2000&&(l.creditNotes||[])[0].no&&/Credit note/.test(JSON.stringify(l.billLog)),[l.creditNotes,l.invoices.find(x=>x.id==='in_1')]);
  ck('customer sees the credit note in billing',((await api(C,'c','/api/billing/invoices')).j.credits||[]).some(x=>x.amount===2000&&x.invoice==='in_1'),(await api(C,'c','/api/billing/invoices')).j.credits);
  {const ls=await lic(LID);ck('the customer site sends its storage use with the licence check',ls.storage&&ls.storage.bytes>=0&&ls.storage.files>=0&&ls.storage.at>0,ls.storage);}
+ {const ls=await lic(LID);ck('the customer site also sends AI use this month and active people (counts only)',ls.aiUse&&/^\d{4}-\d{2}$/.test(ls.aiUse.month)&&ls.aiUse.calls>=0&&ls.people&&ls.people.active>=1&&ls.people.seen30<=ls.people.active&&!JSON.stringify(ls.people).includes('@'),{ai:ls.aiUse,p:ls.people});}
  // partner commission from this customer's paid invoices, less refunds (Phase 11)
  {const pr=await api(P,'p','/api/licenses/partners',{method:'POST',body:{name:'Bill Partner',commission:10,lids:[LID],since:'2020-01-01'}});const bp=(pr.j.partners||[]).find(q=>q.name==='Bill Partner')||{};
   const inv1=(await lic(LID)).invoices.filter(v=>['paid','part_refunded','refunded'].includes(v.status));const want=Math.round(inv1.reduce((s,v)=>s+Math.max(0,v.amount-(v.refunded||0)),0)/100*10)/100;

@@ -301,7 +301,11 @@ const platCan = (env, me, area) => { if (!isProvider(env)) return rank(me) >= 4;
 const PLAN_TB = 1e12, PLAN_GRACE = 7 * 864e5;
 const isProvider = env => !env.COS_PLAN && !(env.COS_LICENSE_KEY && env.COS_PROVIDER_URL);
 async function licFetch(env, db) { const c = await kvGet(db, 'lic_cache', null); if (c && Date.now() - c.at < 36e5) return c.d;
-  let use = ''; try { const u = await planUsage(db, null); use = JSON.stringify({ files: u.files, bytes: u.bytes }); } catch (e) {}
+  let use = ''; try { const u = await planUsage(db, null); const o = { files: u.files, bytes: u.bytes };
+    /* row 16: also AI use this month and active people – counts only, no names or contents leave the customer's site */
+    try { const U = await aiUseGet(db), M = U[aiMonth()]; o.ai = { month: aiMonth(), calls: M ? M.n : 0, tokens: M ? (M.tin || 0) + (M.tout || 0) : 0 }; } catch (e) {}
+    try { const A = await loadAuth(db), P = Object.values(A.users || {}).filter(x => x && x.status === 'active'), t30 = Date.now() - 30 * 864e5; o.people = { active: P.length, seen30: P.filter(x => x.lastLogin && x.lastLogin >= t30).length }; } catch (e) {}
+    use = JSON.stringify(o); } catch (e) {}
   try { const r = await fetch(String(env.COS_PROVIDER_URL).replace(/\/+$/, '') + '/api/license/check', { headers: Object.assign({ 'x-cos-license': String(env.COS_LICENSE_KEY) }, use ? { 'x-cos-usage': use } : {}) });
     if (r.ok) { const d = await r.json(); await kvSet(db, 'lic_cache', { at: Date.now(), d }); return d; }
     if (r.status === 404 || r.status === 403) { const d = { revoked: true }; await kvSet(db, 'lic_cache', { at: Date.now(), d }); return d; } } catch (e) {}
@@ -411,7 +415,7 @@ async function licenseApi(req, env, db, parts, me, url) { if (!isProvider(env)) 
       if (d.cur !== undefined) { if (!/^[A-Z]{3}$/.test(String(d.cur))) return J(400, { error: 'Use a three-letter currency, like USD.' }); SC.cur = d.cur; } await kvSet(db, 'storage_cost', SC); }
     else if (req.method !== 'GET') return J(405, { error: 'Not allowed' });
     const cat = await catalogGet(db); const GB = 1073741824; const rows = Object.values(L).filter(l => !l.deleted && !l.revoked).map(l => { const tb = licStorageTB(cat, l), used = l.storage ? l.storage.bytes : null;
-      return { id: l.id, company: l.company || l.id, plan: l.plan, allowanceTB: tb, usedBytes: used, files: l.storage ? l.storage.files : null, reportedAt: l.storage ? l.storage.at : null, pct: used != null && tb ? Math.round(1000 * used / (tb * PLAN_TB)) / 10 : null, cost: used != null && SC.perGB != null ? Math.round(100 * used / GB * SC.perGB) / 100 : null }; })
+      return { id: l.id, company: l.company || l.id, plan: l.plan, seats: l.seats || null, ai: l.aiUse || null, people: l.people || null, allowanceTB: tb, usedBytes: used, files: l.storage ? l.storage.files : null, reportedAt: l.storage ? l.storage.at : null, pct: used != null && tb ? Math.round(1000 * used / (tb * PLAN_TB)) / 10 : null, cost: used != null && SC.perGB != null ? Math.round(100 * used / GB * SC.perGB) / 100 : null }; })
       .sort((a, b) => (b.usedBytes || 0) - (a.usedBytes || 0));
     const total = rows.reduce((a, r) => a + (r.usedBytes || 0), 0);
     return J(200, { customers: rows, totalBytes: total, perGB: SC.perGB, cur: SC.cur, totalCost: SC.perGB != null ? Math.round(100 * total / GB * SC.perGB) / 100 : null, notReporting: rows.filter(r => r.usedBytes == null).length, canEdit: platCan(env, me, 'revenue') }); }
@@ -489,7 +493,10 @@ async function supCounts(db) { await supInit(db); const r = (await db.prepare("S
 async function licensePublic(req, env, db, parts) { if (!isProvider(env)) return J(404, { error: 'Not found' }); const key = req.headers.get('x-cos-license') || ''; if (!/^COS-[0-9A-F-]{20,60}$/.test(key)) return J(403, { error: 'Licence key missing' });
   const h = await licHash(key); const L = await kvGet(db, 'licenses', {}); const x = Object.values(L).find(l => l.keyHash === h); if (!x) return J(404, { error: 'Unknown licence' });
   if (parts[2] === 'check' && req.method === 'GET') { if (x.status === 'suspended') return J(403, { error: 'Licence suspended' }); x.seenAt = Date.now();
-    try { const u = JSON.parse(req.headers.get('x-cos-usage') || 'null'); if (u && isFinite(+u.bytes) && +u.bytes >= 0) x.storage = { bytes: Math.min(+u.bytes, 1e18), files: Math.min(Math.max(0, +u.files || 0), 1e12), at: Date.now() }; } catch (e) {} await kvSet(db, 'licenses', L);
+    try { const u = JSON.parse(req.headers.get('x-cos-usage') || 'null'); if (u && isFinite(+u.bytes) && +u.bytes >= 0) x.storage = { bytes: Math.min(+u.bytes, 1e18), files: Math.min(Math.max(0, +u.files || 0), 1e12), at: Date.now() };
+      const N = (v, hi) => Math.min(Math.max(0, Math.floor(+v || 0)), hi);
+      if (u && u.ai && /^\d{4}-\d{2}$/.test(String(u.ai.month))) x.aiUse = { month: u.ai.month, calls: N(u.ai.calls, 1e12), tokens: N(u.ai.tokens, 1e15), at: Date.now() };
+      if (u && u.people) { const ac = N(u.people.active, 1e7); x.people = { active: ac, seen30: Math.min(N(u.people.seen30, 1e7), ac), at: Date.now() }; } } catch (e) {} await kvSet(db, 'licenses', L);
     return J(200, { id: x.id, company: x.company, country: x.country, currency: x.currency, plan: x.plan, addons: x.addons || [], seats: x.seats === undefined ? '' : x.seats, tb: x.tb === undefined ? '' : x.tb, paidUntil: x.paidUntil || null, trialEnd: x.trialEnd || null, price: x.price == null ? null : x.price, adPrice: x.adPrice || {}, offer: x.offer || '', billing: { on: stripeOn(env), card: !!x.stripeCustomer, status: x.subStatus || '', period: x.billPeriod || '', lastPaid: x.lastPaid || null, cancelAtEnd: !!x.cancelAtEnd, action: x.actionUrl || '' }, catalog: (c => { c.offers = c.offers.filter(o => !o.code || o.id === x.offer); return c; })(await catalogGet(db)) }); }
   if (parts[2] === 'support') { if (req.method === 'GET') return J(200, { tickets: await supList(db, x.id) }); if (req.method === 'POST') { const d = await body(req, 2e4); return J(200, { ticket: await supAdd(db, x.id, x.company, d) }); } }
   if (parts[2] === 'checkout' && req.method === 'POST') { const d = await body(req, 4e3); return await billCheckout(env, db, await catalogGet(db), x, d); }

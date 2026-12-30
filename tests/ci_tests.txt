@@ -195,3 +195,4 @@ prules_test
 prules2_test
 relreg_test
 supsla_test
+custuse_test
