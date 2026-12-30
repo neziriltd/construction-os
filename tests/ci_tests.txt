@@ -199,3 +199,4 @@ custuse_test
 prules3_test
 execrep_test
 storeallow_test
+apps_test

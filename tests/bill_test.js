@@ -148,5 +148,10 @@ const lic=async id=>((await api(P,'p','/api/licenses')).j.licenses||[]).find(l=>
   ck('screen: customer sees credit notes',/Credit notes/.test(ct)&&/off your next bills/.test(ct),ct.slice(0,200));
  }finally{await b.close()}
  R.stripeCalls=(await stripeLog()).length;
+ {/* row 12: one application sold on its own */const cat=(await api(P,'p','/api/catalog')).j.catalog;ck('every application is in the catalogue as its own add-on, off until switched on',cat.addons.app_cde&&cat.addons.app_cde.type==='app'&&cat.addons.app_cde.app==='cde'&&cat.addons.app_cde.on===false&&Object.keys(cat.addons).filter(k=>/^app_/.test(k)).length>=40);
+  cat.addons.app_cde.on=true;cat.addons.app_cde.price=12;const sv=(await api(P,'p','/api/catalog',{method:'PUT',body:{catalog:cat}})).j.catalog;ck('the owner switches one on with a price',sv.addons.app_cde.on===true&&sv.addons.app_cde.price===12&&sv.addons.app_cde.app==='cde');
+  const lu=await api(P,'p','/api/licenses/'+LID,{method:'PUT',body:{company:'Customer Co Ltd',addons:['app_cde']}});ck('the customer is given that application',lu.s===200&&(lu.j.license.addons||[]).includes('app_cde'),lu);
+  const pl=(await api(C,'c','/api/billing/refresh',{method:'POST',body:{}})).j.plan;ck('the customer site is told it may open that application',pl&&(pl.apps||[]).includes('cde'),{apps:pl&&pl.apps});
+  await api(P,'p','/api/licenses/'+LID,{method:'PUT',body:{company:'Customer Co Ltd',addons:[]}});const pl2=(await api(C,'c','/api/billing/refresh',{method:'POST',body:{}})).j.plan;ck('taking it away removes it',pl2&&!(pl2.apps||[]).includes('cde'));}
 }catch(e){R.EXC=String(e&&e.stack||e).slice(0,400)}finally{try{ms&&ms.kill()}catch(e){}try{execSync("pkill -f 'harness.mjs .* 8797'",{stdio:'ignore'})}catch(e){}}
 R.errs=errs;console.log(JSON.stringify(R,null,1))})();
