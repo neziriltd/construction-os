@@ -2764,7 +2764,7 @@ function vFiles(){const sc=FILE_SCOPE();if(!folders(sc).length){seedFolders(sc).
  ${!F.length&&!L.length?`<div class="empty">${q?'Nothing matches.':cur?'This folder is empty – upload files or add a folder.':'No folders.'}</div>`:''}</div>
  <div class="fbar"><label class="btn pri"><input type="file" multiple id="f_up" hidden>⬆ Upload${cur?'':' (choose a folder first)'}</label><button class="btn" data-act="fNewFolder">＋ Folder</button></div><div style="height:70px"></div>`}
 function fMoveTree(sc,exclude,sel){const kids=p=>folders(sc).filter(f=>(f.parent||null)===p&&folderOK(f)).sort((a,b)=>a.name.localeCompare(b.name));const out=[];const walk=(p,dep)=>kids(p).forEach(f=>{if(exclude&&(f.id===exclude))return;out.push(`<div class="item" data-act="${sel}" data-id="${esc(f.id)}" style="padding-left:${10+dep*18}px"><span>${f.dept?DEPT(f.dept).ic:'📁'}</span><div class="grow t">${esc(f.name)}</div></div>`);walk(f.id,dep+1)});walk(null,0);return out.join('')}
-async function fUpload(files,folderId){const fd=Store.folders[folderId];if(!fd){toast('Open a folder first, then upload');return}const a=await cap('assets');let n=0,skip=0;impBusy('Uploading '+files.length+' file(s)…');
+async function fUpload(files,folderId){const fd=Store.folders[folderId];if(!fd){toast('Open a folder first, then upload');return}window.COS_UPLOAD_PROJECT=fd.scope&&fd.scope!=='company'?fd.scope:'';const a=await cap('assets');let n=0,skip=0;impBusy('Uploading '+files.length+' file(s)…');
  for(const file of files){const v={n:1,type:file.type||'',size:file.size,at:Date.now(),by:me()};if(a){try{const r=await a.upload(file,{type:file.type||'application/octet-stream'});v.assetId=r.id}catch(e){}}
   if(!v.assetId){if(file.size<170*1024){v.data=await new Promise(r=>{const fr=new FileReader();fr.onload=()=>r(fr.result);fr.readAsDataURL(file)})}else{SESSION_FILES['fl_'+file.name+file.size]=file;v.session='fl_'+file.name+file.size;skip++}}
   const ex=filesIn(folderId).find(f=>f.name===file.name);if(ex){const o=clone(ex);v.n=(o.versions||[]).length+1;o.versions=(o.versions||[]).concat([v]);o.updatedAt=Date.now();o.status=o.status==='Approved'||o.status==='Issued'?'Draft':o.status;await Store.put('files',o)}
@@ -30744,6 +30744,38 @@ window.vExecrep=vExecrep;
 SEC_ADD.push(['execrep','📊','Executive report – sales, revenue and retention by period, country, plan and add-on']);Object.assign(SEC_V,{execrep:'Ownership Centre'});Object.assign(VIEW_MOD,{execrep:'__admin'});Object.assign(PARENT,{execrep:'ownc'});Object.assign(APPS,{execrep:['📊','Executive report']});
 {const _m=sideMod;sideMod=function(v){if(v==='execrep')return '__admin';return _m.apply(this,arguments)}}
 {const _h=vHome;vHome=function(){if(S.view==='execrep')return vExecrep();return _h.apply(this,arguments)}}
+})();
+</script>
+
+<script>
+/* ---------- ROW 19: storage allowances inside a site ----------
+   🛡 Administrator Centre → 💾 Storage allowances: a standard allowance per person (owners and administrators are never limited),
+   a personal allowance for anyone, and allowances per project. Checked on the server at every upload (/api/storeallow). Uploads are
+   tagged with the project of the folder or the project chosen at the top of the app. */
+(()=>{let SA=null,SD=null;
+const GBv=b=>b==null?'':String(Math.round(b/1073741824*100)/100);const toB=v=>{v=String(v||'').trim();if(v==='')return null;const n=+v;return isFinite(n)&&n>=0?Math.round(n*1073741824):NaN};
+const B=b=>{b=+b||0;return b>=1073741824?(b/1073741824).toFixed(2)+' GB':b>=1048576?(b/1048576).toFixed(1)+' MB':Math.round(b/1024)+' KB'};
+async function saLoad(){try{const r=await fetch('/api/storeallow',{credentials:'same-origin'});SA=r.ok?await r.json():{err:(await r.json().catch(()=>({}))).error||'Not available here'}}catch(e){SA={err:'Needs the live server edition'}}SD=null;if(S.view==='storeallow')render(true)}
+const plist=()=>{try{return (Store.c().projects||[])}catch(e){return []}};const pname=id=>{const p=plist().find(x=>x.id===id);return p&&p.name?p.name:id};
+const bar=(u,l)=>l==null?'':`<div style="height:6px;border-radius:3px;background:var(--line,#e5e7eb);margin-top:4px;overflow:hidden"><div style="height:6px;width:${Math.min(100,l?u/l*100:100)}%;background:${l&&u/l>=.9?'#dc2626':'#16a34a'}"></div></div>`;
+function vStoreallow(){const T='💾 Storage allowances';if(SA===null){saLoad();return `<h1>${T}</h1><div class="empty"><span class="spin"></span></div>`}
+ if(SA.err)return `<h1>${T}</h1><div class="note">${esc(SA.err)}</div>`;
+ const st=SA.settings,pids=[...new Set([...(SA.projects||[]).map(p=>p.id),...Object.keys(st.project.projects||{}),...plist().map(p=>p.id)])];
+ return `<h1>${T}</h1><div class="sub">Share out your storage. A standard allowance applies to everyone without their own; owners and administrators are never limited. Leave a box empty for no limit. Sizes in GB. Checked at every upload.</div>
+ <div class="card mt"><b>Your company</b><div class="sub small">${B(SA.plan.bytes)} used in ${(SA.plan.files||0).toLocaleString()} files</div></div>
+ <h2 class="mt">People</h2><div class="row mt" style="gap:6px;align-items:center"><span class="grow">Standard allowance per person</span><input class="in" type="number" min="0" step="0.01" id="sa_pd" style="width:120px" value="${GBv(st.person.def)}" placeholder="No limit"><span class="small">GB</span></div>
+ ${SA.people.map(p=>`<div class="card mt"><div class="row" style="gap:6px;align-items:center;flex-wrap:wrap"><b class="grow">${esc(p.name)}</b><span class="sub small">${B(p.used)} · ${p.files} files</span>${p.exempt?'<span class="pill">Never limited</span>':`<input class="in" type="number" min="0" step="0.01" data-sau="${esc(p.id)}" style="width:110px" value="${p.own?GBv(st.person.users[p.id]):''}" placeholder="${st.person.def==null?'No limit':'Standard'}"><span class="small">GB</span>`}</div>${p.exempt?'':bar(p.used,p.limit)}</div>`).join('')}
+ <h2 class="mt">Projects</h2><div class="row mt" style="gap:6px;align-items:center"><span class="grow">Standard allowance per project</span><input class="in" type="number" min="0" step="0.01" id="sa_jd" style="width:120px" value="${GBv(st.project.def)}" placeholder="No limit"><span class="small">GB</span></div>
+ ${pids.length?pids.map(id=>{const u=(SA.projects.find(p=>p.id===id)||{}).used||0,own=(st.project.projects||{})[id]!==undefined,lim=own?st.project.projects[id]:st.project.def;return `<div class="card mt"><div class="row" style="gap:6px;align-items:center;flex-wrap:wrap"><b class="grow">${esc(pname(id))}</b><span class="sub small">${B(u)}</span><input class="in" type="number" min="0" step="0.01" data-saj="${esc(id)}" style="width:110px" value="${own?GBv(st.project.projects[id]):''}" placeholder="${st.project.def==null?'No limit':'Standard'}"><span class="small">GB</span></div>${bar(u,lim)}</div>`}).join(''):'<div class="empty mt">No projects yet.</div>'}
+ <div class="sbtns mt"><button class="btn pri" data-act="saSave">💾 Save allowances</button></div><div class="sub small mt">Files count towards a project when they are uploaded into that project’s folders, or while that project is chosen at the top of the app.</div><div style="height:90px"></div>`}
+Object.assign(H,{saSave:async()=>{const v={person:{def:toB(($('#sa_pd')||{}).value),users:{}},project:{def:toB(($('#sa_jd')||{}).value),projects:{}}};
+ document.querySelectorAll('[data-sau]').forEach(i=>{if(i.value.trim()!=='')v.person.users[i.dataset.sau]=toB(i.value)});document.querySelectorAll('[data-saj]').forEach(i=>{if(i.value.trim()!=='')v.project.projects[i.dataset.saj]=toB(i.value)});
+const bad=[v.person.def,v.project.def,...Object.values(v.person.users),...Object.values(v.project.projects)].some(x=>Number.isNaN(x));if(bad){toast('Use a number of GB, or leave it empty for no limit');return}
+ try{const r=await fetch('/api/storeallow',{method:'POST',credentials:'same-origin',headers:{'content-type':'application/json'},body:JSON.stringify(v)});const j=await r.json().catch(()=>({}));if(!r.ok)throw new Error(j.error||'Not saved');SA=j;toast('💾 Storage allowances saved');render(true)}catch(e){toast(e.message)}}});
+window.vStoreallow=vStoreallow;
+SEC_ADD.push(['storeallow','💾','Storage allowances – per person and per project']);Object.assign(SEC_V,{storeallow:'Administrator Centre'});Object.assign(VIEW_MOD,{storeallow:'__admin'});Object.assign(PARENT,{storeallow:'adminc'});Object.assign(APPS,{storeallow:['💾','Storage allowances']});
+{const _m=sideMod;sideMod=function(v){if(v==='storeallow')return '__admin';return _m.apply(this,arguments)}}
+{const _h=vHome;vHome=function(){if(S.view==='storeallow')return vStoreallow();return _h.apply(this,arguments)}}
 })();
 </script>
 
