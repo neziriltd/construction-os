@@ -30713,5 +30713,39 @@ SEC_ADD.push(['whatsnew','✨','What’s new – release notes']);Object.assign(
 })();
 </script>
 
+<script>
+/* ---------- OWNERSHIP 4: executive report ----------
+   👑 Ownership Centre → 📊 Executive report (provider only): sales, revenue and customer retention across the platform for a date
+   range – by month, quarter or year, and by country, plan and add-on. Money is shown per currency, never added across currencies.
+   From /api/licenses/exec. */
+(()=>{let ER=null,EF={from:'',to:'',by:'month'};
+async function erLoad(){const p=new URLSearchParams({by:EF.by});if(EF.from)p.set('from',EF.from);if(EF.to)p.set('to',EF.to);
+ try{const r=await fetch('/api/licenses/exec?'+p,{credentials:'same-origin'});ER=r.ok?await r.json():{err:(await r.json().catch(()=>({}))).error||'Not available here'}}catch(e){ER={err:'Needs the live server'}}if(S.view==='execrep')render(true)}
+const money=(o)=>{const e=Object.entries(o||{}).filter(([,a])=>a);if(!e.length)return '–';return e.map(([c,a])=>{try{const f=new Intl.NumberFormat('en-GB',{style:'currency',currency:c});return f.format(a/Math.pow(10,f.resolvedOptions().maximumFractionDigits))}catch(x){return c+' '+(a/100).toFixed(2)}}).join(' · ')};
+const d10=t=>t?new Date(t).toISOString().slice(0,10):'';
+const tbl=(title,rows,keyName)=>`<h2 class="mt">${title}</h2><div style="overflow-x:auto"><table class="tbl mt" style="min-width:640px"><tr><th>${keyName}</th><th>Customers</th><th>Active</th><th>New in range</th><th>Ended in range</th><th>Revenue in range</th></tr>${rows.length?rows.map(r=>`<tr><td>${esc(r.key)}</td><td>${r.customers}</td><td>${r.active}</td><td>${r.newCustomers}</td><td>${r.ended}</td><td>${money(r.revenue)}</td></tr>`).join(''):'<tr><td colspan="6"><div class="empty">Nothing yet.</div></td></tr>'}</table></div>`;
+function vExecrep(){const T='📊 Executive report';if(ER===null){erLoad();return `<h1>${T}</h1><div class="empty"><span class="spin"></span></div>`}
+ if(ER.err)return `<h1>${T}</h1><div class="note">${esc(ER.err)}</div>`;
+ const n=ER.now,rt=ER.retention,max=Math.max(1,...ER.periods.map(p=>p.newCustomers+p.ended));
+ return `<h1>${T}</h1><div class="sub">Sales, revenue and customers across Construction-OS. Revenue is what customers paid, less refunds, in each currency.</div>
+ <div class="row mt" style="gap:6px;flex-wrap:wrap;align-items:center"><label class="small">From <input class="in" type="date" id="er_f" style="width:160px" value="${esc(EF.from||d10(ER.from))}"></label><label class="small">To <input class="in" type="date" id="er_t" style="width:160px" value="${esc(EF.to||d10(ER.to))}"></label>
+ <select class="in" id="er_b" style="width:auto">${['month','quarter','year'].map(b=>`<option value="${b}" ${ER.by===b?'selected':''}>By ${b}</option>`).join('')}</select><button class="btn pri" data-act="erGo">Show</button></div>
+ <div class="mt" style="display:grid;grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:10px">
+ <div class="card"><div class="sub small">Revenue in range</div><div style="font-size:20px;font-weight:700">${money(ER.totals.revenue)}</div></div>
+ <div class="card"><div class="sub small">Monthly recurring revenue now</div><div style="font-size:20px;font-weight:700">${money(Object.fromEntries((n.mrr||[]).map(m=>[m.cur,m.mrr])))}</div></div>
+ <div class="card"><div class="sub small">Customers</div><div style="font-size:20px;font-weight:700">${n.active} active</div><div class="sub small">${n.paying} paying · ${n.trials} on trial · ${n.customers} in all</div></div>
+ <div class="card"><div class="sub small">In range</div><div style="font-size:20px;font-weight:700">+${ER.totals.newCustomers} / −${ER.totals.ended}</div><div class="sub small">new customers / ended</div></div>
+ <div class="card"><div class="sub small">Retention</div><div style="font-size:20px;font-weight:700">${rt.rate==null?'–':rt.rate+'%'}</div><div class="sub small">${rt.stillActive} of ${rt.startCustomers} customers at the start are still active${rt.estimatedEndDates?` · ${rt.estimatedEndDates} end date${rt.estimatedEndDates===1?'':'s'} estimated from the last change`:''}</div></div></div>
+ <h2 class="mt">By ${esc(ER.by)}</h2><div style="overflow-x:auto"><table class="tbl mt" style="min-width:640px"><tr><th>Period</th><th>Revenue</th><th>New</th><th>Ended</th><th></th></tr>${ER.periods.length?ER.periods.map(p=>`<tr><td>${esc(p.period)}</td><td>${money(p.revenue)}</td><td>${p.newCustomers}</td><td>${p.ended}</td><td style="min-width:140px"><div style="display:flex;height:10px;border-radius:4px;overflow:hidden;background:var(--line,#e5e7eb)"><div style="width:${p.newCustomers/max*100}%;background:#16a34a"></div><div style="width:${p.ended/max*100}%;background:#dc2626"></div></div></td></tr>`).join(''):'<tr><td colspan="5"><div class="empty">No sales or customer changes in this range.</div></td></tr>'}</table></div>
+ ${tbl('By country',ER.byCountry,'Country')}${tbl('By plan',ER.byPlan,'Plan')}${tbl('By add-on',ER.byAddon,'Add-on')}
+ <div class="sub small mt">Updated ${fmtDT(ER.at)}. A customer counts as ended when their subscription is cancelled or you suspend their licence.</div><div style="height:90px"></div>`}
+Object.assign(H,{erGo:()=>{EF={from:($('#er_f')||{}).value||'',to:($('#er_t')||{}).value||'',by:($('#er_b')||{}).value||'month'};ER=null;render(true)}});
+window.vExecrep=vExecrep;
+SEC_ADD.push(['execrep','📊','Executive report – sales, revenue and retention by period, country, plan and add-on']);Object.assign(SEC_V,{execrep:'Ownership Centre'});Object.assign(VIEW_MOD,{execrep:'__admin'});Object.assign(PARENT,{execrep:'ownc'});Object.assign(APPS,{execrep:['📊','Executive report']});
+{const _m=sideMod;sideMod=function(v){if(v==='execrep')return '__admin';return _m.apply(this,arguments)}}
+{const _h=vHome;vHome=function(){if(S.view==='execrep')return vExecrep();return _h.apply(this,arguments)}}
+})();
+</script>
+
 </body>
 </html>

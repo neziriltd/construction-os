@@ -124,7 +124,7 @@ const lic=async id=>((await api(P,'p','/api/licenses')).j.licenses||[]).find(l=>
  l=await lic(LID);ck('chargeback recorded',l.dispute&&l.dispute.status==='needs_response');ck('fraud warning recorded',!!l.fraudWarn);ck('Direct Debit clearing recorded',l.billLog.some(x=>/Bank payment cleared/.test(x.what)));
  // owner money view
  const rev=(await api(P,'p','/api/licenses/revenue')).j;const eur=(rev.currencies||[]).find(x=>x.cur==='EUR')||{};
- ck('revenue report per currency',eur.paid30===59980&&eur.refunded===5000,eur);ck('open chargebacks listed',(rev.disputes||[]).length===1);ck('fraud warnings listed',(rev.fraud||[]).length===1);
+ ck('revenue report per currency',eur.paid30===59980&&eur.refunded===5000,eur);ck('open chargebacks listed',(rev.disputes||[]).length===1);ck('fraud warnings listed',(rev.fraud||[]).length===1); {const ex=(await api(P,'p','/api/licenses/exec?by=year')).j;ck('executive report: revenue in range matches paid less refunds, per currency',ex.totals&&ex.totals.revenue.EUR===eur.paid30-eur.refunded&&ex.periods.length>=1&&ex.now.mrr.some(m=>m.cur==='EUR'&&m.mrr===eur.mrr),{t:ex.totals,e:eur});}
  // Ownership dashboard (Phase 3) shows the same money, from the same records
  const os=(await api(P,'p','/api/ownsum')).j;const oe=(os.money||[]).find(x=>x.cur==='EUR')||{};
  ck('ownership dashboard: money matches the revenue report',oe.paid30===eur.paid30&&oe.mrr===eur.mrr&&oe.arr===eur.mrr*12&&oe.outstanding===eur.outstanding,[oe,eur]);

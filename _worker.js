@@ -406,6 +406,28 @@ async function licenseApi(req, env, db, parts, me, url) { if (!isProvider(env)) 
     { const l_ = licClean(Object.assign({ plan: 'trial', status: 'active' }, d)); const e_ = addonErr(await catalogGet(db), l_) || await countryErr(db, l_); if (e_) return J(400, { error: e_ }); }
     L[lid] = Object.assign(licClean(Object.assign({ plan: 'trial', status: 'active' }, d)), { id: lid, keyHash: await licHash(key), at: Date.now(), by: me.name || me.login }); await kvSet(db, 'licenses', L); return J(200, { license: pub(L[lid]), key }); }
   if (id === 'revenue' && req.method === 'GET') return J(200, payRevenue(L));
+  /* Row 4: executive report – sales, revenue and retention across the platform, by period, country, plan and add-on. Money is per currency, never added across currencies. */
+  if (id === 'exec' && req.method === 'GET') { const q = url.searchParams, now = Date.now(); const D = v => { const t = Date.parse(v || ''); return isFinite(t) ? t : null; };
+    const to = Math.min(D(q.get('to')) != null ? D(q.get('to')) + 864e5 - 1 : now, now + 864e5), from = D(q.get('from')) != null ? D(q.get('from')) : to - 365 * 864e5; if (from > to) return J(400, { error: 'The start date is after the end date.' }); const by = ['month', 'quarter', 'year'].includes(q.get('by')) ? q.get('by') : 'month';
+    const pk = t => { const d = new Date(t), y = d.getUTCFullYear(), m = d.getUTCMonth(); return by === 'year' ? String(y) : by === 'quarter' ? y + '-Q' + (Math.floor(m / 3) + 1) : y + '-' + String(m + 1).padStart(2, '0'); };
+    const ended = l => l.subStatus === 'cancelled' || l.status === 'suspended'; const endT = l => l.endedAt || l.updatedAt || l.at || 0;
+    const live = l => l.plan !== 'trial' || (l.invoices || []).some(v => v.status === 'paid');
+    const P = {}, G = { country: {}, plan: {}, addon: {} }; const per = k => P[k] = P[k] || { period: k, revenue: {}, newCustomers: 0, ended: 0 }; const add = (o, cur, a) => { o[cur] = (o[cur] || 0) + a; };
+    const grp = (g, k) => G[g][k] = G[g][k] || { key: k, customers: 0, active: 0, newCustomers: 0, ended: 0, revenue: {} };
+    let startBase = 0, kept = 0, estEnd = 0; const all = Object.values(L).filter(l => l && l.id);
+    for (const l of all) { const isEnd = ended(l), et = endT(l); const keys = [['country', l.country || '–'], ['plan', l.plan || '–'], ...((l.addons || []).map(a => ['addon', a]))];
+      for (const [g, k] of keys) { const x = grp(g, k); x.customers++; if (!isEnd) x.active++; if (l.at >= from && l.at <= to) x.newCustomers++; if (isEnd && et >= from && et <= to) x.ended++; }
+      if (l.at >= from && l.at <= to) per(pk(l.at)).newCustomers++; if (isEnd && et >= from && et <= to) { per(pk(et)).ended++; if (!l.endedAt) estEnd++; }
+      if ((l.at || 0) < from && live(l)) { startBase++; if (!(isEnd && et < to)) kept++; }
+      for (const v of l.invoices || []) { if (!(v.status === 'paid' || v.status === 'refunded' || v.status === 'part_refunded') || !(v.at >= from && v.at <= to)) continue; const net = (+v.amount || 0) - (+v.refunded || 0), cur = v.cur || 'GBP';
+        add(per(pk(v.at)).revenue, cur, net); for (const [g, k] of keys) add(grp(g, k).revenue, cur, net); } }
+    const R = payRevenue(L); const act = all.filter(l => !ended(l)), paying = act.filter(l => l.lastPaid && SUB_LIVE.includes(l.subStatus));
+    const tot = {}; for (const x of Object.values(P)) for (const [c, a] of Object.entries(x.revenue)) add(tot, c, a);
+    const srt = g => Object.values(G[g]).sort((a, b) => b.active - a.active || b.customers - a.customers);
+    return J(200, { from, to, by, periods: Object.values(P).sort((a, b) => a.period.localeCompare(b.period)), totals: { revenue: tot, newCustomers: all.filter(l => l.at >= from && l.at <= to).length, ended: all.filter(l => ended(l) && endT(l) >= from && endT(l) <= to).length },
+      now: { customers: all.length, active: act.length, paying: paying.length, trials: act.filter(l => l.plan === 'trial').length, mrr: R.currencies.map(c => ({ cur: c.cur, mrr: c.mrr })) },
+      retention: { startCustomers: startBase, stillActive: kept, rate: startBase ? Math.round(kept / startBase * 1000) / 10 : null, estimatedEndDates: estEnd },
+      byCountry: srt('country'), byPlan: srt('plan'), byAddon: srt('addon'), at: now }); }
   /* Storage report (Ownership Phase 14): each customer's storage used (reported by their site with its hourly licence check) against
      their allowance, and what it costs you to keep – at the price per GB per month you enter for your storage provider. Read: revenue
      or customers; the price is changed by the owner or someone given revenue. */
@@ -446,7 +468,7 @@ async function licenseApi(req, env, db, parts, me, url) { if (!isProvider(env)) 
     x.billLog = [{ at: Date.now(), what: 'Credit note ' + (cn.number || cn.id) + ' for ' + (ZERO_DEC.has(row.cur) ? a : (a / 100).toFixed(2)) + ' ' + row.cur + ' issued by ' + who + ' – taken off the next bills' }].concat(x.billLog || []).slice(0, 50); await kvSet(db, 'licenses', L);
     return J(200, { ok: true, creditNote: x.creditNotes[0] }); }
   if (parts[3] === 'rekey' && req.method === 'POST') { const key = 'COS-' + hex(rnd(16)).toUpperCase().match(/.{1,8}/g).join('-'); x.keyHash = await licHash(key); x.rekeyedAt = Date.now(); await kvSet(db, 'licenses', L); return J(200, { license: pub(x), key }); }
-  if (req.method === 'PUT') { const d = await body(req, 2e4); { const l_ = licClean(d, x); const e_ = addonErr(await catalogGet(db), l_, x) || await countryErr(db, l_, x); if (e_) return J(400, { error: e_ }); } L[id] = Object.assign(licClean(d, x), { id, keyHash: x.keyHash, at: x.at, by: x.by, updatedAt: Date.now(), updatedBy: me.name || me.login }); await kvSet(db, 'licenses', L); return J(200, { license: pub(L[id]) }); }
+  if (req.method === 'PUT') { const d = await body(req, 2e4); { const l_ = licClean(d, x); const e_ = addonErr(await catalogGet(db), l_, x) || await countryErr(db, l_, x); if (e_) return J(400, { error: e_ }); } L[id] = Object.assign(licClean(d, x), { id, keyHash: x.keyHash, at: x.at, by: x.by, updatedAt: Date.now(), updatedBy: me.name || me.login }); { const nl = L[id]; if (nl.status === 'suspended' && x.status !== 'suspended' && !nl.endedAt) nl.endedAt = Date.now(); if (nl.status === 'active' && nl.subStatus !== 'cancelled') delete nl.endedAt; } await kvSet(db, 'licenses', L); return J(200, { license: pub(L[id]) }); }
   if (req.method === 'DELETE') { delete L[id]; await kvSet(db, 'licenses', L); return J(200, { ok: true }); }
   return J(405, { error: 'Not allowed' }); }
 /* owner's money view: paid, refunded, failed, disputed and outstanding, per currency – built from Stripe's signed events */
@@ -602,7 +624,7 @@ async function stripeApply(env, db, ev) {
   else if (ev.type === 'customer.subscription.trial_will_end') { l = bySub(o.id); if (l) log(l, 'Trial ends in 3 days'); }
   else if (ev.type === 'customer.subscription.updated') { l = bySub(o.id) || byLid((o.metadata || {}).lid); if (l) { const was = !!l.cancelAtEnd; l.subStatus = o.status; l.cancelAtEnd = !!o.cancel_at_period_end; if (l.cancelAtEnd && !was) log(l, 'Cancelled – ends at the end of the paid period'); if (!l.cancelAtEnd && was) log(l, 'Cancellation withdrawn – subscription continues');
     const m = o.metadata || {}; if (m.plan && m.plan !== l.plan) { log(l, 'Plan changed from ' + (l.plan || '–') + ' to ' + m.plan); l.plan = m.plan; } if (m.period) l.billPeriod = m.period; } }
-  else if (ev.type === 'customer.subscription.deleted') { l = bySub(o.id); if (l) { l.subStatus = 'cancelled'; l.cancelAtEnd = false; log(l, 'Subscription ended'); } }
+  else if (ev.type === 'customer.subscription.deleted') { l = bySub(o.id); if (l) { l.subStatus = 'cancelled'; l.cancelAtEnd = false; if (!l.endedAt) l.endedAt = Date.now(); log(l, 'Subscription ended'); } }
   else if (ev.type === 'charge.refunded') { l = byCharge(o.id) || byCharge(o.payment_intent) || byCus(o.customer); if (l) { const row = (l.invoices || []).find(x => x.charge === o.id || (o.payment_intent && x.pi === o.payment_intent)); const refd = +o.amount_refunded || 0;
     if (row) { row.refunded = refd; row.status = refd >= row.amount ? 'refunded' : 'part_refunded'; } log(l, 'Refund issued – ' + amt(refd, cur) + (row && row.no ? ' on invoice ' + row.no : '')); } }
   else if (ev.type === 'charge.dispute.created' || ev.type === 'charge.dispute.updated' || ev.type === 'charge.dispute.closed') { l = byCharge(o.charge) || byCharge(o.payment_intent); if (l) { l.dispute = { id: String(o.id || '').slice(0, 80), amount: +o.amount || 0, cur, reason: String(o.reason || '').slice(0, 60), status: String(o.status || '').slice(0, 40), due: ((o.evidence_details || {}).due_by || 0) * 1000, at: Date.now() };
