@@ -53,7 +53,7 @@ This report only describes what the code and the checks show. Nothing is marked 
 
 | # | Spec area | Status | What exists (menu location) | What is missing |
 |---|---|---|---|---|
-| 27 | Administrator dashboard | 🟡 | 🛡 Administrator Centre lists every control with its status | Live tiles: users, invitations, approvals, expiring documents, storage, support |
+| 27 | Administrator dashboard | ✅ | 🛡 Administrator Centre lists every control with its status; Phase 16 (30 Dec): 📊 Live now tiles counted on the server – people (invited not signed in, not seen in 30 days, suspended, logins used), waiting for approval (records, second approvals, overdue), expiring and expired documents, storage, support waiting, security, backups, plus alerts; each tile opens its screen (`/api/admintiles`, `admintiles_test`) | – |
 | 28 | Company settings | ✅ | Company details, departments, locations, branding, language, currency | – |
 | 29 | Users & accounts | ✅ | 👤 Users, logins & roles: invite, create, suspend, remove, restore, bulk import | – |
 | 30 | Roles & permissions | 🟡 | Server levels, platform roles, manager scopes (projects / departments), job roles, custom roles, view-as | Department and record-level permission rules editor |
@@ -98,7 +98,7 @@ This report only describes what the code and the checks show. Nothing is marked 
    Phase 9 payments: chargebacks with reply-by dates, failed payments and fraud warnings were already on Card payments; 29 Dec added 🏦 Payouts – money available and on its way, last 20 payouts with failures explained, read live from Stripe (`bill_test`).
 7. **Phases 10–12 – Sales, suppliers, global markets:** platform sales pipeline linked to licences, supplier commissions and payouts, country registry.
 8. **Phases 13–15 – AI, storage, security:** ✅ done 29–30 Dec – AI token and cost tracking with limits, storage allowances and cost report, privileged-access review.
-9. **Phases 16–17 – Administrator Centre and support:** Phase 17 ✅ done 30 Dec – support tickets are records, none dropped, server search, filters and paging. Phase 16 next: live admin tiles, permission rules editor.
+9. **Phases 16–17 – Administrator Centre and support:** Phase 17 ✅ done 30 Dec – support tickets are records, none dropped, server search, filters and paging. Phase 16: live admin tiles ✅ done 30 Dec; permission rules editor next.
 10. **Phases 18–20 – Evergreen 2027, full testing, release.**
 
 ## 6. Things only the owner can do (outside the code)

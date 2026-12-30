@@ -30595,5 +30595,32 @@ SEC_ADD.push(['accessreview','🔐','Access review – who has extra access, two
 })();
 </script>
 
+<script>
+/* ---------- OWNERSHIP 16: Administrator Centre live tiles ---------- */
+(function(){try{
+let AT={d:null,at:0,busy:false,err:''};
+const atLoad=async()=>{if(AT.busy)return;AT.busy=true;try{const r=await fetch('/api/admintiles',{credentials:'same-origin'});const j=await r.json().catch(()=>({}));if(!r.ok)throw new Error(j.error||'Couldn’t load the live figures');AT.d=j;AT.err=''}catch(e){AT.err=e.message}AT.busy=false;AT.at=Date.now();if(S.view==='adminc')render(true)};
+const nf=n=>(+n||0).toLocaleString();
+const gb=b=>{b=+b||0;return b>=1e12?(b/1e12).toFixed(2)+' TB':b>=1e9?(b/1e9).toFixed(1)+' GB':b>=1e6?(b/1e6).toFixed(1)+' MB':Math.round(b/1e3)+' KB'};
+const tile=(ic,t,big,lines,v,warn)=>`<div class="card" data-act="atGo" data-v="${v}" style="cursor:pointer;min-width:0${warn?';border-left:4px solid #f59e0b':''}"><div class="sub small">${ic} ${t}</div><div style="font-size:26px;font-weight:700;margin:4px 0">${big}</div><div class="sub small">${lines}</div></div>`;
+function atHtml(){const online=typeof ocEd!=='function'||ocEd();
+ if(!online)return '<div class="note mt">Live figures (people, approvals, expiring documents, storage, support) show on your live server edition.</div>';
+ if(!AT.d||Date.now()-AT.at>60000)atLoad();
+ if(!AT.d)return `<div class="note mt">${AT.err?esc(AT.err):'<span class="spin"></span> Loading live figures…'}</div>`;
+ const d=AT.d,u=d.users,a=d.approvals,doc=d.documents,st=d.storage,sp=d.support,se=d.security;
+ const T=[tile('👤','People',nf(u.active)+(u.seats?' / '+nf(u.seats):''),`${nf(u.invited)} invited, not signed in yet · ${nf(u.idle30)} not seen in 30 days · ${nf(u.suspended)} suspended`,'users',u.invited>0||(u.seats&&u.active>=u.seats)),
+  tile('✅','Waiting for approval',nf(a.records+a.second),`${nf(a.records)} record${a.records===1?'':'s'} · ${nf(a.second)} second approval${a.second===1?'':'s'} · ${nf(a.overdue)} overdue`,'approvals',a.overdue>0||a.second>0),
+  tile('📄','Expiring documents',nf(doc.expiring30),`due in the next 30 days · ${nf(doc.expired)} already expired`,'matrix',doc.expired>0),
+  tile('💾','Storage',gb(st.used),st.limit?`of ${gb(st.limit)} (${Math.round(st.used/st.limit*100)}%)`:'No limit on this edition','govern',st.limit&&st.used/st.limit>=.8),
+  sp?tile('🛟','Support',nf(sp.open),`waiting for a reply · ${nf(sp.total)} in all`,'supinbox',sp.open>0):'',
+  tile('🔐','Security',nf(se.failDay),`failed sign-ins in 24 h · ${nf(se.noMfa)} admin login${se.noMfa===1?'':'s'} without two-step`,'govern',se.failDay>0||se.noMfa>0),
+  tile('🗄','Backups',d.backup.on?(d.backup.last?fmtDT(d.backup.last):'None yet'):'Off',d.backup.on?(d.backup.err?'Last error: '+esc(d.backup.err.msg||''):'Automatic cloud backup'):'Not switched on','govern',!d.backup.on||!!d.backup.err)].filter(Boolean).join('');
+ const al=(d.alerts||[]).length?`<div class="note mt">${d.alerts.map(x=>(x.level==='red'?'🔴 ':'🟠 ')+esc(x.text)).join('<br>')}</div>`:'';
+ return `<div class="row mt" style="align-items:center;gap:8px"><h2 class="grow" style="margin:0">📊 Live now</h2><span class="sub small">Updated ${fmtDT(d.at)}</span><button class="btn sm" data-act="atRefresh">↻</button></div>${al}<div class="mt" style="display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:10px">${T}</div>`}
+const _v=vAdminc;vAdminc=function(){const h=_v();const i=h.indexOf('<div class="ocK">');return i<0?h+atHtml():h.slice(0,i)+atHtml()+'<div class="mt"></div>'+h.slice(i)};
+Object.assign(H,{atRefresh:()=>{AT.at=0;atLoad()},atGo:t=>go(t.dataset.v)});
+}catch(e){console.error('admintiles',e)}})();
+</script>
+
 </body>
 </html>

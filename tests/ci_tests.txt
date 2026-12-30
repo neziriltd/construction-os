@@ -190,3 +190,4 @@ countries_test
 storagerep_test
 accessreview_test
 support17_test
+admintiles_test
