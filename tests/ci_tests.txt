@@ -188,3 +188,4 @@ salespipe_test
 partners_test
 countries_test
 storagerep_test
+accessreview_test

@@ -1427,6 +1427,24 @@ async function api(req, env, url, parts, ctx) {
     else if (req.method !== 'GET') return J(405, { error: 'Not allowed' });
     const L = await kvGet(db, 'licenses', {}); const byC = {}; for (const l of Object.values(L)) if (!l.deleted && l.country) byC[l.country] = (byC[l.country] || 0) + 1;
     return J(200, { countries: Object.entries(CR).map(([code, x]) => Object.assign({ code, customers: byC[code] || 0 }, x)).sort((a, b) => a.name.localeCompare(b.name)), canEdit: platCan(env, me, 'catalog'), unlisted: Object.keys(byC).filter(c => !CR[c]) }); }
+  /* Privileged-access review (Ownership Phase 15, owner only): everyone with more than everyday access – owners, administrators,
+     people given platform areas or a manager scope – with last sign-in, two-step sign-in and how long since their access was last
+     reviewed. The owner marks each person "keep" (recorded with date) or takes the access away there and then; a review older than
+     90 days, or no two-step sign-in, is flagged. Every decision goes in the activity log. */
+  if (r === 'accessreview') { if (me.level !== 'owner') return J(403, { error: 'Only the owner can review privileged access.' });
+    const RV = await kvGet(db, 'access_review', {}); const now = Date.now();
+    if (req.method === 'POST') { const d = await body(req, 2e3); const u = A.users[String(d.id || '')]; if (!u || u.status === 'removed') return J(404, { error: 'Unknown person' }); if (u.id === me.id) return J(400, { error: 'You can’t review your own access.' });
+      if (d.decision === 'keep') { RV[u.id] = { at: now, by: me.name || me.login }; audit(A, me, 'reviewed access – kept', u.name || u.login, (u.level || '') + (u.plat && u.plat.length ? ' + platform ' + u.plat.join(', ') : '')); }
+      else if (d.decision === 'reduce') { const was = u.level; if (u.level === 'owner') return J(400, { error: 'Owners are changed in People.' }); if (rank(u) >= 4) u.level = 'member'; delete u.plat; delete u.scope; RV[u.id] = { at: now, by: me.name || me.login, reduced: true };
+        kill(A, u.id); audit(A, me, 'reviewed access – reduced', u.name || u.login, was + ' → ' + u.level + ', platform areas and scope removed, signed out'); }
+      else return J(400, { error: 'Choose keep or reduce.' });
+      await kvSet(db, 'access_review', RV); await save(); }
+    else if (req.method !== 'GET') return J(405, { error: 'Not allowed' });
+    const people = Object.values(A.users).filter(u => u && u.status !== 'removed' && (rank(u) >= 4 || (u.plat && u.plat.length) || u.scope)).map(u => { const rv = RV[u.id];
+      const flags = []; if (!u.mfa) flags.push('No two-step sign-in'); if (u.id !== me.id && (!rv || now - rv.at > 90 * 864e5)) flags.push(rv ? 'Review over 90 days old' : 'Never reviewed'); if (u.lastLogin && now - u.lastLogin > 60 * 864e5) flags.push('Not signed in for 60+ days'); if (u.until && u.until < now) flags.push('End date passed');
+      return { id: u.id, name: u.name || u.login, login: u.login, level: u.level, plat: u.plat || [], scope: u.scope ? (u.scope.kind || 'scope') : null, status: u.status || 'active', mfa: !!u.mfa, lastLogin: u.lastLogin || null, reviewedAt: rv ? rv.at : null, reviewedBy: rv ? rv.by : null, self: u.id === me.id, flags }; })
+      .sort((a, b) => b.flags.length - a.flags.length || (a.name || '').localeCompare(b.name || ''));
+    return J(200, { people, due: people.filter(p => !p.self && p.flags.some(f => /review/i.test(f))).length, noMfa: people.filter(p => !p.mfa).length }); }
   /* System health history (Phase 6): uptime per hour, requests, errors, speed, live checks and the incident list. Owner and
      administrators on a customer site; on the provider, the owner or someone given the health area. */
   if (r === 'health') { const prov = isProvider(env); if (prov ? !platCan(env, me, 'health') : rank(me) < 4) return J(403, { error: 'Only the owner, or someone the owner gave system health to, can see this.' });

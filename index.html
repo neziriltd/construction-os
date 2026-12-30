@@ -30567,5 +30567,30 @@ SEC_ADD.push(['storagerep','💾','Storage report – use, allowance and cost pe
 })();
 </script>
 
+<script>
+/* ---------- OWNERSHIP 15: privileged-access review ----------
+   👑 Ownership Centre → 🔐 Access review (owner only): everyone with more than everyday access – owners, administrators, people given
+   platform areas or a manager scope – with last sign-in, two-step sign-in and when their access was last reviewed. Keep it (recorded
+   with the date) or reduce it there and then (to member, platform areas and scope removed, signed out). Reviews older than 90 days,
+   missing two-step sign-in and long-unused accounts are flagged. From /api/accessreview. */
+(()=>{let AR=null;
+async function arLoad(){try{const r=await fetch('/api/accessreview',{credentials:'same-origin'});AR=r.ok?await r.json():{err:(await r.json().catch(()=>({}))).error||'Not available here'}}catch(e){AR={err:'Needs the live server'}}if(S.view==='accessreview')render(true)}
+const D=t=>t?new Date(t).toLocaleDateString('en-GB',{day:'numeric',month:'short',year:'numeric'}):'Never';
+const LV={owner:'Owner',admin:'Administrator',member:'Member',crew:'Crew',viewer:'Viewer'};
+function vAccessreview(){const T='🔐 Access review';if(AR===null){arLoad();return `<h1>${T}</h1><div class="empty"><span class="spin"></span></div>`}
+ if(AR.err)return `<h1>${T}</h1><div class="note">${esc(AR.err)}</div>`;
+ return `<h1>${T}</h1><div class="sub">Check every 90 days that each person still needs more than everyday access. Reducing access makes them a member, removes platform areas and manager scope, and signs them out.</div>
+ <div class="mt" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:8px"><div class="card"><div class="small">People with extra access</div><div style="font-size:22px;font-weight:700">${AR.people.length}</div></div><div class="card"><div class="small">Reviews due</div><div style="font-size:22px;font-weight:700">${AR.due}</div></div><div class="card"><div class="small">Without two-step sign-in</div><div style="font-size:22px;font-weight:700">${AR.noMfa}</div></div></div>
+ <div class="list mt">${AR.people.map(p=>`<div class="item"><div class="grow"><div class="t">${esc(p.name)}${p.self?' (you)':''} · ${LV[p.level]||esc(p.level)}${p.plat.length?' · platform: '+p.plat.map(esc).join(', '):''}${p.scope?' · manager scope':''}</div><div class="meta">${p.mfa?'✅ Two-step sign-in':'⚪ No two-step sign-in'} · last sign-in ${D(p.lastLogin)} · reviewed ${p.reviewedAt?D(p.reviewedAt)+' by '+esc(p.reviewedBy||''):'never'}${p.status!=='active'?' · '+esc(p.status):''}</div>${p.flags.length?`<div class="small" style="color:#b7791f">⚠ ${p.flags.map(esc).join(' · ')}</div>`:''}</div>${p.self?'':`<button class="btn sm" data-act="arKeep" data-id="${esc(p.id)}">✓ Keep</button> ${p.level==='owner'?'':`<button class="btn sm" data-act="arReduce" data-id="${esc(p.id)}" data-n="${esc(p.name)}">Reduce</button>`}`}</div>`).join('')||'<div class="empty">Nobody besides you has extra access.</div>'}</div><div style="height:90px"></div>`}
+const post=async b=>{const r=await fetch('/api/accessreview',{method:'POST',credentials:'same-origin',headers:{'content-type':'application/json'},body:JSON.stringify(b)});const j=await r.json().catch(()=>({}));if(!r.ok)throw new Error(j.error||'Not saved');AR=j;render(true)};
+Object.assign(H,{arKeep:async t=>{try{await post({id:t.dataset.id,decision:'keep'});toast('Kept – review recorded')}catch(e){toast(e.message)}},
+ arReduce:async t=>{if(!confirm('Reduce '+t.dataset.n+' to member, remove platform areas and manager scope, and sign them out?'))return;try{await post({id:t.dataset.id,decision:'reduce'});toast('Access reduced')}catch(e){toast(e.message)}}});
+window.vAccessreview=vAccessreview;
+SEC_ADD.push(['accessreview','🔐','Access review – who has extra access, two-step sign-in, last review']);Object.assign(SEC_V,{accessreview:'Ownership Centre'});Object.assign(VIEW_MOD,{accessreview:'__admin'});Object.assign(PARENT,{accessreview:'ownc'});Object.assign(APPS,{accessreview:['🔐','Access review']});
+{const _m=sideMod;sideMod=function(v){if(v==='accessreview')return '__admin';return _m.apply(this,arguments)}}
+{const _h=vHome;vHome=function(){if(S.view==='accessreview')return vAccessreview();return _h.apply(this,arguments)}}
+})();
+</script>
+
 </body>
 </html>
