@@ -46,7 +46,7 @@ This report only describes what the code and the checks show. Nothing is marked 
 | 22 | Customer support | 🟡 | 🛟 24/7 Support (AI, chat, phone, video, tutorials); support requests sent to the provider | Ticket register with status, assignee and service-level targets |
 | 23 | Developers & integrations | ✅ | API keys, webhooks with signatures, v1 API, OAuth connections | Developer sandbox |
 | 24 | Ownership succession & recovery | ✅ | Ownership handover with two-person approval, recovery codes | Recorded legal-ownership evidence |
-| 25 | Annual updates (C-OS Evergreen) | 🟡 | 👑 → Annual updates & compatibility; monthly update check, yearly review in January; tool updates taken in after checks pass | Release register per year (2027, 2028…), customer release notes and update notices |
+| 25 | Annual updates (C-OS Evergreen) | ✅ | 👑 → Annual updates & compatibility; monthly update check, yearly review in January; tool updates taken in after checks pass; Phase 18 (30 Dec): 📒 release register per year (2027, 2028…) with versions, dates and changes (new / improved / fixed / security / removed), drafts private to the owner, published notes in ✨ What’s new for everyone (or admins only), update notice shown once per person after sign-in; published notes can’t be deleted; all changes audited (`/api/releases`, `relreg_test`) | Release notes are per site – the provider’s notes are not yet sent to licensed customer sites automatically |
 | 26 | Master configuration | 🟡 | Platform settings, catalogue defaults, menu and colours | Feature flags with audit |
 
 ### Part B – Administrator Centre (spec sections 27–41)
@@ -99,7 +99,7 @@ This report only describes what the code and the checks show. Nothing is marked 
 7. **Phases 10–12 – Sales, suppliers, global markets:** platform sales pipeline linked to licences, supplier commissions and payouts, country registry.
 8. **Phases 13–15 – AI, storage, security:** ✅ done 29–30 Dec – AI token and cost tracking with limits, storage allowances and cost report, privileged-access review.
 9. **Phases 16–17 – Administrator Centre and support:** Phase 17 ✅ done 30 Dec – support tickets are records, none dropped, server search, filters and paging. Phase 16 ✅ done 30 Dec – live admin tiles and the permission rules editor (gaps listed in row 30).
-10. **Phases 18–20 – Evergreen 2027, full testing, release.**
+10. **Phases 18–20 – Evergreen 2027, full testing, release.** Phase 18 ✅ done 30 Dec – release register, What’s new and update notices.
 
 ## 6. Things only the owner can do (outside the code)
 

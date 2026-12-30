@@ -30665,5 +30665,47 @@ SEC_ADD.push(['prules','🧭','Permission rules – hide or view-only by departm
 })();
 </script>
 
+<script>
+/* ---------- OWNERSHIP 18: Evergreen release register ----------
+   🌲 Annual updates → 📒 Release register: one register per year (2027, 2028…). The owner (or whoever holds deployments) writes
+   release notes – new, improved, fixed, security, removed – saves drafts and publishes them. Published notes are in ✨ What’s new
+   for everyone (admin-only notes only for admins); a note marked as an update notice is shown once to each person after sign-in.
+   Stored and checked on the server (/api/releases): drafts never reach other people, published notes can’t be deleted. */
+(()=>{let RR=null,RY=null,NT=null;
+const KN={new:'✨ New',improved:'⬆️ Improved',fixed:'🔧 Fixed',security:'🔐 Security',removed:'🗑 Removed'};
+async function rrLoad(){try{const r=await fetch('/api/releases',{credentials:'same-origin'});const j=await r.json().catch(()=>({}));RR=r.ok?j:{err:j.error||'Not available here'}}catch(e){RR={err:'Needs the live server edition'}}if(['evergreen','whatsnew'].includes(S.view))render(true)}
+const card=(x,edit)=>`<div class="card mt"><div class="row" style="gap:8px;align-items:center;flex-wrap:wrap"><b class="grow">${esc(x.version)} – ${esc(x.title)}</b><span class="sub small">${esc(x.date)}</span>${x.status!=='published'?'<span class="pill">Draft</span>':''}${x.audience==='admins'?'<span class="pill">Admins only</span>':''}${x.notice?'<span class="pill">📣 Update notice</span>':''}${edit?`<button class="btn sm" data-act="rrEdit" data-id="${x.id}">✏️</button>${x.status!=='published'?`<button class="btn sm" data-act="rrDel" data-id="${x.id}">🗑</button>`:''}`:''}</div>
+ ${x.notes?`<div class="mt" style="white-space:pre-wrap">${esc(x.notes)}</div>`:''}${(x.changes||[]).length?`<div class="mt">${x.changes.map(c=>`<div>${KN[c.kind]||''} ${esc(c.text)}</div>`).join('')}</div>`:''}</div>`;
+function list(edit){if(RR===null){rrLoad();return '<div class="empty"><span class="spin"></span></div>'}if(RR.err)return `<div class="note">${esc(RR.err)}</div>`;
+ const ys=RR.years.length?RR.years:[RR.now];if(!RY||!ys.includes(RY))RY=ys[0];const L=RR.items.filter(x=>x.year===RY);
+ return `<div class="row mt" style="gap:6px;flex-wrap:wrap;align-items:center">${ys.map(y=>`<button class="btn sm${y===RY?' pri':''}" data-act="rrYear" data-y="${y}">${y}</button>`).join('')}${edit?'<span class="grow"></span><button class="btn pri" data-act="rrNew">＋ New release notes</button>':''}</div>
+ ${L.length?L.map(x=>card(x,edit)).join(''):`<div class="empty mt">No release notes for ${RY} yet.</div>`}`}
+function form(x){x=x||{date:new Date().toISOString().slice(0,10),audience:'all',status:'draft'};const ch=(x.changes||[]).map(c=>c.kind+': '+c.text).join('\n');
+ sheet(`<h3>${x.id?'Edit':'New'} release notes</h3><input type="hidden" id="rr_id" value="${esc(x.id||'')}">
+ <div class="row" style="gap:6px"><input class="in" id="rr_v" placeholder="Version, e.g. 2027.1" value="${esc(x.version||'')}" style="width:140px"><input class="in" id="rr_d" type="date" value="${esc(x.date)}" style="width:170px"></div>
+ <input class="in mt" id="rr_t" placeholder="Title, e.g. January 2027 update" value="${esc(x.title||'')}">
+ <textarea class="in mt" id="rr_n" rows="4" placeholder="What customers should know – in plain words">${esc(x.notes||'')}</textarea>
+ <div class="sub small mt">Changes – one per line, starting with new:, improved:, fixed:, security: or removed:</div><textarea class="in" id="rr_c" rows="5" placeholder="new: Permission rules by department&#10;fixed: Support inbox keeps every ticket">${esc(ch)}</textarea>
+ <div class="row mt" style="gap:10px;flex-wrap:wrap"><label><input type="checkbox" id="rr_nt" ${x.notice?'checked':''}> Show as an update notice after sign-in</label><label><input type="checkbox" id="rr_ad" ${x.audience==='admins'?'checked':''}> Owners and admins only</label></div>
+ <div class="sbtns"><button class="btn" data-act="closeSheet">Cancel</button><button class="btn" data-act="rrSave" data-s="draft">Save draft</button><button class="btn pri" data-act="rrSave" data-s="published">📢 Publish</button></div>`)}
+function vWhatsnew(){return `<h1>✨ What’s new</h1><div class="sub">Release notes for Construction-OS, newest first.</div>${list(false)}<div style="height:90px"></div>`}
+async function ntCheck(){try{const r=await fetch('/api/releases/notice',{credentials:'same-origin'});if(!r.ok)return;const j=await r.json();if(!j.notice)return;NT=j.notice;
+ if($('#sheetWrap')&&!$('#sheetWrap').classList.contains('hidden'))return setTimeout(ntCheck,20000);
+ sheet(`<h3>📣 ${esc(NT.version)} – ${esc(NT.title)}</h3>${NT.notes?`<div class="mt" style="white-space:pre-wrap">${esc(NT.notes)}</div>`:''}${(NT.changes||[]).length?`<div class="mt">${NT.changes.map(c=>`<div>${KN[c.kind]||''} ${esc(c.text)}</div>`).join('')}</div>`:''}${j.more?`<div class="sub small mt">${j.more} more update${j.more===1?'':'s'} in ✨ What’s new.</div>`:''}<div class="sbtns"><button class="btn" data-act="ntAll">All release notes</button><button class="btn pri" data-act="ntOk">Got it</button></div>`)}catch(e){}}
+const ntSeen=async()=>{if(!NT)return;const id=NT.id;NT=null;try{await fetch('/api/releases/seen',{method:'POST',credentials:'same-origin',headers:{'content-type':'application/json'},body:JSON.stringify({id})})}catch(e){}};
+setTimeout(()=>{try{if(location.protocol.startsWith('http')&&!/[?&]embed=/.test(location.search))ntCheck()}catch(e){}},9000);
+Object.assign(H,{rrYear:t=>{RY=+t.dataset.y;render(true)},rrNew:()=>form(),rrEdit:t=>form(RR.items.find(x=>x.id===t.dataset.id)),
+ rrDel:async t=>{try{const r=await fetch('/api/releases/'+t.dataset.id,{method:'DELETE',credentials:'same-origin'});const j=await r.json().catch(()=>({}));if(!r.ok)throw new Error(j.error||'Not removed');toast('Draft removed');rrLoad()}catch(e){toast(e.message)}},
+ rrSave:async t=>{const v=k=>(($('#'+k)||{}).value||'').trim();const changes=v('rr_c').split('\n').map(l=>l.trim()).filter(Boolean).map(l=>{const m=l.match(/^(new|improved|fixed|security|removed)\s*:\s*(.+)$/i);return m?{kind:m[1].toLowerCase(),text:m[2]}:{kind:'improved',text:l}});
+  const d={id:v('rr_id')||undefined,version:v('rr_v'),date:v('rr_d'),title:v('rr_t'),notes:v('rr_n'),changes,notice:!!($('#rr_nt')||{}).checked,audience:($('#rr_ad')||{}).checked?'admins':'all',status:t.dataset.s};
+  try{const r=await fetch('/api/releases',{method:'POST',credentials:'same-origin',headers:{'content-type':'application/json'},body:JSON.stringify(d)});const j=await r.json().catch(()=>({}));if(!r.ok)throw new Error(j.error||'Not saved');closeSheet();RY=j.item.year;toast(d.status==='published'?'📢 Release notes published':'Draft saved');rrLoad()}catch(e){toast(e.message)}},
+ ntOk:()=>{ntSeen();closeSheet()},ntAll:()=>{ntSeen();closeSheet();go('whatsnew')}});
+{const _e=vHome;vHome=function(){const h=_e.apply(this,arguments);if(S.view!=='evergreen'||myRole()!=='Admin'||typeof h!=='string')return h;const k='<div style="height:90px"></div>';const sec=`<h2 class="mt">📒 Release register</h2><div class="sub">One register per year. Published notes appear in ✨ What’s new for your people; tick “update notice” to show them once after sign-in. Published notes can’t be deleted – add a correction.</div>${list(!RR||RR.canEdit)}`;const i=h.lastIndexOf(k);return i<0?h+sec:h.slice(0,i)+sec+h.slice(i)}}
+window.vWhatsnew=vWhatsnew;
+SEC_ADD.push(['whatsnew','✨','What’s new – release notes']);Object.assign(SEC_V,{whatsnew:'Help'});Object.assign(VIEW_MOD,{whatsnew:'more'});Object.assign(APPS,{whatsnew:['✨','What’s new']});Object.assign(PARENT,{whatsnew:'home'});
+{const _h=vHome;vHome=function(){if(S.view==='whatsnew')return vWhatsnew();return _h.apply(this,arguments)}}
+})();
+</script>
+
 </body>
 </html>

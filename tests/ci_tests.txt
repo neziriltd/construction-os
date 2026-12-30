@@ -193,3 +193,4 @@ support17_test
 admintiles_test
 prules_test
 prules2_test
+relreg_test

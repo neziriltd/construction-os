@@ -1525,6 +1525,26 @@ async function api(req, env, url, parts, ctx) {
   /* Go-live & deployment (Phase 5): owner-controlled feature switches. Switching an application off hides it for everyone on
      this site (menus, app grid, search, opening its address) without touching its records – switching it back on restores it.
      Release settings: which GitHub repository the release history is read from. Owner, or someone given the deploy area. */
+  /* OWNERSHIP 18: C-OS Evergreen release register – one register per year, customer release notes, update notices.
+     Owner (or deployments role) writes; everyone signed in reads published notes; drafts stay with the owner. */
+  if (r === 'releases') { const can = platCan(env, me, 'deploy'); const RG = await kvGet(db, 'release_reg', { items: [] }); RG.items = RG.items || [];
+    const pubOnly = x => x.status === 'published' && (x.audience !== 'admins' || rank(me) >= 4);
+    const T = (v, n) => String(v == null ? '' : v).replace(/[<>]/g, '').trim().slice(0, n); const sorted = L => L.slice().sort((a, b) => String(b.date).localeCompare(String(a.date)) || (b.at || 0) - (a.at || 0));
+    if (parts[2] === 'notice' && req.method === 'GET') { const seen = (me.relSeen || {}); const L = sorted(RG.items.filter(x => pubOnly(x) && x.notice && !seen[x.id])); return J(200, { notice: L[0] || null, more: Math.max(0, L.length - 1) }); }
+    if (parts[2] === 'seen' && req.method === 'POST') { const d = await body(req, 1e3); const x = RG.items.find(i => i.id === String(d.id || '')); if (!x) return J(404, { error: 'Not found' }); me.relSeen = Object.assign({}, me.relSeen || {}); for (const k of Object.keys(me.relSeen)) if (!RG.items.some(i => i.id === k)) delete me.relSeen[k]; me.relSeen[x.id] = Date.now(); await save(); return J(200, { ok: true }); }
+    if (req.method === 'GET') { const L = sorted(can ? RG.items : RG.items.filter(pubOnly)); const years = [...new Set(L.map(x => x.year))].sort((a, b) => b - a); return J(200, { items: L, years, canEdit: can, now: new Date().getUTCFullYear() }); }
+    if (!can) return J(403, { error: 'Only the owner, or someone the owner gave deployments to, can write release notes.' });
+    if (req.method === 'POST') { const d = await body(req, 6e4); const title = T(d.title, 140); if (!title) return J(400, { error: 'Give the release a title.' }); const date = /^\d{4}-\d{2}-\d{2}$/.test(d.date || '') ? d.date : new Date().toISOString().slice(0, 10); const year = +date.slice(0, 4);
+      const version = T(d.version, 30) || (year + '.' + (RG.items.filter(x => x.year === year).length + 1)); if (!/^[0-9A-Za-z.\- ]{1,30}$/.test(version)) return J(400, { error: 'Use a version like 2027.1' });
+      let x = d.id ? RG.items.find(i => i.id === String(d.id)) : null; if (d.id && !x) return J(404, { error: 'Not found' });
+      if (RG.items.some(i => i.version === version && i !== x)) return J(409, { error: 'Version ' + version + ' is already in the register.' });
+      const status = d.status === 'published' ? 'published' : 'draft'; const was = x ? x.status : null;
+      const v = { title, date, year, version, notes: T(d.notes, 2e4), changes: (Array.isArray(d.changes) ? d.changes : []).slice(0, 60).map(c => ({ kind: ['new', 'improved', 'fixed', 'security', 'removed'].includes(c && c.kind) ? c.kind : 'improved', text: T(c && c.text, 300) })).filter(c => c.text), status, notice: !!d.notice, audience: d.audience === 'admins' ? 'admins' : 'all', commit: /^[0-9a-f]{7,40}$/.test(d.commit || '') ? d.commit : '' };
+      if (!x) { x = Object.assign({ id: 'rel' + hex(rnd(5)), at: Date.now(), by: me.name || me.login }, v); RG.items.push(x); } else Object.assign(x, v, { edited: Date.now() });
+      if (status === 'published' && was !== 'published') x.publishedAt = Date.now(); if (RG.items.length > 2000) return J(400, { error: 'The register is full.' });
+      await kvSet(db, 'release_reg', RG); audit(A, me, was === null ? 'added a release to the register' : status === 'published' && was !== 'published' ? 'published release notes' : 'changed a release', version + ' ' + title); await save(); return J(200, { item: x }); }
+    if (req.method === 'DELETE') { const id = String(parts[2] || ''); const x = RG.items.find(i => i.id === id); if (!x) return J(404, { error: 'Not found' }); if (x.status === 'published') return J(409, { error: 'Published notes stay in the register – customers may have read them. Add a correction instead.' }); RG.items = RG.items.filter(i => i !== x); await kvSet(db, 'release_reg', RG); audit(A, me, 'removed a draft release', x.version + ' ' + x.title); await save(); return J(200, { ok: true }); }
+    return J(405, { error: 'Not allowed' }); }
   if (r === 'flags') { const F = await kvGet(db, 'flags', { off: {}, repo: '' }); F.off = F.off || {};
     if (req.method === 'GET') return J(200, { off: Object.keys(F.off), info: platCan(env, me, 'deploy') ? F.off : undefined, repo: F.repo || '', canEdit: platCan(env, me, 'deploy') });
     if (req.method !== 'POST') return J(405, { error: 'Not allowed' }); if (!platCan(env, me, 'deploy')) return J(403, { error: 'Only the owner, or someone the owner gave deployments to, can switch applications on or off.' });
