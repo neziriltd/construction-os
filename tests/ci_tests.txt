@@ -192,3 +192,4 @@ accessreview_test
 support17_test
 admintiles_test
 prules_test
+prules2_test
