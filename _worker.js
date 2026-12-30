@@ -444,12 +444,28 @@ function payRevenue(L) { const now = Date.now(); const C = {}; const c = k => C[
   return { currencies: Object.values(C), failed, disputes, cancelling, fraud, at: now }; }
 /* ---------- 🛟 support tickets to the provider (two-way) ---------- */
 const supClean = (v, n) => String(v == null ? '' : v).replace(/[<>]/g, '').slice(0, n || 4000);
-async function supAdd(db, lid, company, d) { const T = await kvGet(db, 'sup_inbox', {}); const now = Date.now(); let t = d.id && T[d.id] && T[d.id].lid === lid ? T[d.id] : null;
-  if (!t) { const id = 't' + hex(rnd(6)); t = T[id] = { id, lid, company: supClean(company, 120), subject: supClean(d.subject || d.msg, 140), cat: supClean(d.cat, 60), contact: supClean(d.contact, 160), status: 'Open', at: now, thread: [] }; }
-  if (d.msg) t.thread.push({ from: 'customer', by: supClean(d.by, 80), msg: supClean(d.msg), at: now }); t.updated = now; if (t.status === 'Closed' || t.status === 'Answered') t.status = 'Open';
-  const keys = Object.keys(T); if (keys.length > 2000) keys.sort((a, b) => (T[a].updated || 0) - (T[b].updated || 0)).slice(0, keys.length - 2000).forEach(k => delete T[k]);
-  await kvSet(db, 'sup_inbox', T); return t; }
-async function supList(db, lid) { const T = await kvGet(db, 'sup_inbox', {}); return Object.values(T).filter(t => !lid || t.lid === lid).sort((a, b) => (b.updated || 0) - (a.updated || 0)).slice(0, 200); }
+/* Ownership 17: tickets live in the shared records table (type support_ticket) – no count limit, searchable and reportable like every other record */
+const SUP_ORG = 'org_main'; let SUP_MIG = false;
+function supStmt(db, t) { const now = Date.now(); return db.prepare("INSERT INTO record (id, org_id, project_id, type, ref, title, state, workflow_def_id, workflow_version, priority, data, version, created_by, created_at, updated_at) VALUES (?, ?, NULL, 'support_ticket', ?, ?, ?, 'support', 1, ?, ?, 1, ?, ?, ?) ON CONFLICT(id) DO UPDATE SET title = excluded.title, state = excluded.state, priority = excluded.priority, data = excluded.data, version = version + 1, updated_at = excluded.updated_at")
+  .bind('sup_' + t.id, SUP_ORG, 'SUP-' + t.id, String(t.subject || 'Support').slice(0, 140), t.status || 'Open', /urgent/i.test(t.cat || '') ? 'urgent' : 'normal', JSON.stringify(t), 'customer:' + (t.lid || ''), t.at || now, t.updated || t.at || now); }
+async function supInit(db) { await coreSchema(db); if (SUP_MIG) return; const f = await db.prepare("SELECT v FROM kv WHERE k = 'sup_records_v1'").first();
+  if (!f) { const T = await kvGet(db, 'sup_inbox', {}); const st = Object.values(T).filter(t => t && t.id).map(t => supStmt(db, t)); for (let i = 0; i < st.length; i += 50) await db.batch(st.slice(i, i + 50)); await kvSet(db, 'sup_records_v1', { at: Date.now(), moved: st.length }); }
+  SUP_MIG = true; }
+async function supGet(db, id) { await supInit(db); const r = await db.prepare("SELECT data FROM record WHERE id = ? AND type = 'support_ticket' AND deleted_at IS NULL").bind('sup_' + String(id || '')).first(); return r ? JSON.parse(r.data) : null; }
+async function supPut(db, t) { await supInit(db); await supStmt(db, t).run(); return t; }
+async function supAdd(db, lid, company, d) { const now = Date.now(); let t = d.id ? await supGet(db, d.id) : null; if (t && t.lid !== lid) t = null;
+  if (!t) t = { id: 't' + hex(rnd(6)), lid, company: supClean(company, 120), subject: supClean(d.subject || d.msg, 140), cat: supClean(d.cat, 60), contact: supClean(d.contact, 160), status: 'Open', at: now, thread: [] };
+  if (d.msg) t.thread.push({ from: 'customer', by: supClean(d.by, 80), msg: supClean(d.msg), at: now }); t.thread = t.thread.slice(-500); t.updated = now; if (t.status === 'Closed' || t.status === 'Answered') t.status = 'Open';
+  return await supPut(db, t); }
+/* o: { status, q, limit, offset } – newest first; total counts every match */
+async function supQuery(db, lid, o) { await supInit(db); o = o || {}; const w = ["org_id = ?", "type = 'support_ticket'", 'deleted_at IS NULL'], b = [SUP_ORG];
+  if (lid) { w.push("created_by = ?"); b.push('customer:' + lid); } if (['Open', 'Answered', 'Closed'].includes(o.status)) { w.push('state = ?'); b.push(o.status); }
+  if (o.q) { w.push("(title LIKE ? ESCAPE '\\' OR data LIKE ? ESCAPE '\\')"); const q = '%' + String(o.q).slice(0, 80).replace(/[\\%_]/g, m => '\\' + m) + '%'; b.push(q, q); }
+  const lim = Math.min(Math.max(+o.limit || 200, 1), 500), off = Math.max(+o.offset || 0, 0); const W = w.join(' AND ');
+  const rows = (await db.prepare('SELECT data FROM record WHERE ' + W + ' ORDER BY updated_at DESC LIMIT ? OFFSET ?').bind(...b, lim, off).all()).results || [];
+  const tot = await db.prepare('SELECT COUNT(*) AS n FROM record WHERE ' + W).bind(...b).first(); return { tickets: rows.map(r => JSON.parse(r.data)), total: tot ? tot.n : rows.length, offset: off, limit: lim }; }
+async function supList(db, lid) { return (await supQuery(db, lid, {})).tickets; }
+async function supCounts(db) { await supInit(db); const r = (await db.prepare("SELECT state, COUNT(*) AS n FROM record WHERE org_id = ? AND type = 'support_ticket' AND deleted_at IS NULL GROUP BY state").bind(SUP_ORG).all()).results || []; const c = { open: 0, answered: 0, closed: 0, total: 0 }; for (const x of r) { const k = String(x.state).toLowerCase(); if (k in c) c[k] = x.n; c.total += x.n; } return c; }
 /* customer deployments call these with their key – no login */
 async function licensePublic(req, env, db, parts) { if (!isProvider(env)) return J(404, { error: 'Not found' }); const key = req.headers.get('x-cos-license') || ''; if (!/^COS-[0-9A-F-]{20,60}$/.test(key)) return J(403, { error: 'Licence key missing' });
   const h = await licHash(key); const L = await kvGet(db, 'licenses', {}); const x = Object.values(L).find(l => l.keyHash === h); if (!x) return J(404, { error: 'Unknown licence' });
@@ -1312,8 +1328,8 @@ async function api(req, env, url, parts, ctx) {
     return J(405, { error: 'Not allowed' }); }
   if (r === 'support') { const lic = env.COS_LICENSE_KEY && env.COS_PROVIDER_URL; const who = me.name || me.login;
     if (parts[2] === 'inbox') { if (!isProvider(env)) return J(403, { error: 'Only the Construction-OS provider sees the support inbox.' }); if (rank(me) < 4) return J(403, { error: 'Only owners and administrators answer support.' });
-      if (req.method === 'GET') return J(200, { tickets: await supList(db, null) });
-      if (req.method === 'POST') { const d = await body(req, 2e4); const T = await kvGet(db, 'sup_inbox', {}); const t = T[d.id]; if (!t) return J(404, { error: 'Not found' }); if (d.msg) t.thread.push({ from: 'provider', by: who, msg: supClean(d.msg), at: Date.now() }); if (d.status && ['Open', 'Answered', 'Closed'].includes(d.status)) t.status = d.status; else if (d.msg) t.status = 'Answered'; t.updated = Date.now(); await kvSet(db, 'sup_inbox', T); return J(200, { ticket: t }); }
+      if (req.method === 'GET') { const q = url.searchParams; return J(200, Object.assign(await supQuery(db, null, { status: q.get('status'), q: q.get('q'), limit: q.get('limit'), offset: q.get('offset') }), { counts: await supCounts(db) })); }
+      if (req.method === 'POST') { const d = await body(req, 2e4); const t = await supGet(db, d.id); if (!t) return J(404, { error: 'Not found' }); if (d.msg) t.thread.push({ from: 'provider', by: who, msg: supClean(d.msg), at: Date.now() }); if (d.status && ['Open', 'Answered', 'Closed'].includes(d.status)) t.status = d.status; else if (d.msg) t.status = 'Answered'; t.thread = t.thread.slice(-500); t.updated = Date.now(); await supPut(db, t); audit(A, me, 'answered a support ticket', String(t.subject || '').slice(0, 80) + ' – ' + t.status); await save(); return J(200, { ticket: t }); }
       return J(405, { error: 'Not allowed' }); }
     const coName = ((await company(db)) || {}).company || '';
     if (req.method === 'GET') { if (lic) { try { const rr = await fetch(String(env.COS_PROVIDER_URL).replace(/\/+$/, '') + '/api/license/support', { headers: { 'x-cos-license': String(env.COS_LICENSE_KEY) } }); const j = await rr.json(); return J(200, { tickets: (j.tickets || []).filter(t => rank(me) >= 4 || (t.thread[0] && t.thread[0].by === who)), via: 'provider' }); } catch (e) { return J(502, { error: 'Couldn’t reach Construction-OS support – try again, or call us.' }); } }
@@ -1472,9 +1488,9 @@ async function api(req, env, url, parts, ctx) {
       const live = lic.filter(l => !l.revoked && !(l.paidUntil && now > l.paidUntil + PLAN_GRACE) && !(l.trialEnd && now > l.trialEnd && !l.paidUntil));
       const byPlan = {}; for (const l of lic) byPlan[l.plan || 'trial'] = (byPlan[l.plan || 'trial'] || 0) + 1;
       const add = { count: 0, storage: 0, monthly: 0, byCode: {} }; for (const l of live) for (const a of l.addons || []) { const A_ = cat.addons[a]; if (!A_ || A_.status === 'planned') continue; add.count++; add.byCode[a] = (add.byCode[a] || 0) + 1; if (A_.type === 'storage') add.storage++; if (!A_.oneoff) add.monthly += +((l.adPrice || {})[a] != null ? l.adPrice[a] : A_.price) || 0; }
-      const rev = payRevenue(L); const T = await kvGet(db, 'sup_inbox', {}); const tk = Object.values(T);
+      const rev = payRevenue(L); const sc = await supCounts(db);
       Object.assign(out, { customers: { total: lic.length, live: live.length, paying: paying.length, trial: trial.length, cancelling: rev.cancelling.length, byPlan }, money: rev.currencies.map(c => Object.assign({}, c, { arr: c.mrr * 12 })), failed: rev.failed.length, disputes: rev.disputes.length, fraud: rev.fraud.length,
-        addons: add, currency: cat.currency.base, support: { open: tk.filter(t => t.status === 'Open').length, answered: tk.filter(t => t.status === 'Answered').length, total: tk.length }, requests: (await kvGet(db, 'lic_requests', [])).filter(q => !q.done).length }); }
+        addons: add, currency: cat.currency.base, support: { open: sc.open, answered: sc.answered, total: sc.total }, requests: (await kvGet(db, 'lic_requests', [])).filter(q => !q.done).length }); }
     return J(200, out); }
   /* Go-live & deployment (Phase 5): owner-controlled feature switches. Switching an application off hides it for everyone on
      this site (menus, app grid, search, opening its address) without touching its records – switching it back on restores it.

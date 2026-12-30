@@ -98,7 +98,7 @@ This report only describes what the code and the checks show. Nothing is marked 
    Phase 9 payments: chargebacks with reply-by dates, failed payments and fraud warnings were already on Card payments; 29 Dec added 🏦 Payouts – money available and on its way, last 20 payouts with failures explained, read live from Stripe (`bill_test`).
 7. **Phases 10–12 – Sales, suppliers, global markets:** platform sales pipeline linked to licences, supplier commissions and payouts, country registry.
 8. **Phases 13–15 – AI, storage, security:** ✅ done 29–30 Dec – AI token and cost tracking with limits, storage allowances and cost report, privileged-access review.
-9. **Phases 16–17 – Administrator Centre and support:** live admin tiles, permission rules editor, ticket register.
+9. **Phases 16–17 – Administrator Centre and support:** Phase 17 ✅ done 30 Dec – support tickets are records, none dropped, server search, filters and paging. Phase 16 next: live admin tiles, permission rules editor.
 10. **Phases 18–20 – Evergreen 2027, full testing, release.**
 
 ## 6. Things only the owner can do (outside the code)
@@ -117,4 +117,4 @@ Stripe keys and webhook, Resend email key, AI provider keys, Twilio, Sentry DSN,
 | One login across several independent customer sites | 🔜 | Today a person signs in to each customer’s own site; a single sign-in with an organisation switcher across sites is a planned phase |
 | Existing companies, projects and records kept | ✅ | No data moved or deleted; projects keep their organisation |
 
-| Support inbox keeps the newest 2,000 tickets | A count limit | Phase 17 – move tickets into the records table so none are dropped |
+| ~~Support inbox keeps the newest 2,000 tickets~~ | Fixed in Phase 17 (30 Dec) | Tickets are records (`type support_ticket`) – every ticket kept, existing ones moved over once, inbox pages 200 at a time with server search and status filters (`support17_test`) |
