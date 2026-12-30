@@ -196,3 +196,4 @@ prules2_test
 relreg_test
 supsla_test
 custuse_test
+prules3_test

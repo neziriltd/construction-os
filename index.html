@@ -30644,17 +30644,17 @@ function row(r,i){const o=(v,n,c)=>`<option value="${esc(v)}" ${c===v?'selected'
  return `<div class="card mt" data-i="${i}"><div class="row" style="gap:6px;flex-wrap:wrap;align-items:center">
  <select class="in" style="width:auto" data-pr="who" data-i="${i}">${o('all','Everyone',r.who)}${o('dept','A department',r.who)}${o('level','A level',r.who)}</select>
  ${r.who==='dept'?`<input class="in" style="width:170px" list="pr_depts" data-pr="value" data-i="${i}" value="${esc(r.value)}" placeholder="Department">`:r.who==='level'?`<select class="in" style="width:auto" data-pr="value" data-i="${i}">${o('','Choose…',r.value)}${Object.entries(LVN).map(([k,n])=>o(k,n,r.value)).join('')}</select>`:''}
- <select class="in" style="width:auto" data-pr="access" data-i="${i}">${o('view','View only',r.access)}${o('none','Hide',r.access)}</select>
+ <select class="in" style="width:auto" data-pr="access" data-i="${i}">${o('view','View only',r.access)}${o('own','Only their own',r.access)}${o('none','Hide',r.access)}</select>
  <select class="in" style="width:auto" data-pr="col" data-i="${i}">${(PR.cols||Object.keys(CN)).map(c=>o(c,CN[c]||c,r.col)).join('')}</select>
  <input class="in" style="width:150px" data-pr="type" data-i="${i}" value="${esc(r.type||'')}" placeholder="Record type (optional)">
  <label class="small"><input type="checkbox" data-pr="on" data-i="${i}" ${r.on!==false?'checked':''}> On</label>
  <button class="btn sm" data-act="prDel" data-i="${i}">🗑</button></div>
- <div class="sub small mt">${who(r)} · ${r.access==='none'?'can’t see':'can see but not change'} · ${esc(CN[r.col]||r.col)}${r.type?' of type “'+esc(r.type)+'”':''}${r.on===false?' · switched off':''}</div></div>`}
+ <div class="sub small mt">${who(r)} · ${r.access==='none'?'can’t see':r.access==='own'?'see and change only records they created':'can see but not change'} · ${esc(CN[r.col]||r.col)}${r.type?' of type “'+esc(r.type)+'”':''}${r.on===false?' · switched off':''}</div></div>`}
 function vPrules(){const T='🧭 Permission rules';if(PR===null){prLoad();return `<h1>${T}</h1><div class="empty"><span class="spin"></span></div>`}
  if(PR.err)return `<h1>${T}</h1><div class="note">${esc(PR.err)}</div>`;
  const lim=(PR.people||[]).filter(p=>p.limited);
  return `<div class="row" style="align-items:center;gap:8px"><h1 class="grow">${T}</h1><button class="btn" data-act="prAdd">＋ Add a rule</button><button class="btn pri" data-act="prSave" ${dirty()?'':'disabled'}>💾 Save rules</button></div>
- <div class="sub">Limit what a department, a level or everyone can see or change, part by part. <b>Hide</b> keeps the records off their devices; <b>View only</b> lets them read but not change or delete. Checked on the server for every save, delete and sync. Owners and administrators are never limited.</div>
+ <div class="sub">Limit what a department, a level or everyone can see or change, part by part. <b>Hide</b> keeps the records off their devices; <b>View only</b> lets them read but not change or delete; <b>Only their own</b> shows them only the records they created (records from before 30 Dec 2026 have no recorded creator, so they are hidden from them). Checked on the server for every save, delete and sync. Owners and administrators are never limited.</div>
  <datalist id="pr_depts">${(PR.depts||[]).map(d=>`<option value="${esc(d)}">`).join('')}</datalist>
  ${dirty()?'<div class="note mt">Unsaved changes – press 💾 Save rules.</div>':''}
  ${DR.length?DR.map(row).join(''):'<div class="empty mt">No rules – everyone has the access their level gives them.</div>'}
