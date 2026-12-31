@@ -30779,5 +30779,33 @@ SEC_ADD.push(['storeallow','💾','Storage allowances – per person and per pro
 })();
 </script>
 
+<script>
+/* ---------- ROW 10: usage billing ----------
+   👑 Ownership Centre → 📏 Usage billing (owner): a price per active project and per 1,000 AI tokens, with an included amount,
+   in the base currency (other currencies convert at your rates). Customer sites report active projects and AI use with their
+   hourly licence check; each finished month is added to the customer's next card bill (Stripe invoice item). */
+(()=>{let MB=null,MS=null;
+async function mbLoad(){try{const [c,l]=await Promise.all([fetch('/api/catalog',{credentials:'same-origin'}),fetch('/api/licenses',{credentials:'same-origin'})]);if(!c.ok||!l.ok)throw new Error((await (c.ok?l:c).json().catch(()=>({}))).error||'Not available here');
+ const cat=(await c.json()).catalog,L=(await l.json()).licenses||[];const rows=await Promise.all(L.slice(0,200).map(async x=>{try{const r=await fetch('/api/licenses/'+x.id+'/meter',{credentials:'same-origin'});return r.ok?Object.assign({id:x.id,company:x.company},await r.json()):null}catch(e){return null}}));
+ MB={cat,rows:rows.filter(Boolean)};MS=JSON.parse(JSON.stringify(cat.meters||{}))}catch(e){MB={err:e.message}}if(S.view==='meters')render(true)}
+const mon=(a,c)=>{try{return new Intl.NumberFormat('en-GB',{style:'currency',currency:c}).format(a)}catch(e){return c+' '+a}};
+function vMeters(){const T='📏 Usage billing';if(MB===null){mbLoad();return `<h1>${T}</h1><div class="empty"><span class="spin"></span></div>`}if(MB.err)return `<h1>${T}</h1><div class="note">${esc(MB.err)}</div>`;
+ const base=(MB.cat.currency||{}).base||'GBP';const m=(k,l)=>{const x=MS[k]||{};return `<div class="card mt"><div class="row" style="gap:8px;align-items:center;flex-wrap:wrap"><label class="grow"><input type="checkbox" data-mb="${k}.on" ${x.on?'checked':''}> <b>${esc(x.n||l)}</b></label><span class="small">Price per ${esc(x.unit||'')} (${esc(base)})</span><input class="in" type="number" min="0" step="0.01" data-mb="${k}.price" value="${x.price||0}" style="width:100px"><span class="small">Included free</span><input class="in" type="number" min="0" step="1" data-mb="${k}.free" value="${x.free||0}" style="width:90px"></div></div>`};
+ const now=new Date().toISOString().slice(0,7);
+ return `<h1>${T}</h1><div class="sub">Charge for what customers use, on top of their plan. Customer sites report their active projects and AI use every hour; each finished month goes on the customer’s next card bill. Switched-off prices are never charged.</div>
+ ${m('project','Active projects')}${m('ai','AI use (per 1,000 tokens)')}<div class="sbtns mt"><button class="btn pri" data-act="mbSave">💾 Save usage prices</button></div>
+ <h2 class="mt">Customers</h2><div style="overflow-x:auto"><table class="tbl mt" style="min-width:720px"><tr><th>Customer</th><th>This month so far</th><th>Charge so far</th><th>Earlier months</th><th></th></tr>${MB.rows.length?MB.rows.map(r=>{const c=(r.months||[]).find(x=>x.month===now),past=(r.months||[]).filter(x=>x.month<now);return `<tr><td>${esc(r.company||r.id)}${r.off?' <span class="pill">Usage billing off</span>':''}</td><td>${c?`${c.use.projects||0} project${c.use.projects===1?'':'s'} · ${(c.use.aiTokens||0).toLocaleString('en-GB')} AI tokens`:'–'}</td><td>${c&&c.total?mon(c.total,c.cur):'–'}</td><td>${past.length?past.map(p=>`${esc(p.month)}: ${p.total?mon(p.total,p.cur):'nothing'}${p.billed?' ✓ billed':''}`).join('<br>'):'–'}</td><td><button class="btn sm" data-act="mbOff" data-id="${esc(r.id)}" data-off="${r.off?'0':'1'}">${r.off?'Switch on':'Switch off'}</button> <button class="btn sm" data-act="mbBill" data-id="${esc(r.id)}">Bill finished months</button></td></tr>`}).join(''):'<tr><td colspan="5"><div class="empty">No customers yet.</div></td></tr>'}</table></div><div style="height:90px"></div>`}
+document.addEventListener('change',e=>{const t=e.target;if(S.view!=='meters'||!t||!t.dataset||!t.dataset.mb||!MS)return;const [k,f]=t.dataset.mb.split('.');MS[k]=MS[k]||{};MS[k][f]=t.type==='checkbox'?t.checked:+t.value});
+const post=async(id,b)=>{const r=await fetch('/api/licenses/'+id+'/meter',{method:'POST',credentials:'same-origin',headers:{'content-type':'application/json'},body:JSON.stringify(b)});const j=await r.json().catch(()=>({}));if(!r.ok)throw new Error(j.error||'Not done');return j};
+Object.assign(H,{mbSave:async()=>{try{const cat=Object.assign({},MB.cat,{meters:MS});const r=await fetch('/api/catalog',{method:'PUT',credentials:'same-origin',headers:{'content-type':'application/json'},body:JSON.stringify({catalog:cat})});const j=await r.json().catch(()=>({}));if(!r.ok)throw new Error(j.error||'Not saved');MB.cat=j.catalog;MS=JSON.parse(JSON.stringify(j.catalog.meters||{}));toast('📏 Usage prices saved');render(true)}catch(e){toast(e.message)}},
+ mbOff:async t=>{try{await post(t.dataset.id,{off:t.dataset.off==='1'});MB=null;render(true)}catch(e){toast(e.message)}},
+ mbBill:async t=>{try{const j=await post(t.dataset.id,{});toast(j.billed?j.billed+' month'+(j.billed===1?'':'s')+' added to the next bill':'Nothing new to bill');MB=null;render(true)}catch(e){toast(e.message)}}});
+window.vMeters=vMeters;
+SEC_ADD.push(['meters','📏','Usage billing – price per active project and per AI use']);Object.assign(SEC_V,{meters:'Ownership Centre'});Object.assign(VIEW_MOD,{meters:'__admin'});Object.assign(PARENT,{meters:'ownc'});Object.assign(APPS,{meters:['📏','Usage billing']});
+{const _m=sideMod;sideMod=function(v){if(v==='meters')return '__admin';return _m.apply(this,arguments)}}
+{const _h=vHome;vHome=function(){if(S.view==='meters')return vMeters();return _h.apply(this,arguments)}}
+})();
+</script>
+
 </body>
 </html>
