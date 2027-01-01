@@ -30842,5 +30842,24 @@ SEC_ADD.push(['storeregion','🌍','Where files are kept – storage region per 
 })();
 </script>
 
+<script>
+/* ---------- PROJECT MANAGEMENT: RAID log ----------
+   Risks, assumptions, issues and decisions, plus change requests – registers like the RFI register, so they are searchable,
+   reportable, project-linked, on the calendar when due, in the AI Project Manager and customisable under Registers. */
+(()=>{if(typeof REG==='undefined')return;
+const CATS=['Programme','Cost','Health & Safety','Quality','Design','Environmental','Contract & legal','Stakeholder','Supply chain','Resources','Other'];
+const LV=['1 – Very low','2 – Low','3 – Medium','4 – High','5 – Very high'];
+const D={
+ prisk:{n:'Risk register',g:'Project management',ic:'⚠️',pre:'RSK',st:['Open','Being reduced','Closed','Happened'],done:['Closed','Happened'],due:'review',f:[R_('title','Risk','text',{req:1}),R_('cat','Category','select',{o:CATS}),R_('cause','Cause – because of…','textarea'),R_('effect','Effect – it could lead to…','textarea'),R_('like','Likelihood','select',{o:LV}),R_('imp','Impact','select',{o:LV}),R_('resp','Response','select',{o:['Reduce','Avoid','Transfer','Accept','Share']}),R_('actions','Actions to reduce it','textarea'),R_('owner','Risk owner','person'),R_('cost','Cost exposure (£)','number'),R_('days','Programme exposure (days)','number'),R_('ew','Early warning given','yesno'),R_('review','Next review','date')]},
+ passume:{n:'Assumptions & dependencies',g:'Project management',ic:'🧩',pre:'ASM',st:['To confirm','Confirmed','Not valid'],done:['Confirmed','Not valid'],due:'by',f:[R_('title','Assumption or dependency','text',{req:1}),R_('kind','Type','select',{o:['Assumption','Dependency – we need from others','Dependency – others need from us']}),R_('detail','Details','textarea'),R_('owner','Who confirms it','person'),R_('by','Confirm by','date'),R_('ifwrong','If it is wrong…','textarea')]},
+ pissue:{n:'Issues log',g:'Project management',ic:'🚩',pre:'ISS',st:['Open','In hand','Resolved','Closed'],done:['Resolved','Closed'],due:'due',f:[R_('title','Issue','text',{req:1}),R_('cat','Category','select',{o:CATS}),R_('pri','Priority','select',{o:['Critical','High','Medium','Low']}),R_('desc','What is happening','textarea'),R_('owner','Owner','person'),R_('raised','Date raised','date',{today:1}),R_('due','Resolve by','date'),R_('fix','Resolution','textarea'),R_('photo','Evidence photo','photo')]},
+ pdec:{n:'Decision log',g:'Project management',ic:'⚖️',pre:'DEC',st:['Proposed','Agreed','Replaced'],done:['Agreed','Replaced'],due:'by',f:[R_('title','Decision needed / made','text',{req:1}),R_('why','Background','textarea'),R_('opts','Options considered','textarea'),R_('dec','Decision','textarea'),R_('who','Decided by','person'),R_('date','Date decided','date'),R_('by','Decision needed by','date'),R_('effect','Effect on cost, time or scope','textarea')]},
+ pcr:{n:'Change requests',g:'Project management',ic:'🔁',pre:'CR',st:['Raised','Assessed','Approved','Rejected','Done'],done:['Rejected','Done'],due:'due',f:[R_('title','Change','text',{req:1}),R_('why','Reason','textarea'),R_('area','Affects','select',{o:['Scope','Programme','Cost','Quality','Design','Several']}),R_('by','Requested by','person'),R_('date','Date raised','date',{today:1}),R_('cost','Cost effect (£)','number'),R_('days','Time effect (days)','number'),R_('decider','Decision by','person'),R_('due','Decision needed by','date'),R_('notes','Notes','textarea')]}
+};
+Object.entries(D).forEach(([k,v])=>{if(!REG[k])REG[k]=v;try{if(typeof REG_BASE!=='undefined'&&!REG_BASE[k])REG_BASE[k]=JSON.parse(JSON.stringify(v))}catch(e){}});
+try{const a=AIW.find(x=>x[0]==='pm');if(a&&Array.isArray(a[4]))['prisk','pissue','pdec','pcr','passume'].forEach(k=>{if(!a[4].includes(k))a[4].push(k)})}catch(e){}
+})();
+</script>
+
 </body>
 </html>
