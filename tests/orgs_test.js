@@ -24,8 +24,8 @@ const t2=await p2.evaluate(()=>[...document.querySelectorAll('.coL .item')].filt
 ck('someone else’s default is untouched',t2.length===1&&/Alpha Build Ltd/.test(t2[0]),t2);
 // organisation type
 await p.evaluate(()=>{const b=[...document.querySelectorAll('#main [data-act=coEdit]')].find(x=>x.dataset.id==='co_g');b.click()});await p.waitForTimeout(600);
-await p.evaluate(()=>{$('#co_ot').value='Government department';H.coSave()});await p.waitForTimeout(1200);
-const ot=await p.evaluate(()=>((Store.cfg.coProfiles||[]).find(x=>x.id==='co_g')||{}).brand);ck('organisation type is saved and shown',ot&&ot.otype==='Government department',ot);
+await p.evaluate(()=>{$('#co_lf').value='Government department';$('#co_rl').value='Other';$('#co_rl_x').value='Funding body';$('#co_sz').value='Enterprise (1,000+)';H.coSave()});await p.waitForTimeout(1200);
+const ot=await p.evaluate(()=>((Store.cfg.coProfiles||[]).find(x=>x.id==='co_g')||{}).brand);ck('legal form, role (typed under Other) and size are saved',ot&&ot.olegal==='Government department'&&ot.orole==='Funding body'&&ot.osize==='Enterprise (1,000+)',ot);
 const t3=await p.evaluate(()=>{try{closeSheet()}catch(e){}go('cos');return new Promise(r=>setTimeout(()=>r(document.querySelector('#main').innerText),700))});ck('…on its card',/Government department/.test(t3));
 ck('existing projects keep their organisation',await p.evaluate(()=>((Store.cfg.projects||[]).find(x=>x.id==='p2')||{}).coId==='co_b'));
 }catch(e){R.EXC=String(e.stack||e).slice(0,500)}R.errs=errs;console.log(JSON.stringify(R,null,1));await b.close()})();
