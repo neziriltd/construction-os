@@ -30913,5 +30913,47 @@ SEC_ADD.push(['reshist','📊','Labour & plant histogram – people and machines
 })();
 </script>
 
+<script>
+/* ---------- PROJECT MANAGEMENT: cost value reconciliation (CVR) ----------
+   💹 CVR for each project and month: value of work done (from the last certificate, or your internal valuation) with
+   under/over-measure, unvalued variations, claims and value provisions; cost to date (from Cost & budget) with accruals,
+   prepayments and cost provisions; margin in £ and %, against the forecast final margin; each month can be saved and compared. */
+(()=>{const N=v=>{const n=parseFloat(String(v==null?'':v).replace(/[^0-9.\-]/g,''));return isFinite(n)?n:0};
+const M=n=>{const s=(typeof exCur==='function'?exCur():'£');return (n<0?'-':'')+s+Math.round(Math.abs(n)).toLocaleString('en-GB')};
+const pidOf=()=>{const a=activeP();if(a!=='all')return a;const p=LS.get('cvrP','');const P=(Store.c().projects||[]).filter(x=>!x.archived);return P.some(x=>x.id===p)?p:(P[0]||{}).id||''};
+const per=()=>new Date().toISOString().slice(0,7);
+const get=pid=>{const o=(Store.c().cvr||{})[pid]||{};return {cur:Object.assign({val:'',uom:'',vo:'',clm:'',vprov:'',cost:'',acc:'',pre:'',cprov:''},o.cur||{}),hist:Array.isArray(o.hist)?o.hist:[]}};
+async function put(pid,fn){const c=clone(Store.c());c.cvr=Object.assign({},c.cvr||{});const o=get(pid);fn(o);c.cvr[pid]=o;await Store.putCfg(c);render(true)}
+function cvrCalc(pid){const R=t=>Object.values(Store.reg).filter(x=>x.type===t&&x.projectId===pid);const s=get(pid).cur;
+ const cert=R('apps').filter(x=>/certified|paid/i.test(x.status||'')).reduce((a,x)=>Math.max(a,N((x.v||{}).cert)),0);
+ const C=Object.values(Store.cost||{}).filter(x=>x.projectId===pid);const actual=C.reduce((a,x)=>a+N(x.actual),0);
+ const gross=s.val!==''?N(s.val):cert,costTD=s.cost!==''?N(s.cost):actual;
+ const value=gross+N(s.uom)+N(s.vo)+N(s.clm)-N(s.vprov),cost=costTD+N(s.acc)-N(s.pre)+N(s.cprov),margin=value-cost,mpc=value?margin/value*100:0;
+ let fmpc=null;try{if(typeof faCalc==='function'){const F=faCalc(pid);if(F&&F.afa)fmpc=F.mpc}}catch(e){}
+ return {s,cert,actual,gross,costTD,value,cost,margin,mpc,fmpc}}
+function vCvr(){const P=(Store.c().projects||[]).filter(x=>!x.archived);const pid=pidOf();if(!pid)return '<h1>💹 Cost value reconciliation</h1><div class="sub">Add a project first.</div>';
+ const K=cvrCalc(pid),H=get(pid).hist.slice().sort((a,b)=>a.period<b.period?1:-1);const s=K.s;
+ const inp=(k,l,hint,ph)=>`<div><label class="lb">${l}</label><input class="in" type="number" step="any" data-cvr="${k}" value="${esc(s[k])}" placeholder="${esc(ph||'0')}"><div class="small" style="color:var(--mute)">${hint}</div></div>`;
+ const warn=K.fmpc!=null&&K.mpc<K.fmpc-2;
+ return `<div class="bar"><button class="back" data-act="nav" data-v="finacc">‹ Final account</button><div class="ttl"></div></div><h1>💹 Cost value reconciliation</h1><div class="sub">Value of work done against its cost, this month – the margin you have actually earned so far.</div>
+ ${activeP()==='all'&&P.length>1?`<select class="in mt" data-cvrp>${P.map(p=>`<option value="${esc(p.id)}"${p.id===pid?' selected':''}>${esc(p.name)}</option>`).join('')}</select>`:''}
+ <div class="row mt" style="gap:8px;flex-wrap:wrap"><span class="chip">Value ${M(K.value)}</span><span class="chip">Cost ${M(K.cost)}</span><span class="chip" style="${K.margin<0?'background:#fee2e2;color:#991b1b':''}">Margin ${M(K.margin)} (${K.mpc.toFixed(1)}%)</span>${K.fmpc!=null?`<span class="chip">Forecast final margin ${K.fmpc.toFixed(1)}%</span>`:''}</div>
+ ${warn?`<div class="note mt">⚠️ The margin earned so far is more than 2 points below the forecast final margin – check the forecast or the cost to complete.</div>`:''}
+ <div class="card mt"><b>Value</b><div class="grid2 mt" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:10px">
+ ${inp('val','Gross value of work done','Leave empty to use the last certificate ('+M(K.cert)+')',String(Math.round(K.cert)))}${inp('uom','Under (+) or over (−) measure','Work done but not valued, or valued ahead')}${inp('vo','Variations not yet valued','Agreed or instructed, not yet in the valuation')}${inp('clm','Claims you expect to recover','Only those with good prospects')}${inp('vprov','Value provisions (−)','Contra-charges, likely deductions')}</div></div>
+ <div class="card mt"><b>Cost</b><div class="mt" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:10px">
+ ${inp('cost','Cost to date','Leave empty to use Cost & budget ('+M(K.actual)+')',String(Math.round(K.actual)))}${inp('acc','Accruals (+)','Work done or goods received, not yet invoiced')}${inp('pre','Prepayments (−)','Paid for but not yet used, e.g. materials off site')}${inp('cprov','Cost provisions (+)','Defects, contra-charges against us, future losses')}</div></div>
+ <div class="tw mt"><table class="tbl"><tr><td>Gross value</td><td class="n">${M(K.gross)}</td></tr><tr><td>Adjusted value</td><td class="n"><b>${M(K.value)}</b></td></tr><tr><td>Cost to date</td><td class="n">${M(K.costTD)}</td></tr><tr><td>Adjusted cost</td><td class="n"><b>${M(K.cost)}</b></td></tr><tr><td><b>Margin</b></td><td class="n"><b>${M(K.margin)} · ${K.mpc.toFixed(1)}%</b></td></tr></table></div>
+ <div class="sbtns mt"><button class="btn pri" data-act="cvrSnap">💾 Save CVR for ${esc(per())}</button></div>
+ <h2 class="mt">Month by month</h2>${H.length?`<div style="overflow-x:auto"><table class="tbl mt" style="min-width:520px"><tr><th>Month</th><th>Value</th><th>Cost</th><th>Margin</th><th>%</th><th>Change in margin</th></tr>${H.map((h,i)=>{const pr=H[i+1];return `<tr><td>${esc(h.period)}</td><td>${M(h.value)}</td><td>${M(h.cost)}</td><td>${M(h.margin)}</td><td>${(+h.mpc).toFixed(1)}%</td><td>${pr?M(h.margin-pr.margin):'–'}</td></tr>`}).join('')}</table></div>`:'<div class="empty mt">No months saved yet.</div>'}<div style="height:90px"></div>`}
+document.addEventListener('change',async e=>{const t=e.target;if(S.view!=='cvr'||!t||!t.dataset)return;if(t.dataset.cvrp!==undefined){LS.set('cvrP',t.value);render(true);return}if(!t.dataset.cvr)return;const pid=pidOf();const k=t.dataset.cvr,v=t.value.trim();try{t.blur()}catch(x){}await put(pid,o=>{o.cur[k]=v===''?'':String(N(v))})});
+Object.assign(H,{cvrSnap:async()=>{const pid=pidOf();const K=cvrCalc(pid);const p=per();await put(pid,o=>{o.hist=o.hist.filter(h=>h.period!==p).concat([{period:p,value:Math.round(K.value),cost:Math.round(K.cost),margin:Math.round(K.margin),mpc:Math.round(K.mpc*10)/10,at:Date.now(),by:me()}]).slice(-60)});toast('💹 CVR saved for '+p)}});
+window.vCvr=vCvr;window.cvrCalc=cvrCalc;
+SEC_ADD.push(['cvr','💹','Cost value reconciliation (CVR) – value against cost, margin each month']);Object.assign(SEC_V,{cvr:'Finance & Payments'});Object.assign(VIEW_MOD,{cvr:VIEW_MOD.finacc||'cost'});Object.assign(PARENT,{cvr:'finacc'});Object.assign(APPS,{cvr:['💹','Cost value reconciliation']});
+{const _h=vHome;vHome=function(){if(S.view==='cvr')return vCvr();return _h.apply(this,arguments)}}
+try{const _f=vFinacc;vFinacc=function(){const h=_f.apply(this,arguments);const k='<div class="sub">Anticipated final account';const i=h.indexOf(k);if(i<0)return h;return h.slice(0,i)+'<div style="margin:6px 0"><button class="btn sm" data-act="nav" data-v="cvr">💹 Cost value reconciliation</button></div>'+h.slice(i)}}catch(e){}
+})();
+</script>
+
 </body>
 </html>
