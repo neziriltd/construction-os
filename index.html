@@ -31289,5 +31289,41 @@ RP_CALCS.forEach(c=>{const i=CL.findIndex(x=>x.id===c.id);if(i>=0)CL.splice(i,1,
 })();
 </script>
 
+<script>
+/* ---------- 🧬 C-OS LifeTrace – Phase 3: universal work activity. One register for any work in any trade: new work, installation,
+   inspection, testing, commissioning, maintenance, repair, replacement, demolition and more; planned, reactive or emergency;
+   one-off or recurring; with sub-activities. It reuses the register engine (search, reports, QR, permissions, offline) and the
+   shared link store: saving an activity links it to its location, its parent activity and, when it recurs, to the next one. */
+(()=>{if(typeof REG==='undefined')return;
+const TYPES=['New work','Installation','Inspection','Testing','Commissioning','Maintenance','Repair','Replacement','Refurbishment','Survey','Temporary works','Demolition','Remediation','Decommissioning','Design / engineering','Other'];
+const D={wact:{n:'Work activities',g:'LifeTrace',ic:'🧬',pre:'WA',st:['Planned','Assigned','In progress','Submitted','Returned','Accepted','Closed','Cancelled'],done:['Closed','Cancelled'],due:'end',
+ f:[R_('title','Activity','text',{req:1}),R_('atype','Activity type','select',{o:TYPES}),R_('cat','Work category','text'),R_('trade','Trade','text'),R_('scope','Scope of works','textarea'),
+  R_('loc','Location (name, path or chainage)','text'),R_('pkg','Work package','text'),R_('org','Responsible organisation','text'),R_('owner','Responsible person','person'),R_('crew','Assigned workers','text'),
+  R_('start','Start date','date',{today:1}),R_('end','Completion date','date'),R_('mode','Planned, reactive or emergency','select',{o:['Planned','Reactive','Emergency']}),
+  R_('recur','Repeats','select',{o:['One-off','Weekly','Monthly','Quarterly','Every 6 months','Yearly']}),R_('parent','Part of activity (reference, e.g. WA-001)','text'),R_('notes','Notes','textarea'),R_('photo','Photo','photo')]}};
+Object.entries(D).forEach(([k,v])=>{if(!REG[k])REG[k]=v;try{if(typeof REG_BASE!=='undefined'&&!REG_BASE[k])REG_BASE[k]=JSON.parse(JSON.stringify(v))}catch(e){}});
+const STEP={Weekly:[0,7],Monthly:[1,0],Quarterly:[3,0],'Every 6 months':[6,0],Yearly:[12,0]};
+function shift(d,s){if(!d)return d;const x=new Date(d+'T12:00:00Z');if(isNaN(x))return d;const day=x.getUTCDate();x.setUTCDate(1);x.setUTCMonth(x.getUTCMonth()+s[0]);const last=new Date(Date.UTC(x.getUTCFullYear(),x.getUTCMonth()+1,0)).getUTCDate();x.setUTCDate(Math.min(day,last)+s[1]);return x.toISOString().slice(0,10)}
+window.ltShiftDate=shift;
+/* the location an activity names: a location name or path in its project, or the deepest location containing a chainage */
+function ltLocFor(x){const s=String((x.v||{}).loc||'').trim();if(!s)return null;const pid=x.projectId;const L=lcAll().filter(n=>!pid||n.pid===pid);const k=s.toLowerCase();
+ const hit=L.find(n=>lcPath(n).toLowerCase()===k)||L.find(n=>String(n.name).toLowerCase()===k)||L.find(n=>n.code&&String(n.code).toLowerCase()===k);if(hit)return hit;
+ const m=/(-?\d+\+\d+(?:\.\d+)?)/.exec(s);if(m&&typeof lcAtChainage==='function'){const C=lcAtChainage(pid,m[1]);if(C.length)return C[0]}return null}
+window.ltLocFor=ltLocFor;
+const basePut=Store.put.bind(Store);let busy=false;
+Store.put=async function(coll,x){const prev=coll==='reg'&&x&&x.type==='wact'&&Store.reg[x.id]?JSON.parse(JSON.stringify(Store.reg[x.id])):null;const r=await basePut(coll,x);
+ if(coll!=='reg'||!x||x.type!=='wact'||busy)return r;busy=true;
+ try{const me_='reg:'+x.id,v=x.v||{};
+  const loc=ltLocFor(x);if(loc)await lkAdd(me_,'loc:'+loc.id);
+  const pref=String(v.parent||'').trim().toUpperCase();if(pref){const p=Object.values(Store.reg).find(y=>y.type==='wact'&&y.id!==x.id&&String(y.ref||'').toUpperCase()===pref&&(!x.projectId||y.projectId===x.projectId));if(p)await lkAdd('reg:'+p.id,me_)}
+  const s=STEP[v.recur];if(s&&x.status==='Closed'&&(!prev||prev.status!=='Closed')&&!x.nextId){
+   const nums=Object.values(Store.reg).filter(y=>y.type==='wact'&&y.ref).map(y=>parseInt(String(y.ref).split('-').pop(),10)).filter(isFinite);const n=(nums.length?Math.max(...nums):0)+1;const nx={id:uid(),type:'wact',ref:'WA-'+String(n).padStart(3,'0'),status:'Planned',projectId:x.projectId,createdAt:Date.now(),by:me(),
+    v:Object.assign({},v,{start:shift(v.start,s),end:shift(v.end,s),notes:'Repeat of '+(x.ref||'')+(v.notes?'\n'+v.notes:''),photo:''}),prevId:x.id};
+   await basePut('reg',nx);await basePut('reg',Object.assign({},Store.reg[x.id]||x,{nextId:nx.id}));await lkAdd(me_,'reg:'+nx.id);if(loc)await lkAdd('reg:'+nx.id,'loc:'+loc.id);
+   try{toast('🔁 Next '+(v.recur||'').toLowerCase()+' activity planned: '+nx.ref)}catch(e){}}
+ }catch(e){}finally{busy=false}return r};
+})();
+</script>
+
 </body>
 </html>

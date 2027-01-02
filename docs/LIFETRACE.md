@@ -28,8 +28,8 @@ Conclusion: no new database or module is needed. A passport is a thin record ove
 |---|---|---|
 | 1 | Existing system audit | ✅ this document |
 | 2 | Shared location model – configurable hierarchies | ✅ see below (`ltloc_test`) |
-| 3 | Universal work activity model | 🔜 next |
-| 4 | Shared digital passport engine | 🔜 |
+| 3 | Universal work activity model | ✅ see below (`ltwork_test`) |
+| 4 | Shared digital passport engine | 🔜 next |
 | 5 | QR and NFC engine | 🔜 |
 | 6 | Employee workflow | 🔜 |
 | 7 | Supervisor workflow | 🔜 |
@@ -57,3 +57,15 @@ Menu: **Project Management › Buildings & locations**.
 - Stored in the existing project location tree; the shared link store, search and link panel work unchanged.
 - Test `ltloc_test`: building quick build unchanged; highway structure; road 0+000–5+000 → section 1+000–2+000 → point 1+250.5; chainage look-up; bad chainage refused; search by chainage; company types and order; everything kept after a reload from the server.
 - Not yet: the asset and work-activity levels below a location (phases 3–4); chainage on drawings and maps.
+
+## Phase 3 – universal work activity ✅
+
+Menu: **Registers › LifeTrace › Work activities** (reference WA-001, WA-002…).
+
+- One register for any work in any trade: 16 activity types from new work, installation, inspection, testing and commissioning to maintenance, repair, replacement, refurbishment, survey, temporary works, demolition, remediation, decommissioning and design. Category and trade are free text, so no trade is hard-coded.
+- Fields: scope, location, work package, responsible organisation and person, assigned workers, start and completion dates, planned / reactive / emergency, repeat interval, parent activity, notes and photo. Status runs Planned → Assigned → In progress → Submitted → Returned → Accepted → Closed (or Cancelled).
+- Saving links the activity automatically in the shared link store: to the location it names (by name, path, code, or the deepest location containing a chainage such as "Ch 1+250"), and to its parent activity.
+- Recurring work: closing a weekly, monthly, quarterly, six-monthly or yearly activity plans the next one with shifted dates (31 Jan → 28 Feb), linked to the one before it and to the same location. Saving it again does not plan a second repeat.
+- Reuses the register engine, so activities are searchable, reportable, permission-controlled, on the calendar, usable offline and have QR labels.
+- More links (assets, drawings, documents, materials, inspections, approvals) use the existing link panel now and become passport sections in phase 4.
+- Test `ltwork_test`.
