@@ -1522,7 +1522,7 @@ async function api(req, env, url, parts, ctx) {
   if (r === 'ai' && req.method === 'POST') { if (!aiReady(env).length) return J(404, { error: 'AI not configured' }); const b = await body(req, 25e6);
     const msgs = (b.messages || []).slice(-20).map(m => ({ role: m.role === 'assistant' ? 'assistant' : 'user', content: typeof m.content === 'string' ? m.content.slice(0, 120000) : m.content }));
     if (b.images && b.images.length && msgs.length) { const last = msgs[msgs.length - 1]; const text = typeof last.content === 'string' ? last.content : ''; last.content = [...b.images.slice(0, 6).map(i => ({ type: 'image', source: { type: 'base64', media_type: i.media_type, data: i.data } })), { type: 'text', text }]; }
-    const o = await aiRun(env, db, msgs, b, me.id); return o.text !== undefined ? J(200, { text: o.text, by: o.by }) : J(o.st || 502, { error: o.error || 'AI error' }); }
+    const o = await aiRun(env, db, msgs, b, me.id); return o.text !== undefined ? J(200, { text: o.text, by: o.by }) : J(o.st || 502, Object.assign({ error: o.error || 'AI error' }, o.code ? { code: o.code } : {})); }
   /* AI usage and allowance (Phase 8): owner and administrators read it; only the owner changes the caps (audited). */
   if (r === 'aiuse') { if (rank(me) < 4) return J(403, { error: 'Only owners and administrators can see AI usage.' });
     if (req.method === 'POST') { if (me.level !== 'owner') return J(403, { error: 'Only the owner can change AI allowances.' }); const d = await body(req, 2e3); const lim = await kvGet(db, 'ai_limit', {});
