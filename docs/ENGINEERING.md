@@ -717,8 +717,8 @@ Mechanical, electrical, plumbing, HVAC and fire. Today: pipe and cable take-off,
 
 | Capability | Status | Where | Note |
 |---|---|---|---|
-| 4D scheduling | 🔜 |  |  |
-| 5D costs | 🟡 | `evm` | Cost-loaded programme, not yet linked to the model |
+| 4D scheduling | ✅ | `bim` | Link one element or every element of a type to a programme activity; 📅 4D in the 3D viewer plays the programme by date – not started hidden, in progress amber, complete green, not linked faint (`bim4d_test`). Links are made by hand; automatic links from IFC properties are not yet available |
+| 5D costs | ✅ | `evm`, `bim` | Cost-loaded programme (budget, earned value, actual cost, CPI/SPI, S-curve, cash flow – `evm_test`) shown on the model by date: planned and earned cost of the linked activities (`bim4d_test`) |
 | Reality capture | 🔜 |  |  |
 | Laser scanning | 🔜 |  |  |
 | Point clouds | 🔜 |  |  |

@@ -25435,7 +25435,7 @@ const ENGAPPS=[
   S:[['3D viewer','View cube~y~bim~Clickable faces, edges and corners; follows the camera as you orbit; Home view;Standard views~y~bim;Isometric views~y~bim;Shaded mode~y~bim;Wireframe~y~bim~Edges;X-ray~y~bim;Section planes~y~bim;Section boxes~y~bim~Six-sided section box with sliders;Exploded views~y~bim;Model tree~y~bim;Model search~y~bim;Object properties~y~bim;Object colours~y~bim;Walkthrough mode~y~bim'],
    ['Measurements','Distance~y~bim;Area~y~bim;Volume~y~bim;Angles~y~bim;Coordinates~y~bim;Centre of gravity~y~bim;Element dimensions~y~bim'],
    ['BIM','IFC~y~bim~Open and view;BCF~p~bim~BCF 2.1 export and import of model issues with element GlobalIds and snapshots; camera positions are approximate;IDS~n;Model federation~p~bim~Several models in one project;Model coordination~p~reg:models;Clash detection~y~cadlist~CLASH: every pair of 3D solids checked – hard clashes with the exact overlapping volume, soft clashes within a clearance – kept as a clash log with CSV; the model register keeps a clash log too; automatic detection planned;Issue management~p~reg:models;Model validation~n;Revision comparison~n;COBie~p~bim~Contact, Facility, Floor, Space, Type, Component and Attribute sheets from IFC, with checks; other COBie sheets planned;Asset information~y~reg:assets'],
-   ['Advanced BIM','4D scheduling~n;5D costs~p~evm~Cost-loaded programme, not yet linked to the model;Reality capture~n;Laser scanning~n;Point clouds~n;Digital twins~p~reg:assets~Assets, sensors and work orders;Sensor connections~p~reg:iot;Lifecycle information~p~reg:asset~O&M, warranties and PPM'],
+   ['Advanced BIM','4D scheduling~y~bim~Link elements or whole types to programme activities and play the programme on the model by date (bim4d_test);5D costs~y~evm~Cost-loaded programme shown on the model by date – planned and earned cost (bim4d_test, evm_test);Reality capture~n;Laser scanning~n;Point clouds~n;Digital twins~p~reg:assets~Assets, sensors and work orders;Sensor connections~p~reg:iot;Lifecycle information~p~reg:asset~O&M, warranties and PPM'],
    ['Construction plant modelling','Excavators~y~bim;Dozers~y~bim;Rollers~y~bim;Dumpers~y~bim;Cranes~y~bim~Mobile and tower;Telehandlers~y~bim;Loaders~y~bim;Piling rigs~y~bim;Site cabins~y~bim;Fencing~y~bim;Exclusion zones~n;Logistics simulations~n'],
    ['Performance','Progressive model loading~n;Geometry optimisation~n;Spatial indexing~n;GPU acceleration~y~bim~WebGL;Background file conversion~n;Model caching~n;Memory management~n']]},
  {id:'engai',ic:'🧠',n:'C-OS Engineering AI™',p:'Shared engineering services: calculations, units, coordinates, standards by country, AI assistance and automation.',
@@ -30952,6 +30952,59 @@ window.vCvr=vCvr;window.cvrCalc=cvrCalc;
 SEC_ADD.push(['cvr','💹','Cost value reconciliation (CVR) – value against cost, margin each month']);Object.assign(SEC_V,{cvr:'Finance & Payments'});Object.assign(VIEW_MOD,{cvr:VIEW_MOD.finacc||'cost'});Object.assign(PARENT,{cvr:'finacc'});Object.assign(APPS,{cvr:['💹','Cost value reconciliation']});
 {const _h=vHome;vHome=function(){if(S.view==='cvr')return vCvr();return _h.apply(this,arguments)}}
 try{const _f=vFinacc;vFinacc=function(){const h=_f.apply(this,arguments);const k='<div class="sub">Anticipated final account';const i=h.indexOf(k);if(i<0)return h;return h.slice(0,i)+'<div style="margin:6px 0"><button class="btn sm" data-act="nav" data-v="cvr">💹 Cost value reconciliation</button></div>'+h.slice(i)}}catch(e){}
+})();
+</script>
+
+<script>
+/* ---------- 4D / 5D: programme and cost on the 3D model ----------
+   In the 3D viewer: tap an element → 📅 Link to programme – link that element, or every element of its type, to a programme
+   activity. 📅 4D in the viewer bar shows a timeline: pick or play a date and the model is coloured by each activity's state
+   (not started hidden, in progress amber, complete green, not linked faint), with planned and earned cost from the
+   cost-loaded programme. Links are saved on the programme activity (bim4d: [{f: model file, k: element or type key}]). */
+(()=>{const B4={on:false,d:null,play:0,mats:null};const DAY=864e5;
+const fid=()=>BIM&&BIM.f&&BIM.f.id||'';
+const keyOf=o=>BIM.ifc&&o.userData.eid!==undefined?'e:'+o.userData.eid:'n:'+(o.name||o.userData.nice||'');
+const typeOf=o=>o.userData.nice||(o.children&&o.children[0]&&o.children[0].userData.nice)||'';
+function objs(k){if(!BIM)return [];if(k.startsWith('t:'))return BIM.types.get(k.slice(2))||[];if(k.startsWith('e:')){const g=BIM.items.get(+k.slice(2));return g?[g]:[]}const n=k.slice(2),out=[];BIM.root.traverse(o=>{if(o.isMesh&&(o.name||o.userData.nice||'')===n)out.push(o)});return out}
+const tasks=()=>{try{return progRows().filter(t=>!t._sum)}catch(e){return []}};
+const linked=()=>tasks().filter(t=>(t.bim4d||[]).some(l=>l.f===fid()));
+const meshes=o=>{const L=[];(o.isMesh?[o]:[]).concat(o.children||[]).forEach(m=>{if(m.isMesh)L.push(m)});return L};
+function stAt(t,d){if(d<t.start)return 'wait';if(d>(t.end||t.start))return 'done';return 'live'}
+function matsInit(){if(B4.mats)return B4.mats;const T=BIM.THREE,mk=(c,o)=>new T.MeshLambertMaterial({color:c,transparent:o<1,opacity:o,side:T.DoubleSide,clippingPlanes:[BIM.plane]});B4.mats={live:mk(0xf59e0b,1),done:mk(0x16a34a,1),ghost:mk(0x94a3b8,.12)};return B4.mats}
+function paint(){if(!BIM)return;const M=matsInit();const d=B4.d;const seen=new Set();
+ BIM.root.traverse(m=>{if(m.isMesh){if(m.userData.m4d===undefined)m.userData.m4d=m.userData.mat0||m.material;m.visible=true;m.material=M.ghost;m.userData.s4d='none'}});
+ const rank={wait:0,live:1,done:2};linked().forEach(t=>{const s=stAt(t,d);(t.bim4d||[]).filter(l=>l.f===fid()).forEach(l=>objs(l.k).forEach(o=>meshes(o).forEach(m=>{const cur=m.userData.s4d;if(cur!=='none'&&seen.has(m)&&rank[cur]<=rank[s]&&cur!=='wait')return;seen.add(m);m.userData.s4d=s;if(s==='wait'){m.visible=false}else{m.visible=true;m.material=M[s]}})))})}
+function unpaint(){if(!BIM)return;BIM.root.traverse(m=>{if(m.isMesh&&m.userData.m4d!==undefined){m.material=m.userData.m4d;delete m.userData.m4d;delete m.userData.s4d;m.visible=true}})}
+function range(){const L=linked().length?linked():tasks();const s=L.map(t=>t.start).filter(Boolean).sort()[0],e=L.map(t=>t.end||t.start).filter(Boolean).sort().pop();return s&&e?[s,iso(Date.parse(e)+DAY)]:null}
+const iso=ms=>new Date(ms).toISOString().slice(0,10);
+function info(){const L=linked();const d=B4.d;const live=L.filter(t=>stAt(t,d)==='live'),done=L.filter(t=>stAt(t,d)==='done');const pl=t=>{try{return evPlannedAt(t,d)}catch(e){return 0}};const N=v=>{const n=parseFloat(String(v||'').replace(/[^0-9.\-]/g,''));return isFinite(n)?n:0};
+ const planned=L.reduce((a,t)=>a+pl(t),0),bud=L.reduce((a,t)=>a+N(t.budget),0),earned=L.reduce((a,t)=>a+N(t.budget)*N(t.progress)/100,0);
+ return {live:live.map(t=>t.name),done:done.length,planned,bud,earned,n:L.length}}
+function bar(){const W=$('#bimW');if(!W)return;let el=$('#b4Bar');if(!B4.on){if(el)el.remove();return}const r=range();if(!r){if(el)el.remove();toast('Add programme activities first');B4.on=false;return}
+ const a=Date.parse(r[0]),b=Date.parse(r[1]);if(!B4.d)B4.d=r[0];const v=Math.round((Date.parse(B4.d)-a)/DAY),max=Math.max(1,Math.round((b-a)/DAY));const I=info();const M=n=>'£'+Math.round(n).toLocaleString('en-GB');
+ const h=`<div class="row" style="gap:8px;align-items:center;flex-wrap:wrap"><b>📅 4D</b><button class="btn sm" data-act="b4Play">${B4.play?'⏸':'▶'}</button><input type="range" id="b4R" min="0" max="${max}" value="${v}" style="flex:1;min-width:140px"><b id="b4D">${fmtISO(B4.d)}</b><button class="btn sm" data-act="b4Off">✕</button></div>
+ <div class="small" id="b4I">${I.n?`${I.live.length} in progress${I.live.length?' ('+esc(I.live.slice(0,3).join(', '))+(I.live.length>3?'…':'')+')':''} · ${I.done} complete${I.bud?` · planned by this date ${M(I.planned)} of ${M(I.bud)} · earned so far ${M(I.earned)}`:''}`:'No elements linked yet – tap an element and choose 📅 Link to programme.'}</div>
+ <div class="small" style="opacity:.85"><span style="color:#f59e0b">■</span> in progress <span style="color:#16a34a">■</span> complete · not started hidden · not linked faint</div>`;
+ if(!el){W.insertAdjacentHTML('beforeend',`<div id="b4Bar" style="position:absolute;left:8px;right:8px;bottom:8px;background:rgba(15,23,42,.88);color:#fff;border-radius:10px;padding:8px 10px;z-index:5">${h}</div>`)}else el.innerHTML=h}
+function setDay(n){const r=range();if(!r)return;B4.d=iso(Date.parse(r[0])+n*DAY);paint();bar()}
+document.addEventListener('input',e=>{if(e.target&&e.target.id==='b4R')setDay(+e.target.value)});
+Object.assign(H,{
+ b4On:()=>{if(!BIM)return;B4.on=!B4.on;if(B4.on){B4.d=null;bar();if(B4.on)paint()}else{clearInterval(B4.play);B4.play=0;unpaint();bar()}},
+ b4Off:()=>{B4.on=false;clearInterval(B4.play);B4.play=0;unpaint();bar()},
+ b4Play:()=>{if(B4.play){clearInterval(B4.play);B4.play=0;bar();return}const r=range();if(!r)return;const max=Math.round((Date.parse(r[1])-Date.parse(r[0]))/DAY);let n=Math.round((Date.parse(B4.d)-Date.parse(r[0]))/DAY);if(n>=max)n=0;const step=Math.max(1,Math.round(max/60));B4.play=setInterval(()=>{n=Math.min(max,n+step);setDay(n);if(n>=max){clearInterval(B4.play);B4.play=0;bar()}},250);bar()},
+ b4Link:()=>{if(!BIM||!BIM.sel)return;const o=BIM.sel,k=keyOf(o),ty=typeOf(o);const T=tasks();const cur=T.filter(t=>(t.bim4d||[]).some(l=>l.f===fid()&&(l.k===k||l.k==='t:'+ty)));
+  const p=$('#bimP');if(!p)return;p.insertAdjacentHTML('beforeend',`<div class="card mt" id="b4L"><b>📅 Link to programme</b>${cur.length?`<div class="small mt">Linked to: ${cur.map(t=>esc(t.num+'. '+t.name)).join(', ')}</div>`:''}
+  ${T.length?`<select class="in mt" id="b4T">${T.map(t=>`<option value="${esc(t.id)}">${esc(t.num+'. '+t.name)} (${fmtISO(t.start)} – ${fmtISO(t.end||t.start)})</option>`).join('')}</select>
+  <label class="small mt" style="display:block"><input type="radio" name="b4W" value="one" checked> This element</label>${ty?`<label class="small" style="display:block"><input type="radio" name="b4W" value="type"> Every “${esc(ty)}” (${(BIM.types.get(ty)||[]).length})</label>`:''}
+  <div class="row mt" style="gap:6px;flex-wrap:wrap"><button class="btn sm pri" data-act="b4Save">Link</button>${cur.length?'<button class="btn sm" data-act="b4Unlink">Remove links</button>':''}</div>`:'<div class="small mt">The programme has no activities yet.</div>'}</div>`)},
+ b4Save:async()=>{if(!BIM||!BIM.sel)return;const id=($('#b4T')||{}).value;const x=Store.prog[id];if(!x)return;const w=(document.querySelector('input[name=b4W]:checked')||{}).value;const k=w==='type'?'t:'+typeOf(BIM.sel):keyOf(BIM.sel);
+  const n=clone(x);n.bim4d=(n.bim4d||[]).filter(l=>!(l.f===fid()&&l.k===k)).concat([{f:fid(),k}]);await Store.put('prog',n);const b=$('#b4L');if(b)b.remove();toast('📅 Linked to '+x.name);if(B4.on){paint();bar()}},
+ b4Unlink:async()=>{if(!BIM||!BIM.sel)return;const o=BIM.sel,k=keyOf(o),tk='t:'+typeOf(o);for(const t of tasks()){const L=t.bim4d||[];if(L.some(l=>l.f===fid()&&(l.k===k||l.k===tk))){const n=clone(Store.prog[t.id]);n.bim4d=L.filter(l=>!(l.f===fid()&&(l.k===k||l.k===tk)));await Store.put('prog',n)}}const b=$('#b4L');if(b)b.remove();toast('Links removed');if(B4.on){paint();bar()}}
+});
+{const _s=bimSelect;bimSelect=async function(o){const r=await _s.apply(this,arguments);try{const p=$('#bimP');if(o&&p&&!p.querySelector('[data-act=b4Link]')){const row=p.querySelector('.row.mt');(row||p).insertAdjacentHTML('beforeend','<button class="btn sm" data-act="b4Link">📅 Link to programme</button>')}}catch(e){}return r}}
+{const _st=bimStop;bimStop=function(){try{clearInterval(B4.play);B4.play=0;B4.on=false;B4.d=null;B4.mats=null}catch(e){}return _st.apply(this,arguments)}}
+{const _al=bimAfterLoad;bimAfterLoad=function(){const r=_al.apply(this,arguments);try{const h=$('#bimHud');if(h&&!h.querySelector('[data-act=b4On]'))h.insertAdjacentHTML('beforeend','<button class="btn sm" data-act="b4On" title="Play the programme on the model">📅 4D</button>')}catch(e){}return r}}
+window.B4=B4;window.b4Keys={keyOf,typeOf,objs};
 })();
 </script>
 
