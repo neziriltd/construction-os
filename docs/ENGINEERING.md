@@ -632,7 +632,7 @@ Mechanical, electrical, plumbing, HVAC and fire. Today: pipe and cable take-off,
 
 | Capability | Status | Where | Note |
 |---|---|---|---|
-| Fire alarm coordination | 🟡 | `calcs` | Detector count for an area; no system design yet |
+| Fire alarm coordination | 🟡 | `calcs` | Detector count for an area; cause and effect matrix with checks that every zone sounds the alarm; standby battery sizing (loop and zone layout not yet); no system design yet |
 | Detection systems | ✅ | `calcs` | Point detector count for rooms (square grid) and corridors from the coverage radius of the system standard |
 | Fire suppression | 🟡 | `calcs` | Sprinklers: design density and area by hazard class (editable BS EN 12845 table), heads operating, remote head pressure, pipe friction, pump duty and tank – a first sizing, not the full hydraulic calculation |
 | Fire protection interfaces | 🔜 |  |  |

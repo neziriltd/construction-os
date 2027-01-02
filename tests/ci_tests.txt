@@ -212,3 +212,4 @@ aiplan_test
 docsearch_test
 tsraw_test
 scscn_test
+firesys_test
