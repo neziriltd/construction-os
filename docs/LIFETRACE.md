@@ -30,8 +30,8 @@ Conclusion: no new database or module is needed. A passport is a thin record ove
 | 2 | Shared location model – configurable hierarchies | ✅ see below (`ltloc_test`) |
 | 3 | Universal work activity model | ✅ see below (`ltwork_test`) |
 | 4 | Shared digital passport engine | ✅ see below (`ltpass_test`) |
-| 5 | QR and NFC engine | 🔜 next |
-| 6 | Employee workflow | 🔜 |
+| 5 | QR and NFC engine | ✅ see below (`ltqr_test`) |
+| 6 | Employee workflow | 🔜 next |
 | 7 | Supervisor workflow | 🔜 |
 | 8 | Client portal | 🔜 |
 | 9 | Document and media integration | 🔜 |
@@ -83,3 +83,17 @@ Menu: **Quality & QA/QC › LifeTrace passports**, and a **🧬 Passport** butto
 - Search the LifeTrace page by name, reference, location, chainage or asset number.
 - Test `ltpass_test`.
 - Not yet: QR/NFC labels for passports (phase 5); printing a passport to PDF.
+
+## Phase 5 – QR and NFC ✅
+
+Where: the **▦ Label** card inside every passport that has a number, and **📷 Scan a label** / **🖨 Print all labels** on the LifeTrace passports page.
+
+- A label carries only the app address and the passport number (`#pp-PP-000001`). It holds no names, addresses or content, and whoever scans it still needs access to the company's data.
+- A label can be replaced: the new label is version 2, and the old label is refused with "replaced – use the newer label". A label can be withdrawn and restored.
+- Every scan is logged on the passport with who, when, and whether it opened or was refused. The page shows total and refused scans.
+- 📷 Scan a label reads a photo of the code in the app. A phone camera opening the link lands on the passport and clears the address bar.
+- 🖨 Print all labels makes one A4 PDF, 18 labels a page, each with QR, number, name and passport type.
+- 📶 Write NFC tag, on phones with Web NFC (Android Chrome), writes the same address to a tag.
+- Labels resolve from the passport list already on the device, so they work offline once the app has synced.
+- Test `ltqr_test`: a real round trip (QR image → decode → passport), replace, withdraw, restore, unknown codes, the scan log, the NFC write (simulated), the PDF, and the deep link.
+- Not yet: reading NFC passport tags inside the app (phones open the link in the browser instead); scan analytics by location or time.

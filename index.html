@@ -31399,7 +31399,64 @@ Store.put=async function(coll,x){const prev=coll==='reg'&&x&&x.type==='wact'&&St
  H.ltpShow=t=>ltPassport(t.dataset.ref);
  document.addEventListener('input',e=>{if(e.target&&e.target.id==='lt_q'){S.ltq=e.target.value;clearTimeout(window._ltqT);window._ltqT=setTimeout(()=>{const o=document.querySelector('#main');if(!o||S.view!=='lifetrace')return;const a=document.activeElement===e.target;render(true);if(a){const n=document.getElementById('lt_q');if(n){n.focus();n.setSelectionRange(n.value.length,n.value.length)}}},250)}});
  SEC_ADD.push(['lifetrace','🧬','LifeTrace passports – work, assets and locations']);Object.assign(SEC_V,{lifetrace:'Quality & QA/QC'});Object.assign(VIEW_MOD,{lifetrace:'registers'});Object.assign(PARENT,{lifetrace:'home'});Object.assign(APPS,{lifetrace:['🧬','LifeTrace passports']});
- {const _h=vHome;vHome=function(){if(S.view==='lifetrace')return vLifeTrace();return _h.apply(this,arguments)}}
+ {const _h=vHome;vHome=function(){if(S.view==='lifetrace')return window.vLifeTrace();return _h.apply(this,arguments)}}
+})();
+</script>
+
+<script>
+/* ---------- 🧬 C-OS LifeTrace – Phase 5: QR and NFC. A passport label carries only the app address and the passport number
+   (#pp-PP-000001) – never names, locations or content; whoever scans still needs access to see anything. Labels can be
+   replaced (the old one stops working) or withdrawn, every scan is logged on the passport, labels print in bulk on A4, and
+   phones with Web NFC can write the same address to an NFC tag. Resolution uses the passport list already on the device,
+   so it works offline once the app has synced. */
+(function(){
+ const pp=()=>Store.c().pp||{};
+ const entry=no=>{const E=Object.entries(pp()).find(([,x])=>x.no===no);return E?{ref:E[0],x:E[1]}:null};
+ const code=(no,qv)=>'pp-'+no+((qv||1)>1?'.'+qv:'');
+ window.ltPpUrl=(no,qv)=>APP_URL+'#'+code(no,qv);
+ window.ltPpParse=function(s){const m=/(?:^|#)pp-(PP-\d{6})(?:\.(\d+))?\b/.exec(String(s||''));return m?{no:m[1],v:+(m[2]||1)}:null};
+ async function logScan(ref,ok,why){try{if(S.readOnly)return;const c=clone(Store.c());const e=(c.pp||{})[ref];if(!e)return;e.scans=(e.scans||[]).concat([{at:Date.now(),by:me(),ok,why}]).slice(-200);await Store.putCfg(c)}catch(e){}}
+ /* what a scanned label means: open the passport, or say why not */
+ window.ltResolve=async function(s){const c=ltPpParse(s);if(!c){S.ltLast={ok:false,msg:'Not a LifeTrace label'};return S.ltLast}
+  const E=entry(c.no);if(!E){S.ltLast={ok:false,msg:'Unknown label '+c.no+' – it may belong to another company, or you have no access'};return S.ltLast}
+  const qv=E.x.qv||1;let r;
+  if(E.x.qoff)r={ok:false,msg:'Label '+c.no+' has been withdrawn'};
+  else if(c.v<qv)r={ok:false,msg:'This label for '+c.no+' was replaced – use the newer label'};
+  else if(c.v>qv)r={ok:false,msg:'Label '+c.no+' is not valid'};
+  else r={ok:true,msg:c.no,ref:E.ref};
+  await logScan(E.ref,r.ok,r.ok?'opened':r.msg);S.ltLast=r;if(r.ok)ltPassport(E.ref);else toast('⚠ '+r.msg);return r};
+ function route(){const h=decodeURIComponent((location.hash||'').slice(1));if(!/^pp-PP-/.test(h))return;let n=0;
+  const t=()=>{if(Store&&Store.cfg&&document.querySelector('#main')){try{history.replaceState(null,'',location.pathname+location.search)}catch(e){}go('lifetrace');setTimeout(()=>ltResolve(h),150);return}if(++n<40)setTimeout(t,300)};t()}
+ window.addEventListener('hashchange',route);setTimeout(route,1500);
+ /* label tools inside the passport */
+ const baseP=ltPassport;
+ window.ltPassport=ltPassport=function(ref){baseP(ref);const s=document.querySelector('.ltp');if(!s)return;const e=pp()[ref];if(!e)return;const qv=e.qv||1,sc=e.scans||[];const last=sc[sc.length-1];
+  const d=document.createElement('div');d.className='card';d.dataset.ltqr='1';d.style.cssText='padding:10px 12px;margin-top:12px';
+  d.innerHTML=`<div class="row"><b class="grow">▦ Label ${esc(e.no)}${qv>1?' · version '+qv:''}${e.qoff?' · <span class="bad">withdrawn</span>':''}</b><small>${sc.length} scan${sc.length===1?'':'s'}${last?' · last '+esc(new Date(last.at).toLocaleDateString('en-GB'))+(last.ok?'':' (refused)'):''}</small></div>
+  <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:8px">${e.qoff?`<button class="btn sm" data-act="ltqOn" data-ref="${esc(ref)}">↩ Restore label</button>`:`<button class="btn sm pri" data-act="ltqShow" data-ref="${esc(ref)}">▦ QR label</button><button class="btn sm" data-act="ltqReplace" data-ref="${esc(ref)}">🔁 Replace label</button><button class="btn sm" data-act="ltqOff" data-ref="${esc(ref)}">⛔ Withdraw label</button>${typeof NFC_OK==='function'&&NFC_OK()?`<button class="btn sm" data-act="ltqNfc" data-ref="${esc(ref)}">📶 Write NFC tag</button>`:''}`}</div>`;
+  const ident=[...s.querySelectorAll('h3')].find(h=>/Identification/.test(h.textContent));if(ident)s.insertBefore(d,ident);else s.appendChild(d)};
+ async function setE(ref,fn){const c=clone(Store.c());const e=(c.pp||{})[ref];if(!e)return;fn(e);await Store.putCfg(c)}
+ Object.assign(H,{
+  ltqShow:t=>{const e=pp()[t.dataset.ref];if(!e)return;qrSheet(e.no+' · '+lkTitle(t.dataset.ref).title,code(e.no,e.qv),ltPassType(t.dataset.ref)+' – scan to open its history in Construction-OS')},
+  ltqReplace:async t=>{await setE(t.dataset.ref,e=>{e.qv=(e.qv||1)+1;e.qlog=(e.qlog||[]).concat([{at:Date.now(),by:me(),what:'Label replaced – version '+e.qv}])});toast('🔁 New label made – the old one no longer opens this passport');ltPassport(t.dataset.ref)},
+  ltqOff:async t=>{await setE(t.dataset.ref,e=>{e.qoff=true;e.qlog=(e.qlog||[]).concat([{at:Date.now(),by:me(),what:'Label withdrawn'}])});toast('⛔ Label withdrawn');ltPassport(t.dataset.ref)},
+  ltqOn:async t=>{await setE(t.dataset.ref,e=>{delete e.qoff;e.qlog=(e.qlog||[]).concat([{at:Date.now(),by:me(),what:'Label restored'}])});toast('Label restored');ltPassport(t.dataset.ref)},
+  ltqNfc:async t=>{const e=pp()[t.dataset.ref];if(!e)return;try{toast('📶 Hold the tag to the back of the phone…');const w=new NDEFReader();await w.write({records:[{recordType:'url',data:ltPpUrl(e.no,e.qv)}]});
+    await setE(t.dataset.ref,x=>{x.nfc=(x.nfc||0)+1;x.qlog=(x.qlog||[]).concat([{at:Date.now(),by:me(),what:'NFC tag written'}])});toast('✅ NFC tag written for '+e.no)}catch(err){toast('Could not write the tag – '+(err&&err.message||'NFC not available'))}},
+  ltqScan:()=>{const i=document.createElement('input');i.type='file';i.accept='image/*';i.capture='environment';i.onchange=async()=>{const f=i.files&&i.files[0];if(!f)return;let txt='';try{txt=await decodeQRFile(f)}catch(e){}if(!txt){toast('No QR code found in that photo – try again closer');return}await ltResolve(txt)};i.click()},
+  ltqPrint:async()=>{const L=Object.entries(pp()).filter(([,x])=>!x.qoff).sort((a,b)=>String(a[1].no).localeCompare(String(b[1].no)));if(!L.length){toast('No passports with labels yet');return}
+   try{const J=await getJsPDF();const d=new J({unit:'mm',format:'a4'});const W=63.5,Hh=46.6,X0=7.2,Y0=15;let i=0;
+    for(const [ref,x] of L){if(i&&i%18===0)d.addPage();const k=i%18,col=k%3,row=Math.floor(k/3);const x0=X0+col*(W+2),y0=Y0+row*Hh;const img=await qrData(ltPpUrl(x.no,x.qv));
+     d.setDrawColor(226,232,240);d.roundedRect(x0,y0,W,Hh-2,2,2);d.addImage(img,'PNG',x0+2,y0+2,Hh-6,Hh-6);d.setFont('helvetica','bold');d.setFontSize(10);d.setTextColor(15,23,42);d.text(pdfSafe(x.no),x0+Hh-2,y0+10);
+     d.setFont('helvetica','normal');d.setFontSize(7.5);d.text(d.splitTextToSize(pdfSafe(lkTitle(ref).title),W-Hh+2).slice(0,5),x0+Hh-2,y0+16);d.setTextColor(100,116,139);d.text(pdfSafe(ltPassType(ref)),x0+Hh-2,y0+Hh-6);i++}
+    window._ltLabels=L.length;download('LifeTrace labels.pdf',d.output('blob'),'application/pdf')}catch(e){toast('Could not make the labels')}}
+ });
+ /* scan and print on the LifeTrace page, plus scan totals */
+ const baseV=vLifeTrace;
+ window.vLifeTrace=vLifeTrace=function(){let h=baseV();const E=Object.values(pp());const n=E.reduce((a,x)=>a+(x.scans||[]).length,0),bad=E.reduce((a,x)=>a+(x.scans||[]).filter(s=>!s.ok).length,0);
+  const L=S.ltLast;const res=L?`<div class="scanres ${L.ok?'ok':'bad'}">${L.ok?'✓ Opened '+esc(L.msg):'⚠ '+esc(L.msg)}</div>`:'';
+  const bar=`<div style="display:flex;gap:8px;flex-wrap:wrap;margin:10px 0"><button class="btn pri" data-act="ltqScan">📷 Scan a label</button><button class="btn" data-act="ltqPrint">🖨 Print all labels (A4, 18 a page)</button><span class="sub" style="align-self:center">${n} scan${n===1?'':'s'}${bad?' · '+bad+' refused':''}</span></div>${res}`;
+  return h.replace('<input type="search" class="in mt" id="lt_q"',bar+'<input type="search" class="in mt" id="lt_q"')};
 })();
 </script>
 
