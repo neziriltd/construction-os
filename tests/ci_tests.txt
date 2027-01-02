@@ -213,3 +213,4 @@ docsearch_test
 tsraw_test
 scscn_test
 firesys_test
+clcomplete_test
