@@ -29,8 +29,8 @@ Conclusion: no new database or module is needed. A passport is a thin record ove
 | 1 | Existing system audit | ✅ this document |
 | 2 | Shared location model – configurable hierarchies | ✅ see below (`ltloc_test`) |
 | 3 | Universal work activity model | ✅ see below (`ltwork_test`) |
-| 4 | Shared digital passport engine | 🔜 next |
-| 5 | QR and NFC engine | 🔜 |
+| 4 | Shared digital passport engine | ✅ see below (`ltpass_test`) |
+| 5 | QR and NFC engine | 🔜 next |
 | 6 | Employee workflow | 🔜 |
 | 7 | Supervisor workflow | 🔜 |
 | 8 | Client portal | 🔜 |
@@ -69,3 +69,17 @@ Menu: **Registers › LifeTrace › Work activities** (reference WA-001, WA-002�
 - Reuses the register engine, so activities are searchable, reportable, permission-controlled, on the calendar, usable offline and have QR labels.
 - More links (assets, drawings, documents, materials, inspections, approvals) use the existing link panel now and become passport sections in phase 4.
 - Test `ltwork_test`.
+
+## Phase 4 – shared digital passport engine ✅
+
+Menu: **Quality & QA/QC › LifeTrace passports**, and a **🧬 Passport** button in the 🔗 Links panel of any work activity, register item or location.
+
+- One passport service for every subject. The type comes from the subject: work activity, inspection, testing, commissioning, maintenance, repair, replacement or decommissioning (from the activity type); asset, material, equipment and other register passports; location, site, plot and building passports.
+- Built from the shared link store: linked items are sorted into Engineering, Work history, Evidence, Quality, HSEQ, Procurement, Handover, Lifecycle, Locations and Other. Sections with nothing in them are hidden.
+- A location passport also gathers everything linked to the places inside it (a building shows the work linked to its plant room), and says where each item was found.
+- Identification shows the reference, register, status, project and every filled field. The audit shows creation, the passport number, each link with who and when, and every status change.
+- Passport numbers (PP-000001…) are issued once and never reused.
+- Register items now keep an append-only status history (up to 500 entries).
+- Search the LifeTrace page by name, reference, location, chainage or asset number.
+- Test `ltpass_test`.
+- Not yet: QR/NFC labels for passports (phase 5); printing a passport to PDF.

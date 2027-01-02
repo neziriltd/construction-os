@@ -217,3 +217,4 @@ clcomplete_test
 repeats_test
 ltloc_test
 ltwork_test
+ltpass_test

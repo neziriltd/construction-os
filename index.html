@@ -31325,5 +31325,83 @@ Store.put=async function(coll,x){const prev=coll==='reg'&&x&&x.type==='wact'&&St
 })();
 </script>
 
+<script>
+/* ---------- 🧬 C-OS LifeTrace – Phase 4: shared digital passport engine. A passport is one view over a subject that already
+   exists – a work activity, an asset or any register item, or a location – built from the shared link store, registers,
+   files and drawings. Its type comes from the subject (work, inspection, testing, commissioning, maintenance, repair,
+   replacement, decommissioning, asset, equipment, material, location, site, plot, building…). A location passport also
+   gathers everything linked to the places inside it. Passport numbers are issued once and never reused; register items keep an
+   append-only status history. Sections with nothing in them are not shown. */
+(function(){
+ const SECT=[['eng','📐','Engineering'],['work','🧬','Work history'],['evid','📷','Evidence'],['qual','✅','Quality'],['hseq','🦺','HSEQ'],['proc','📦','Procurement'],['hand','🤝','Handover'],['life','🔁','Lifecycle'],['loc','📍','Locations'],['other','🔗','Other linked records']];
+ const GSECT={'Quality':'qual','Health & Safety':'hseq','Procurement':'proc','Marketplace':'proc','Design & BIM':'eng','Facilities & Property':'life','LifeTrace':'work','Document control':'eng','ESG & Environment':'hseq','Workforce Compliance':'hseq','Plant':'life','Logistics':'proc'};
+ const TSECT={mat:'proc',grn:'proc',comm:'hand',dlp:'life',assets:'hand',om:'hand',calc:'eng',designrev:'eng',models:'eng',tw:'hseq',permit:'hseq',permits:'hseq',rams:'hseq',coshh:'hseq',ncr:'qual',snag:'qual'};
+ const CSECT={drawings:'eng',photos:'evid',files:'evid',records:'evid',insp:'qual',issues:'qual',docs:'hseq',actions:'work',prog:'work',loc:'loc',folders:'other',notices:'other'};
+ const ASSETT=new Set(['assets','asset','stock','iot','booking','vehicles']);
+ const WTYPE={Inspection:'Inspection',Testing:'Testing',Commissioning:'Commissioning',Maintenance:'Maintenance',Repair:'Repair',Replacement:'Replacement',Decommissioning:'Decommissioning'};
+ const LTYPE={site:'Site',plot:'Plot',building:'Building'};
+ function subj(ref){const [c,id]=String(ref).split(/:(.+)/);if(c==='reg')return {c,id,x:Store.reg[id]};if(c==='loc')return {c,id,x:lcAll().find(n=>n.id===id)};return {c,id,x:null}}
+ function ltPassType(ref){const s=subj(ref);if(!s.x)return 'Record';if(s.c==='loc')return (LTYPE[s.x.kind]||'Location')+' passport';const t=s.x.type;
+  if(t==='wact'){const a=(s.x.v||{}).atype;return (WTYPE[a]||'Work activity')+' passport'}if(t==='wp')return 'Work package passport';if(ASSETT.has(t))return 'Asset passport';
+  if(t==='mat'||t==='grn')return 'Material passport';if(t==='test')return 'Testing passport';if(t==='comm')return 'Commissioning passport';if(t==='itp'||t==='insp')return 'Inspection passport';
+  if(t==='wo')return 'Maintenance passport';if(t==='plant'||t==='maint')return 'Equipment passport';return ((REG[t]||{}).n||'Record')+' passport'}
+ function sectOf(ref){const [c,id]=String(ref).split(/:(.+)/);if(c!=='reg')return CSECT[c]||'other';const x=Store.reg[id];if(!x)return 'other';const t=x.type;if(TSECT[t])return TSECT[t];const g=(REG[t]||{}).g;return GSECT[g]||'other'}
+ /* a location and every location inside it */
+ function locTree(id){const out=[id];for(let i=0;i<out.length&&out.length<5000;i++)lcAll().forEach(n=>{if(n.parent===out[i]&&!out.includes(n.id))out.push(n.id)});return out}
+ function ltGather(ref){const s=subj(ref);const from=s.c==='loc'?locTree(s.id).map(i=>'loc:'+i):[ref];const seen=new Map();
+  from.forEach(f=>lkOf(f).forEach(r=>{if(r===ref||from.includes(r))return;if(!seen.has(r))seen.set(r,f)}));
+  if(s.c==='loc')from.slice(1).forEach(f=>{if(!seen.has(f))seen.set(f,ref)});
+  const by={};seen.forEach((via,r)=>{const k=sectOf(r);(by[k]=by[k]||[]).push({r,via})});return by}
+ function ltPassNo(ref){return ((Store.c().pp||{})[ref]||{}).no||''}
+ async function ltIssue(ref){if(ltPassNo(ref))return ltPassNo(ref);const c=clone(Store.c());c.pp=c.pp||{};if(c.pp[ref])return c.pp[ref].no;
+  const n=Object.values(c.pp).reduce((m,x)=>Math.max(m,parseInt(String(x.no||'').replace(/\D/g,''),10)||0),0)+1;const no='PP-'+String(n).padStart(6,'0');
+  c.pp[ref]={no,at:Date.now(),by:me(),type:ltPassType(ref)};await Store.putCfg(c);return no}
+ Object.assign(window,{ltPassType,ltGather,ltPassNo,ltIssue,ltSectOf:sectOf});
+ const when=t=>t?new Date(t).toLocaleString('en-GB',{day:'numeric',month:'short',year:'numeric',hour:'2-digit',minute:'2-digit'}):'';
+ function idRows(ref){const s=subj(ref);const x=s.x;if(!x)return '';const R=[];const add=(l,v)=>{if(v!=null&&String(v).trim()!=='')R.push(`<div class="r"><span>${esc(l)}</span><b>${esc(String(v))}</b></div>`)};
+  if(s.c==='loc'){add('Name',x.name);add('Type',(LC_K[x.kind]||['',x.kind])[1]);add('Where',lcPath(x));add('Code',x.code);if(x.ch0!=null&&typeof ltChTxt==='function')add('Chainage',ltChTxt(x));add('Project',projName(x.pid));add('Notes',x.notes)}
+  else{const v=x.v||{};const Rg=REG[x.type]||{};add('Reference',x.ref);add('Name',v.title||v.name);add('Register',Rg.n);add('Status',x.status);add('Project',projName(x.projectId));
+   (Rg.f||[]).forEach(f=>{if(['title','name','photo','notes'].includes(f.k))return;const val=v[f.k];if(val!=null&&String(val).trim()!=='')add(f.l,Array.isArray(val)?val.join(', '):val)});add('Notes',v.notes)}
+  return R.join('')}
+ function auditRows(ref){const s=subj(ref);const E=[];if(s.x&&s.x.createdAt)E.push([s.x.createdAt,s.x.by||'','Created']);const pp=(Store.c().pp||{})[ref];if(pp)E.push([pp.at,pp.by,'Passport '+pp.no+' issued']);
+  ((s.x&&s.x.hist)||[]).forEach(h=>E.push([h.at,h.by||'',h.what||'']));
+  lkLinks().forEach(l=>{if((l[0]===ref||l[1]===ref)&&l[2]){const o=l[0]===ref?l[1]:l[0];E.push([l[2],l[3]||'','Linked '+lkTitle(o).title])}});
+  E.sort((a,b)=>a[0]-b[0]);return E.map(e=>`<div class="r"><span>${esc(when(e[0]))}${e[1]?' · '+esc(String(e[1])):''}</span><b>${esc(e[2])}</b></div>`).join('')}
+ window.ltPassport=function(ref){LK.idx=null;const s=subj(ref);if(!s.x){toast('A passport is for a work activity, an asset, a register item or a location');return}
+  const t=lkTitle(ref),by=ltGather(ref),no=ltPassNo(ref),type=ltPassType(ref);
+  const sec=SECT.filter(([k])=>by[k]&&by[k].length).map(([k,ic,n])=>`<h3 style="margin:14px 0 6px">${ic} ${esc(n)} <small>${by[k].length}</small></h3>${by[k].map(({r,via})=>{const y=lkTitle(r);const v=via!==ref?`<div class="sub">at ${esc(lkTitle(via).title)}</div>`:'';return `<div class="item" data-act="ltpOpen" data-ref="${esc(r)}"><span>${y.ic}</span><div class="grow"><b>${esc(y.title)}</b><div class="sub">${esc(y.sub||'')}</div>${v}</div></div>`}).join('')}`).join('');
+  const aud=auditRows(ref);
+  sheet(`<div class="exf ltp" data-ltp="${esc(ref)}"><div class="row"><h2 class="grow" style="margin:0">🧬 ${esc(type)}</h2>${no?`<b style="font:800 16px Barlow,system-ui;background:#0f172a;color:#fff;border-radius:8px;padding:4px 10px" data-ltpno>${esc(no)}</b>`:`<button class="btn pri sm" data-act="ltpIssue" data-ref="${esc(ref)}">🪪 Issue passport number</button>`}</div>
+  <div class="sub">${esc(t.title)}</div>
+  <h3 style="margin:14px 0 6px">🪪 Identification</h3><div class="res">${idRows(ref)}</div>
+  ${sec||'<div class="card" style="padding:14px;margin-top:12px;color:#64748b">Nothing is linked yet. Use 🔗 Links to add drawings, photos, inspections, materials and documents – they appear here in the right section.</div>'}
+  ${aud?`<h3 style="margin:14px 0 6px">🕘 Audit</h3><div class="res">${aud}</div>`:''}
+  <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:14px"><button class="btn" data-act="ltpLinks" data-ref="${esc(ref)}">🔗 Links</button><button class="btn" data-act="closeSheet">Close</button></div></div>`)};
+ Object.assign(H,{
+  ltpOpen:t=>{try{closeSheet()}catch(e){}lkOpenRef(t.dataset.ref)},
+  ltpIssue:async t=>{const no=await ltIssue(t.dataset.ref);toast('🪪 Passport '+no+' issued');ltPassport(t.dataset.ref)},
+  ltpLinks:t=>{try{closeSheet()}catch(e){}lkSet(t.dataset.ref,'view');lkPanel()},
+  ltpFrom:()=>{if(LK.cur){lkClose();ltPassport(LK.cur)}}
+ });
+ /* a passport button in the links panel of anything that can have one */
+ const baseDraw=lkPanelDraw;
+ lkPanelDraw=function(){baseDraw();const p=document.getElementById('lkp');if(!p||!LK.cur)return;if(!/^(reg|loc):/.test(LK.cur))return;const hd=p.querySelector('.hd');if(hd&&!hd.querySelector('[data-act="ltpFrom"]')){const b=document.createElement('button');b.className='btn sm';b.dataset.act='ltpFrom';b.textContent='🧬 Passport';hd.insertBefore(b,hd.lastElementChild)}};
+ /* append-only status history for register items */
+ const innerPut=Store.put.bind(Store);
+ Store.put=async function(coll,x){if(coll==='reg'&&x&&x.id){const prev=Store.reg[x.id];if(!prev)x.hist=[{at:Date.now(),by:me(),what:'Status: '+(x.status||'new')}];else if(prev.status!==x.status){x.hist=(prev.hist||x.hist||[]).concat([{at:Date.now(),by:me(),what:'Status: '+(prev.status||'–')+' → '+(x.status||'–')}]).slice(-500)}else if(prev.hist&&!x.hist)x.hist=prev.hist}return innerPut(coll,x)};
+ /* the LifeTrace page: find anything and open its passport; every passport issued */
+ function vLifeTrace(){const pp=Store.c().pp||{};const L=Object.entries(pp).sort((a,b)=>String(b[1].no).localeCompare(String(a[1].no)));const q=String(S.ltq||'');
+  let res='';if(q.trim().length>=2){const k=q.trim().toLowerCase();const m=LK.idx||lkBuild();res=Object.values(m).filter(x=>/^(reg|loc):/.test(x.ref)&&x.hay&&x.hay.includes(k)).slice(0,40).map(x=>`<div class="item" data-act="ltpShow" data-ref="${esc(x.ref)}"><span>${x.ic}</span><div class="grow"><b>${esc(x.title)}</b><div class="sub">${esc(ltPassType(x.ref))} · ${esc(x.sub||'')}</div></div>${ltPassNo(x.ref)?`<b>${esc(ltPassNo(x.ref))}</b>`:''}</div>`).join('')||'<div class="sub">Nothing found.</div>'}
+  return `<h1>🧬 LifeTrace passports</h1><div class="sub">Every piece of work, asset and location can have a passport that gathers its drawings, evidence, inspections, materials, approvals, handover and history. Search by name, reference, location, chainage or asset number.</div>
+  <input type="search" class="in mt" id="lt_q" placeholder="🔍 e.g. WA-004, Block A, 1+250, AHU-03" value="${esc(q)}" style="max-width:520px"><div class="mt">${res}</div>
+  <h2 class="mt">🪪 Passports issued <small>${L.length}</small></h2>${L.length?L.map(([ref,x])=>{const y=lkTitle(ref);return `<div class="item" data-act="ltpShow" data-ref="${esc(ref)}"><span>${y.ic}</span><div class="grow"><b>${esc(x.no)} · ${esc(y.title)}</b><div class="sub">${esc(ltPassType(ref))} · issued ${esc(when(x.at))}</div></div></div>`}).join(''):'<div class="sub">None yet – open any work activity, asset or location and issue its passport.</div>'}<div style="height:90px"></div>`}
+ window.vLifeTrace=vLifeTrace;
+ H.ltpShow=t=>ltPassport(t.dataset.ref);
+ document.addEventListener('input',e=>{if(e.target&&e.target.id==='lt_q'){S.ltq=e.target.value;clearTimeout(window._ltqT);window._ltqT=setTimeout(()=>{const o=document.querySelector('#main');if(!o||S.view!=='lifetrace')return;const a=document.activeElement===e.target;render(true);if(a){const n=document.getElementById('lt_q');if(n){n.focus();n.setSelectionRange(n.value.length,n.value.length)}}},250)}});
+ SEC_ADD.push(['lifetrace','🧬','LifeTrace passports – work, assets and locations']);Object.assign(SEC_V,{lifetrace:'Quality & QA/QC'});Object.assign(VIEW_MOD,{lifetrace:'registers'});Object.assign(PARENT,{lifetrace:'home'});Object.assign(APPS,{lifetrace:['🧬','LifeTrace passports']});
+ {const _h=vHome;vHome=function(){if(S.view==='lifetrace')return vLifeTrace();return _h.apply(this,arguments)}}
+})();
+</script>
+
 </body>
 </html>
