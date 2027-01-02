@@ -828,6 +828,8 @@ const R2OK = env => !!(env && env.DRIVE && typeof env.DRIVE.put === 'function');
 const REG_NAMES = { EU: 'European Union', UK: 'United Kingdom', US: 'United States', CA: 'Canada', APAC: 'Asia-Pacific', OC: 'Oceania', ME: 'Middle East', AF: 'Africa', SA: 'South America', CH: 'Switzerland', FEDRAMP: 'US FedRAMP' };
 const regBucket = (env, code) => { if (!code) return R2OK(env) ? env.DRIVE : null; const b = env && env['DRIVE_' + code]; return b && typeof b.put === 'function' ? b : null; };
 const regList = env => Object.keys(env || {}).map(k => (/^DRIVE_([A-Z]{2,8})$/.exec(k) || [])[1]).filter(c => c && regBucket(env, c)).sort();
+let FT_OK = false, FT_FTS = false; async function ftInit(db) { if (FT_OK) return; await db.prepare('CREATE TABLE IF NOT EXISTS ftext (fid TEXT PRIMARY KEY, project TEXT, name TEXT, text TEXT, ver TEXT, by TEXT, at INTEGER)').run();
+  try { await db.prepare('CREATE VIRTUAL TABLE IF NOT EXISTS ftext_fts USING fts5(fid UNINDEXED, name, text)').run(); FT_FTS = true; } catch (e) { FT_FTS = false; } FT_OK = true; }
 let BLOBREG = false; async function blobRegCol(db) { if (BLOBREG) return; try { await db.prepare('ALTER TABLE blobmeta ADD COLUMN region TEXT').run(); } catch (e) {} BLOBREG = true; }
 async function regFor(db, project) { const R = await kvGet(db, 'store_region', null); if (!R) return ''; const p = project && R.projects && R.projects[project]; return String(p !== undefined && p !== null ? p : (R.def || '')); }
 async function blobStore(env, db, buf, type, by, want, project) { type = String(type || 'application/octet-stream').slice(0, 120);
@@ -1413,6 +1415,26 @@ async function api(req, env, url, parts, ctx) {
     const id = want || ('j' + Date.now().toString(36) + hex(rnd(5))); await kvSet(db, 'join:' + id, L); const st = L.map(pid => db.prepare("UPDATE blobmeta SET type = 'x-cos-part' WHERE id = ?").bind(pid));
     st.push(db.prepare('INSERT INTO blobmeta (id, type, size, parts, by, at) VALUES (?, ?, ?, ?, ?, ?)').bind(id, String(d.type || 'application/octet-stream').slice(0, 120), total, -2, me.id, Date.now())); await db.batch(st); return J(200, { id, size: total }); }
   if (r === 'blob' && req.method === 'DELETE') { if (rank(me) < 2) return J(403, { error: 'View-only access' }); await blobDrop(env, db, String(parts[2] || '')); return J(200, { ok: true }); }
+  /* Technical document search: the text inside drawings, specifications, reports and sheets, searched on the server (full-text
+     index when the database has one, plain matching otherwise). The app sends each document's text after upload; results only
+     include files the person may open (project access and permission rules). */
+  if (r === 'ftext') { await ftInit(db); const AF = accFilter(me);
+    const may = async (fid, proj) => { const d = await getDoc(db, 'files/' + fid); if (!d) return null; if (AF && !AF('files/' + fid, Object.assign({}, d, { projectId: d.projectId || proj || undefined }))) return null; return d; };
+    if (req.method === 'POST') { if (rank(me) < 2 || (me.acc || {}).readOnly) return J(403, { error: 'View-only access' }); const d = await body(req, 3e6); const fid = String(d.fid || '');
+      if (!/^[A-Za-z0-9_\-]{1,80}$/.test(fid)) return J(400, { error: 'Bad file id' }); const proj = String(d.project || '').slice(0, 80); if (!(await may(fid, proj))) return J(404, { error: 'File not found' });
+      const text = String(d.text || '').replace(/\u0000/g, '').slice(0, 2e6), name = String(d.name || '').slice(0, 200);
+      await db.prepare('DELETE FROM ftext WHERE fid = ?').bind(fid).run(); if (FT_FTS) { try { await db.prepare('DELETE FROM ftext_fts WHERE fid = ?').bind(fid).run(); } catch (e) {} }
+      if (text.trim()) { await db.prepare('INSERT INTO ftext (fid, project, name, text, ver, by, at) VALUES (?, ?, ?, ?, ?, ?, ?)').bind(fid, proj, name, text, String(d.ver || '').slice(0, 60), me.id, Date.now()).run(); if (FT_FTS) { try { await db.prepare('INSERT INTO ftext_fts (fid, name, text) VALUES (?, ?, ?)').bind(fid, name, text).run(); } catch (e) {} } }
+      return J(200, { ok: true, chars: text.length }); }
+    if (req.method === 'GET' && url.searchParams.get('have') !== null) { const R = (await db.prepare('SELECT fid, ver FROM ftext').all()).results || []; return J(200, { have: Object.fromEntries(R.map(x => [x.fid, x.ver])) }); }
+    if (req.method === 'GET') { const q = String(url.searchParams.get('q') || '').trim().slice(0, 200), proj = String(url.searchParams.get('project') || ''); if (q.length < 2) return J(200, { results: [], total: 0 });
+      const words = q.toLowerCase().match(/[\p{L}\p{N}][\p{L}\p{N}.\-]*/gu) || []; if (!words.length) return J(200, { results: [], total: 0 }); let rows = [];
+      if (FT_FTS) { try { const m = words.map(w => '"' + w.replace(/"/g, '') + '"').join(' AND '); rows = (await db.prepare('SELECT f.fid, f.project, f.name, f.text FROM ftext_fts x JOIN ftext f ON f.fid = x.fid WHERE ftext_fts MATCH ? ORDER BY bm25(ftext_fts) LIMIT 400').bind(m).all()).results || []; } catch (e) { rows = null; } }
+      if (!FT_FTS || rows === null) { const w = words.slice(0, 6); rows = (await db.prepare('SELECT fid, project, name, text FROM ftext WHERE ' + w.map(() => '(LOWER(text) LIKE ? OR LOWER(name) LIKE ?)').join(' AND ') + ' LIMIT 400').bind(...w.flatMap(x => ['%' + x + '%', '%' + x + '%'])).all()).results || []; }
+      const out = []; for (const x of rows) { if (proj && proj !== 'all' && x.project && x.project !== proj) continue; if (!(await may(x.fid, x.project))) continue; const low = x.text.toLowerCase(); let i = low.indexOf(words[0]); const hits = words.reduce((t, w) => t + (low.split(w).length - 1), 0);
+        const a0 = Math.max(0, i - 90), snip = i < 0 ? x.text.slice(0, 180) : (a0 ? '…' : '') + x.text.slice(a0, i + 160).replace(/\s+/g, ' ') + (i + 160 < x.text.length ? '…' : ''); out.push({ fid: x.fid, name: x.name, project: x.project, hits, snippet: snip }); if (out.length >= 100) break; }
+      return J(200, { results: out, total: out.length, engine: FT_FTS ? 'full-text index' : 'text match' }); }
+    return J(405, { error: 'Not allowed' }); }
   /* Row 19: where new files are kept – the site's default region and any project that is kept elsewhere. */
   if (r === 'storeregion') { if (rank(me) < 4) return J(403, { error: 'Only owners and administrators choose where files are kept.' }); await blobRegCol(db);
     const view = async () => { const R = await kvGet(db, 'store_region', null) || { def: '', projects: {} }; const rows = (await db.prepare("SELECT COALESCE(region, CASE WHEN parts = -1 THEN '' ELSE 'db' END) AS r, COUNT(*) AS n, COALESCE(SUM(size), 0) AS b FROM blobmeta WHERE parts <> -2 GROUP BY 1").all()).results || [];

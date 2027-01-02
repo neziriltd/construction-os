@@ -25444,7 +25444,7 @@ const ENGAPPS=[
    ['Engineering programming','CAD scripting~y~cadlist~SCRIPT: .scr / .txt command scripts with AutoCAD spellings;Python-based automation~n;Supported C# integrations~n;Engineering macros~y~cadlist~MACRO records what you type and click and saves it as a script;Parametric scripting~y~cadlist~Script variables, {arithmetic} and repeat loops;Computational design~n;Formula automation~n;Custom engineering tools~y~cadlist~Library scripts with their own command names, approved by an administrator;Plugin framework~n;Engineering APIs~p~hooks~Webhooks & API'],
    ['Simulation','Structural simulation~n;Mechanical simulation~n;Thermal simulation~n;Fluid simulation~n;Environmental simulation~n;Construction sequence simulation~n;Engineering optimisation~n'],
    ['Global standards','ISO~p~global~Names as starting points, no clause checking;Eurocodes~p~global;National Annexes~p~global;British Standards~p~global;Applicable US standards~p~global;Canadian Standards~p~global;Australian and New Zealand Standards~p~global;National regulations~p~global;Local authority requirements~p~global~Recorded per project'],
-   ['AI assistant','Natural-language engineering commands~p~ai~Site AI;Technical document search~p~docsreview;Calculation assistance~n;Design review assistance~n;Standards lookup~p~know;Engineering report generation~p~ai;Workflow automation~y~autos;Technical recommendations~n']]}];
+   ['AI assistant','Natural-language engineering commands~p~ai~Site AI;Technical document search~y~docsearch~Search inside PDFs, Word, Excel/CSV and text files across projects, indexed on upload, respecting project access (docsearch_test) – scanned drawings need OCR first;Calculation assistance~n;Design review assistance~n;Standards lookup~p~know;Engineering report generation~p~ai;Workflow automation~y~autos;Technical recommendations~n']]}];
 const ENG_ST={y:['✅','Live'],p:['🟡','Partly there'],n:['🔜','Planned']};
 const ENG_MOVED=['cadlist','drawings','pdftools','takeoff','bim','calcs','omap','global','reg:models','reg:calc','reg:designrev','reg:assets','reg:iot','reg:wo','reg:props'];
 const engSplit=str=>str.split(';').reduce((o,x)=>{if(x.includes('~')||!o.length)o.push(x);else o[o.length-1]+=';'+x;return o},[]);
@@ -31006,6 +31006,44 @@ Object.assign(H,{
 {const _st=bimStop;bimStop=function(){try{clearInterval(B4.play);B4.play=0;B4.on=false;B4.d=null;B4.mats=null}catch(e){}return _st.apply(this,arguments)}}
 {const _al=bimAfterLoad;bimAfterLoad=function(){const r=_al.apply(this,arguments);try{const h=$('#bimHud');if(h&&!h.querySelector('[data-act=b4On]'))h.insertAdjacentHTML('beforeend','<button class="btn sm" data-act="b4On" title="Play the programme on the model">📅 4D</button>')}catch(e){}return r}}
 window.B4=B4;window.b4Keys={keyOf,typeOf,objs};
+})();
+</script>
+
+<script>
+/* ---------- C-OS ENGINEERING: technical document search ----------
+   🔎 Search inside documents: finds words in the text of PDFs, Word, Excel/CSV and text files across the project. Each upload is
+   read on the device and its text sent to the server index (/api/ftext); Index existing documents reads the files already stored.
+   Scanned drawings without a text layer are not searchable until they have been read with OCR. */
+(()=>{let DS={q:'',res:null,busy:false,idx:null};const MAXP=300;
+async function dsText(file){const n=(file.name||'').toLowerCase(),t=file.type||'';
+ try{if(t==='application/pdf'||/\.pdf$/.test(n)){const L=await loadPdfJs();const pdf=await L.getDocument({data:new Uint8Array(await file.arrayBuffer()),isEvalSupported:false}).promise;const out=[];for(let p=1;p<=Math.min(pdf.numPages,MAXP);p++){const tc=await (await pdf.getPage(p)).getTextContent();out.push(tc.items.map(i=>i.str).join(' '))}return out.join('\n')}
+  if(/\.docx$/.test(n)){const M=await getMammoth();return (await M.extractRawText({arrayBuffer:await file.arrayBuffer()})).value}
+  if(/\.(xlsx|xls|csv)$/.test(n)){const X=await getXLSX();const wb=X.read(new Uint8Array(await file.arrayBuffer()),{type:'array'});return wb.SheetNames.map(k=>k+'\n'+X.utils.sheet_to_csv(wb.Sheets[k])).join('\n')}
+  if(/^text\/|\.(txt|eml|html?|md|json|xml|csv|ifc)$/.test(t+' '+n)){return (await file.text()).replace(/<[^>]+>/g,' ')}}catch(e){}return ''}
+async function dsBlob(f){try{if(typeof fBlob==='function'){const x=await fBlob(f);if(x)return x}}catch(e){}const v=(f.versions||[]).slice(-1)[0]||{};try{if(v.data)return await (await fetch(v.data)).blob();if(v.assetId){const r=await fetch('/_blob/'+v.assetId,{credentials:'same-origin'});if(r.ok)return await r.blob()}}catch(e){}return null}
+const dsProj=f=>{try{const fo=Store.folders[f.folderId]||{};return f.projectId||(fo.scope&&fo.scope!=='company'?fo.scope:'')}catch(e){return ''}};
+const dsVer=f=>String(((f.versions||[]).slice(-1)[0]||{}).at||f.updatedAt||f.at||'');
+async function dsIndex(f,file){if(!f||Store.mode!=='db')return false;try{if(!file){const b=await dsBlob(f);if(!b)return false;file=b instanceof File?b:new File([b],f.name,{type:b.type||''})}const text=await dsText(file);
+ const r=await fetch('/api/ftext',{method:'POST',credentials:'same-origin',headers:{'content-type':'application/json'},body:JSON.stringify({fid:f.id,name:f.name,project:dsProj(f),ver:dsVer(f),text})});return r.ok&&!!text.trim()}catch(e){return false}}
+window.dsIndex=dsIndex;window.dsText=dsText;
+/* index each upload straight after the document reading already done for it */
+{const _u=fUpload;fUpload=async function(files,folderId){const list=[...(files||[])];const r=await _u.apply(this,arguments);setTimeout(async()=>{for(const file of list.slice(0,50)){try{const f=Object.values(Store.files||{}).filter(x=>x&&x.folderId===folderId&&x.name===file.name).sort((a,b)=>(b.updatedAt||b.at||0)-(a.updatedAt||a.at||0))[0];if(f)await dsIndex(f,file)}catch(e){}}},400);return r}}
+async function dsSearch(){const q=DS.q.trim();if(q.length<2){DS.res=null;render(true);return}DS.busy=true;render(true);try{const r=await fetch('/api/ftext?q='+encodeURIComponent(q)+'&project='+encodeURIComponent(activeP()),{credentials:'same-origin'});const j=await r.json();DS.res=r.ok?j:{err:j.error||'Search failed'}}catch(e){DS.res={err:e.message}}DS.busy=false;render(true)}
+const hl=(s,q)=>{let h=esc(s);(q.toLowerCase().match(/[\p{L}\p{N}][\p{L}\p{N}.\-]*/gu)||[]).forEach(w=>{const re=new RegExp('('+w.replace(/[.*+?^${}()|[\]\\]/g,'\\$&')+')','gi');h=h.replace(re,'<mark>$1</mark>')});return h};
+function vDocSearch(){const T='🔎 Search inside documents';if(Store.mode!=='db')return `<h1>${T}</h1><div class="note mt">Searching inside documents works on the Server edition, where documents are kept on the server.</div>`;const R=DS.res;
+ return `<h1>${T}</h1><div class="sub">Find words and phrases inside drawings, specifications, reports, RAMS and spreadsheets – for example a clause number, a product, a grid line or a room name. ${activeP()==='all'?'Searching every project.':'Searching '+esc(projName(activeP()))+'.'}</div>
+ <div class="row mt" style="gap:8px"><input class="in grow" id="ds_q" placeholder="e.g. fire stopping, C32/40, BS EN 1090" value="${esc(DS.q)}"><button class="btn pri" data-act="dsGo">Search</button></div>
+ ${DS.busy?'<div class="empty mt"><span class="spin"></span></div>':R&&R.err?`<div class="note mt">${esc(R.err)}</div>`:R?`<div class="small mt" style="color:var(--mute)">${R.total} document${R.total===1?'':'s'} found</div><div class="list mt">${R.results.map(x=>`<div class="item" data-act="dsOpen" data-id="${esc(x.fid)}"><div class="catdot" style="background:var(--hdr)">📄</div><div class="grow" style="min-width:0"><div class="t">${esc(x.name)}</div><div class="meta">${x.project?esc(projName(x.project))+' · ':''}${x.hits} match${x.hits===1?'':'es'}</div><div class="small" style="margin-top:4px">${hl(x.snippet,DS.q)}</div></div></div>`).join('')||'<div class="empty">Nothing found. Try fewer or shorter words.</div>'}</div>`:''}
+ <div class="card mt"><b>Documents in the index</b><div class="small mt">New uploads are added automatically. Files stored before this was switched on can be read now – on this device, a few at a time.</div>${DS.idx?`<div class="small mt">${esc(DS.idx)}</div>`:''}<div class="sbtns mt"><button class="btn" data-act="dsBackfill">📥 Index existing documents</button></div><div class="small mt" style="color:var(--mute)">Scanned drawings without a text layer are not searchable until they are read with OCR.</div></div><div style="height:90px"></div>`}
+document.addEventListener('keydown',e=>{if(e.target&&e.target.id==='ds_q'&&e.key==='Enter'){DS.q=e.target.value;dsSearch()}});
+Object.assign(H,{dsGo:()=>{const el=$('#ds_q');DS.q=el?el.value:'';dsSearch()},
+ dsOpen:t=>{const f=Store.files[t.dataset.id];if(f){try{fileSheet(f)}catch(e){toast(f.name)}}else toast('This file is no longer available')},
+ dsBackfill:async t=>{if(t)t.disabled=true;let have={};try{have=(await (await fetch('/api/ftext?have',{credentials:'same-origin'})).json()).have||{}}catch(e){}
+  const L=Object.values(Store.files||{}).filter(f=>f&&!f.deleted&&/\.(pdf|docx|xlsx|xls|csv|txt|md|html?|xml|json|eml)$/i.test(f.name||'')&&have[f.id]!==dsVer(f));let n=0,ok=0;
+  for(const f of L){n++;DS.idx=`Reading ${n} of ${L.length}: ${f.name}`;render(true);if(await dsIndex(f))ok++}DS.idx=L.length?`${ok} of ${L.length} document${L.length===1?'':'s'} added to the index.`:'Every document is already in the index.';render(true)}});
+window.vDocSearch=vDocSearch;window.DS=DS;
+SEC_ADD.push(['docsearch','🔎','Search inside documents – drawings, specifications, reports, sheets']);Object.assign(SEC_V,{docsearch:'Document Control'});Object.assign(VIEW_MOD,{docsearch:'files'});Object.assign(PARENT,{docsearch:'home'});Object.assign(APPS,{docsearch:['🔎','Search inside documents']});
+{const _h=vHome;vHome=function(){if(S.view==='docsearch')return vDocSearch();return _h.apply(this,arguments)}}
 })();
 </script>
 

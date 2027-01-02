@@ -209,3 +209,4 @@ actions_test
 evm_test
 bim4d_test
 aiplan_test
+docsearch_test
