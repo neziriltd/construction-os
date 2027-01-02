@@ -30861,5 +30861,30 @@ try{const a=AIW.find(x=>x[0]==='pm');if(a&&Array.isArray(a[4]))['prisk','pissue'
 })();
 </script>
 
+<script>
+/* ---------- PROJECT MANAGEMENT: risk score & heat map ----------
+   On the Risk register: each open risk scored likelihood × impact (1–25), a 5×5 heat map of open risks (tap a square to list them),
+   the top risks by score and the total cost and programme exposure. Closed and happened risks are left out of the map. */
+(()=>{const lv=s=>{const n=parseInt(String(s||''),10);return n>=1&&n<=5?n:0};
+const score=v=>lv(v.like)*lv(v.imp);
+const band=s=>s>=15?['Very high','#dc2626']:s>=10?['High','#ea580c']:s>=5?['Medium','#d97706']:s>=1?['Low','#16a34a']:['Not scored','#64748b'];
+window.riskScore=score;window.riskBand=band;
+function riskCard(){const R=REG.prisk;if(!R)return '';const open=regItems('prisk').filter(x=>!(R.done||[]).includes(x.status));
+ const cell={};open.forEach(x=>{const l=lv(x.v.like),i=lv(x.v.imp);if(l&&i)(cell[l+'-'+i]=cell[l+'-'+i]||[]).push(x)});
+ const sel=S.rhm||'';const unscored=open.filter(x=>!score(x.v)).length;
+ const cost=open.reduce((t,x)=>t+(+x.v.cost||0),0),days=open.reduce((t,x)=>t+(+x.v.days||0),0);
+ const grid=[5,4,3,2,1].map(l=>`<div style="display:flex;gap:4px;align-items:center"><div class="small" style="width:18px;text-align:right">${l}</div>${[1,2,3,4,5].map(i=>{const k=l+'-'+i,n=(cell[k]||[]).length,b=band(l*i);return `<button class="btn sm" data-act="rhmCell" data-k="${k}" aria-label="Likelihood ${l}, impact ${i}: ${n} risk${n===1?'':'s'}" style="flex:1;min-width:0;height:40px;padding:0;background:${b[1]};color:#fff;opacity:${n?1:.35};border:${sel===k?'3px solid var(--ink,#111)':'0'};font-weight:700">${n||''}</button>`}).join('')}</div>`).join('');
+ const list=sel&&cell[sel]?cell[sel]:open.slice().sort((a,b)=>score(b.v)-score(a.v)).filter(x=>score(x.v)).slice(0,5);
+ return `<div class="card mt"><div class="row" style="align-items:center;gap:8px;flex-wrap:wrap"><b class="grow">🔥 Risk heat map</b><span class="chip">${open.length} open</span>${cost?`<span class="chip">£${Math.round(cost).toLocaleString('en-GB')} exposure</span>`:''}${days?`<span class="chip">${days.toLocaleString('en-GB')} days exposure</span>`:''}</div>
+ <div class="mt" style="display:flex;gap:8px"><div class="small" style="writing-mode:vertical-rl;transform:rotate(180deg);text-align:center">Likelihood</div><div class="grow" style="display:flex;flex-direction:column;gap:4px">${grid}<div style="display:flex;gap:4px;padding-left:22px">${[1,2,3,4,5].map(i=>`<div class="small" style="flex:1;text-align:center">${i}</div>`).join('')}</div><div class="small" style="text-align:center">Impact</div></div></div>
+ ${unscored?`<div class="small mt" style="color:var(--mute)">${unscored} open risk${unscored===1?' has':'s have'} no likelihood or impact yet, so ${unscored===1?'it is':'they are'} not on the map.</div>`:''}
+ <h3 class="mt">${sel?`Likelihood ${sel.split('-')[0]} × impact ${sel.split('-')[1]} <button class="btn sm" data-act="rhmCell" data-k="">Show top risks</button>`:'Top risks'}</h3>
+ ${list.length?`<div class="list">${list.map(x=>{const s=score(x.v),b=band(s);return `<div class="item" data-act="regEdit" data-id="${esc(x.id)}"><div class="catdot" style="background:${b[1]};font-size:12px">${s||'–'}</div><div class="grow" style="min-width:0"><div class="t">${esc(x.v.title||'—')}</div><div class="meta">${esc(x.ref||'')} · ${b[0]}${x.v.owner?' · '+esc(x.v.owner):''}${x.v.cost?' · £'+(+x.v.cost).toLocaleString('en-GB'):''}${x.v.days?' · '+esc(x.v.days)+' days':''}</div></div></div>`}).join('')}</div>`:'<div class="small" style="color:var(--mute)">No scored risks yet.</div>'}</div>`}
+Object.assign(H,{rhmCell:t=>{S.rhm=S.rhm===t.dataset.k?'':t.dataset.k;render(true)}});
+{const _v=vRegister;vRegister=function(){const h=_v.apply(this,arguments);if(S.reg!=='prisk'||S.view!=='register')return h;const c=riskCard();const i=h.indexOf('<input class="in mt" id="reg_q"');return i<0?h+c:h.slice(0,i)+c+h.slice(i)}}
+window.riskCard=riskCard;
+})();
+</script>
+
 </body>
 </html>

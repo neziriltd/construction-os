@@ -25,4 +25,8 @@ try{
  await pg.reload();await pg.waitForTimeout(6500);
  const after=await pg.evaluate(()=>['prisk','pissue','pdec','pcr','passume'].map(k=>!!REG[k]&&Object.values(Store.reg).some(x=>x.type===k)));ck('registers and items are still there after a reload',after.every(Boolean),after);
  await pg.evaluate(()=>{try{closeSheet()}catch(e){}S.reg='prisk';go('register')});await pg.waitForTimeout(1200);tx=await pg.evaluate(()=>document.querySelector('#main').innerText);ck('the risk register screen lists the risk',/Late steel delivery/.test(tx),tx.slice(0,600));
+ ck('the risk is scored 4 × 4 = 16, Very high',await pg.evaluate(()=>{const v=Object.values(Store.reg).find(x=>x.type==='prisk').v;return riskScore(v)===16&&riskBand(16)[0]==='Very high'}));
+ ck('the heat map shows open risks and exposure',/Risk heat map/.test(tx)&&/1 open/.test(tx)&&/£25,000 exposure/.test(tx)&&/10 days exposure/.test(tx)&&/Top risks/.test(tx),tx.slice(0,900));
+ await pg.click('[data-act="rhmCell"][data-k="4-4"]');await pg.waitForTimeout(600);tx=await pg.evaluate(()=>document.querySelector('#main').innerText);ck('tapping a square lists its risks',/Likelihood 4 × impact 4/.test(tx)&&/Late steel delivery/.test(tx),tx.slice(0,900));
+ await pg.evaluate(()=>{const x=Object.values(Store.reg).find(x=>x.type==='prisk');const n=clone(x);n.status='Closed';Store.put('reg',n);S.rhm='';render(true)});await pg.waitForTimeout(800);tx=await pg.evaluate(()=>document.querySelector('#main').innerText);ck('closed risks leave the map',/0 open/.test(tx)&&!/£25,000 exposure/.test(tx),tx.slice(0,700));
 }catch(e){R.EXC=String(e.stack||e).slice(0,500)}R.errs=errs;console.log(JSON.stringify(R,null,1));await b.close()})();
