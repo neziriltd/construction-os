@@ -25415,7 +25415,7 @@ const ENGAPPS=[
    ['Structural AI','Assist calculation preparation~y~calcs~Calculation package: tick saved calculations and print a numbered PDF package with cover, contents, inputs, results, outcome and formulae, recalculated when printed;Check input completeness~p~calcs~Calculations wait for every figure;Identify possible inconsistencies~y~calcs~Consistency check across a calculation package: the same design value given differently, results changed since saving, failing checks and blank inputs;Suggest design alternatives~y~calcs~Design alternatives: every reinforced concrete beam width and depth in a range designed in bending (EN 1992-1-1), bars chosen, span/depth checked and ranked by cost;Generate calculation reports~y~reg:calc~Numbered calculation records, checked and printed;Link calculations to drawings~p~reg:calc~Records can be linked']]},
  {id:'engciv',ic:'🛣',n:'C-OS Civil & Infrastructure AI™',p:'Surveying, ground models, earthworks, drainage and infrastructure records.',
   open:[['drawings','🏔','Levels, ground model & cut and fill (in Drawings take-off)'],['calcs','📏','Calculations'],['omap','🗺','Maps'],['global','🌍','Coordinates & converters'],['reg:settle','📍','Settlement & monitoring points']],
-  S:[['Surveying','GNSS data~y~calcs~NMEA GGA sentences or latitude and longitude lines to OS National Grid and ODN with OSTN15 and OSGM15, fix quality, and averaging of repeated fixes;Total station data~p~calcs~Bearings and distances pasted into the traverse; raw instrument files are not read yet;Control points~y~calcs~Level book reduction from a TBM with misclosure; traverse coordinates with Bowditch adjustment;Coordinates~y~global~Latitude/longitude ↔ UTM and OS National Grid, with grid references;Local grids~y~calcs~Site grid to national or project grid by a least-squares Helmert fit on control points, with residuals and conversion both ways;Datum transformations~y~global~GPS ↔ OS National Grid with ODN heights (OSTN15/OSGM15); local site grid by Helmert transformation; GNSS logs; 100+ national grids in CAD; other countries planned;Setting out~y~calcs~Bearing and distance – join and polar;As-built surveys~y~calcs~Surveyed points against design with plan and level tolerances – offsets, pass or fail, worst values and unmatched points'],
+  S:[['Surveying','GNSS data~y~calcs~NMEA GGA sentences or latitude and longitude lines to OS National Grid and ODN with OSTN15 and OSGM15, fix quality, and averaging of repeated fixes;Total station data~p~calcs~Leica GSI-8 and GSI-16 raw files or a list of readings reduced to coordinates: both faces meaned with 2C check, station and target heights, orientation from a backsight, curvature and refraction; Trimble and Topcon raw files are not read yet;Control points~y~calcs~Level book reduction from a TBM with misclosure; traverse coordinates with Bowditch adjustment;Coordinates~y~global~Latitude/longitude ↔ UTM and OS National Grid, with grid references;Local grids~y~calcs~Site grid to national or project grid by a least-squares Helmert fit on control points, with residuals and conversion both ways;Datum transformations~y~global~GPS ↔ OS National Grid with ODN heights (OSTN15/OSGM15); local site grid by Helmert transformation; GNSS logs; 100+ national grids in CAD; other countries planned;Setting out~y~calcs~Bearing and distance – join and polar;As-built surveys~y~calcs~Surveyed points against design with plan and level tolerances – offsets, pass or fail, worst values and unmatched points'],
    ['Terrain','Digital terrain models~y~calcs~Ground surface from survey points (x, y, z), and a ground model from levels on a drawing;TIN surfaces~y~calcs~Delaunay triangulation with plan, area and exact cut/fill to a formation level;Contours~y~calcs~At any interval, index contours every fifth;Breaklines~y~calcs~Ground surface: break lines (kerbs, channels, tops and toes of banks) forced into the triangles by edge flipping, crossing lines refused, checked by volumes against hand cases;Surface comparison~y~calcs~Volumes between two surfaces – existing against design or a later survey – with exact split where they cross, overlap-only area and an isopach plot;Cut and fill~y~calcs~Grid of levels against formation, and from levels on a drawing;Earthwork volumes~y~calcs~Excavation & muck-away, and drawing take-off;Cross-sections~y~calcs~Cut and fill areas of each section from offsets and levels, and volumes between sections;Ground modelling~p~drawings~Ground model export to 3D'],
    ['Infrastructure','Roads~p~calcs~Horizontal and vertical alignments with curves, setting out, chainage and offset; no corridor modelling yet;Highways~n;Bridges~n;Railways~n;Tunnels~p~reg:tbm~TBM / tunnel progress register;Airports~n;Ports~n;Marine works~p~reg:marops~Marine operations register;Utilities~p~calcs~Water main pressure networks (Hazen–Williams) and gravity drainage networks;Drainage~y~calcs~Pipe fall, run-off, soakaway (BRE 365 method), attenuation, part-full and open-channel flow, gravity pipe networks;Underground services~y~cadlist~SERVICE: service runs by type on their own coloured layers with size, depth and labels; SVCCHECK finds crossings (with depths) and runs closer than a clearance;Flood defences~p~calcs~Flood wall: crest level from the design flood level, climate allowance and freeboard, water thrust and moment, and piping by Lane weighted creep ratio (embankments not yet)'],
    ['Highway and road design','Alignments~y~calcs~Horizontal alignment from IPs with circular curves: key points, setting-out table, chainage and offset of any point (no transitions yet);Profiles~y~calcs~Vertical profile from VIPs with parabolic curves: grades, K, high/low points and levels at any chainage;Corridors~y~calcs~Typical cross-section run along the road: catch points, exact cut and fill areas at each chainage from design and ground levels, and volumes by end areas;Cross-sections~y~calcs~Cut and fill area of each section from offsets and levels; volumes between sections by end areas;Pavements~y~calcs~Flexible pavement: design traffic in msa from commercial vehicles, growth and wear factor; capping and sub-base from subgrade CBR; asphalt thickness from an editable chart;Junctions~y~calcs~Priority T-junction: capacity and RFC of the minor right and left turns and the major right turn by the Kimber and Coombe (TRL RR36) relationships from widths, visibility and conflicting flows;Roundabouts~y~calcs~Entry capacity of every arm by the Kimber (TRL LR942) relationship from geometry and circulating flow, with circulating flows from a turning table and RFC against a limit;Road drainage~y~calcs~Run-off, gravity pipe network design, channels and part-full pipes, and gully spacing with the channel flow width;Highway setting out~y~calcs~Curve angles and chords, and full setting-out tables from the horizontal alignment and vertical profile'],
@@ -31045,6 +31045,78 @@ window.vDocSearch=vDocSearch;window.DS=DS;
 SEC_ADD.push(['docsearch','🔎','Search inside documents – drawings, specifications, reports, sheets']);Object.assign(SEC_V,{docsearch:'Document Control'});Object.assign(VIEW_MOD,{docsearch:'files'});Object.assign(PARENT,{docsearch:'home'});Object.assign(APPS,{docsearch:['🔎','Search inside documents']});
 {const _h=vHome;vHome=function(){if(S.view==='docsearch')return vDocSearch();return _h.apply(this,arguments)}}
 })();
+</script>
+
+<script>
+/* ---------- CIVIL 16: total station raw data – reads Leica GSI-8 / GSI-16 raw files (words 11, 21, 22, 31, 32, 33, 81–88)
+   or a plain observation list (point, Hz, V, slope distance, target height), reduces face-right readings to face left,
+   means both faces of a point, and gives horizontal distance, bearing and coordinates from the station.
+   Other manufacturers' raw formats (Trimble JobXML, Topcon) are not read yet. */
+const TS_F=(x,d)=>Number(x).toFixed(d);
+const TS_DEG=180/Math.PI;
+function tsAng(s,fmt){let x=+s;if(!isFinite(x))return NaN;
+ if(fmt==='gon')return x*0.9;
+ if(fmt==='dms'){const sg=x<0?-1:1;x=Math.abs(x);const d=Math.floor(x+1e-9),mm=Math.floor((x-d)*100+1e-7),ss=((x-d)*100-mm)*100;return sg*(d+mm/60+ss/3600)}
+ return x}
+function tsDms(a){a=((a%360)+360)%360;let d=Math.floor(a),m=Math.floor((a-d)*60),s=((a-d)*60-m)*60;s=Math.round(s*10)/10;if(s>=60){s-=60;m++}if(m>=60){m-=60;d++}return (d%360)+'°'+String(m).padStart(2,'0')+'′'+(s<10?'0':'')+s.toFixed(1)+'″'}
+/* one GSI word: WI(2) info(4, last char = units) sign(1) data(8 or 16) */
+function tsWord(w){const m=/^(\d\d)([\d.\s]{4})([+-])([0-9A-Za-z.?_-]+)$/.exec(w);if(!m)return null;return {wi:m[1],u:m[2].slice(-1),neg:m[3]==='-',d:m[4]}}
+function tsGsiAng(o){const n=parseInt(o.d,10);if(!isFinite(n))return NaN;let a;
+ if(o.u==='2')a=n/1e5*0.9;else if(o.u==='3')a=n/1e5;else if(o.u==='5')a=n/1e4*360/6400;
+ else{const d=Math.floor(n/100000),mi=Math.floor(n/1000)%100,s=(n%1000)/10;a=d+mi/60+s/3600}
+ return o.neg?-a:a}
+function tsGsiLen(o){const n=parseInt(o.d,10);if(!isFinite(n))return NaN;const f={'0':1e-3,'1':0.3048e-3,'6':1e-4,'7':0.3048e-4,'8':1e-5}[o.u];const v=n*(f===undefined?1e-3:f);return o.neg?-v:v}
+function tsParse(txt,fmt){const L=String(txt||'').split(/\r?\n/).map(l=>l.trim()).filter(Boolean);const gsi=L.some(l=>/^\*?11[\d.]{4}[+-]/.test(l));
+ const obs=[],st={};let gsiKind=null;
+ if(gsi){L.forEach(l=>{if(l[0]==='*'){gsiKind='GSI-16';l=l.slice(1)}else gsiKind=gsiKind||'GSI-8';
+   const W={};l.split(/\s+/).forEach(w=>{const o=tsWord(w);if(o)W[o.wi]=o});if(!W['11'])return;
+   const name=W['11'].d.replace(/^0+(?=.)/,'');
+   if(W['84']&&W['85']){st.E=tsGsiLen(W['84']);st.N=tsGsiLen(W['85']);if(W['86'])st.H=tsGsiLen(W['86']);if(W['88'])st.hi=tsGsiLen(W['88']);st.name=name;if(!W['21'])return}
+   if(W['88']&&!W['21']){st.hi=tsGsiLen(W['88']);return}
+   if(!W['21'])return;
+   const ob={n:name,hz:tsGsiAng(W['21']),v:W['22']?tsGsiAng(W['22']):NaN,sd:W['31']?tsGsiLen(W['31']):NaN,hd:W['32']?tsGsiLen(W['32']):NaN,dh:W['33']?tsGsiLen(W['33']):NaN,ht:W['87']?tsGsiLen(W['87']):NaN};
+   if(W['81']&&W['82'])ob.inst={E:tsGsiLen(W['81']),N:tsGsiLen(W['82']),H:W['83']?tsGsiLen(W['83']):null};
+   obs.push(ob)})}
+ else L.forEach(l=>{const a=l.split(/[,;\t]+/).map(s=>s.trim());if(a.length<4)return;const hz=tsAng(a[1],fmt),v=tsAng(a[2],fmt),sd=+a[3];
+   if(!isFinite(hz)||!isFinite(v)||!(sd>0))return;obs.push({n:a[0],hz,v,sd,hd:NaN,dh:NaN,ht:a[4]!==undefined&&a[4]!==''?+a[4]:NaN})});
+ return {obs,st,kind:gsi?gsiKind:'Observation list'}}
+/* reduce to face left and mean the faces of each point */
+function tsReduce(obs){const G=new Map();obs.forEach(o=>{let hz=((o.hz%360)+360)%360,v=o.v,fr=false;
+  if(isFinite(v)&&v>180){fr=true;v=360-v;hz=(hz+180)%360}
+  const g=G.get(o.n)||{n:o.n,L:[]};g.L.push(Object.assign({},o,{hz,v,fr}));G.set(o.n,g)});
+ return [...G.values()].map(g=>{const a0=g.L[0].hz,un=h=>{let d=h-a0;if(d>180)d-=360;if(d<-180)d+=360;return a0+d};
+  const mean=k=>{const X=g.L.map(o=>o[k]).filter(isFinite);return X.length?X.reduce((s,x)=>s+x,0)/X.length:NaN};
+  const hz=((g.L.map(o=>un(o.hz)).reduce((s,x)=>s+x,0)/g.L.length)%360+360)%360;
+  const fl=g.L.filter(o=>!o.fr),fr=g.L.filter(o=>o.fr);let c2=null,i2=null;
+  if(fl.length&&fr.length){c2=(un(fl[0].hz)-un(fr[0].hz))*3600;if(isFinite(fl[0].v)&&isFinite(fr[0].v))i2=(fl[0].v-fr[0].v)*3600}
+  const inst=g.L.find(o=>o.inst);
+  return {n:g.n,hz,v:mean('v'),sd:mean('sd'),hd:mean('hd'),dh:mean('dh'),ht:mean('ht'),faces:(fl.length?'FL':'')+(fl.length&&fr.length?'+':'')+(fr.length?'FR':''),c2,i2,inst:inst&&inst.inst,k:g.L.length}})}
+const TS_DEMO='110001+00000STN 84..10+01000000 85..10+05000000 86..10+00010000 88..10+00001500\n110002+000000BS 21.324+00000000 22.324+09000000 31..00+00050000 87..10+00001500\n110003+0000000A 21.324+04500000 22.324+09000000 31..00+00100000 87..10+00001500\n110004+0000000A 21.324+22500020 22.324+27000000 31..00+00100000 87..10+00001500\n110005+0000000B 21.324+13500000 22.324+08800000 31..00+00060000 87..10+00002000';
+const CIV16_CALCS=[
+ {id:'tsraw',cat:'Groundworks',ic:'🔭',n:'Total station raw data – Leica GSI or observation list to coordinates',d:'Reads a Leica GSI-8/GSI-16 raw file or a list of readings; means both faces and gives distances, bearings and coordinates from the station.',
+  i:[['txt','Raw data – paste a Leica GSI file, or one line per reading: point, Hz, V (zenith), slope distance, target height','',TS_DEMO,{t:'text'}],
+     ['fmt','Angles typed here and in a reading list are','','dms',{o:[['dms','DDD.MMSS (45.3000 = 45°30′00″)'],['dec','Decimal degrees'],['gon','Gon (400)']]}],
+     ['E0','Station easting (if the file has none)','m',1000],['N0','Station northing','m',5000],['H0','Station level','m',10],['hi','Instrument height','m',1.5],['ht','Target height (if not in the file)','m',1.5],
+     ['ori','Orientation','','bs',{o:[['bs','Backsight – the first point read sets the bearing'],['asis','Hz readings are already grid bearings']]}],
+     ['bsb','Backsight bearing (in the angle format above)','',0],
+     ['cr','Earth curvature and refraction','','yes',{o:[['yes','Apply (k = 0.13)'],['no','Leave out']]}]],
+  run:v=>{const P=tsParse(v.txt,v.fmt);if(!P.obs.length)return {rows:[['No readings found – paste a GSI file or lines of point, Hz, V, slope distance','','']],pass:false};
+   const st={E:isFinite(P.st.E)?P.st.E:+v.E0,N:isFinite(P.st.N)?P.st.N:+v.N0,H:isFinite(P.st.H)?P.st.H:+v.H0,hi:isFinite(P.st.hi)?P.st.hi:+v.hi};
+   const R=tsReduce(P.obs),rows=[['Format',P.kind,''],['Readings',String(P.obs.length),''],['Points',String(R.length),''],
+    ['Station'+(P.st.name?' '+P.st.name:''),'E '+TS_F(st.E,3)+'  N '+TS_F(st.N,3)+'  H '+TS_F(st.H,3)+'  hi '+TS_F(st.hi,3),P.st.name?'from the file':'']];
+   let corr=0;if(v.ori==='bs'){const bs=R[0];
+    {const b=tsAng(v.bsb,v.fmt);corr=b-bs.hz;rows.push(['Orientation correction',tsDms(corr),'Backsight '+bs.n+' set to '+tsDms(b)])}}
+   let worst=0,bad=0;
+   R.forEach(r=>{const vz=r.v/TS_DEG;let hd=isFinite(r.sd)&&isFinite(r.v)?r.sd*Math.sin(vz):r.hd;
+    if(!isFinite(hd)){rows.push([r.n,'no distance – angle only','']);return}
+    let dv=isFinite(r.sd)&&isFinite(r.v)?r.sd*Math.cos(vz):r.dh;const ht=isFinite(r.ht)?r.ht:+v.ht;
+    if(v.cr==='yes'&&isFinite(r.sd)&&isFinite(r.v))dv+=(1-0.13)*hd*hd/(2*6371000);
+    const brg=((r.hz+corr)%360+360)%360,E=st.E+hd*Math.sin(brg/TS_DEG),N=st.N+hd*Math.cos(brg/TS_DEG),H=isFinite(dv)?st.H+st.hi+dv-ht:null;
+    rows.push([r.n+' ('+r.faces+(r.k>2?', '+r.k+' readings':'')+')','E '+TS_F(E,3)+'  N '+TS_F(N,3)+(H==null?'':'  H '+TS_F(H,3)),'HD '+TS_F(hd,3)+' m, bearing '+tsDms(brg)]);
+    if(r.c2!=null){const ok=Math.abs(r.c2)<=20;if(!ok)bad++;rows.push(['  Faces of '+r.n+': 2C '+TS_F(r.c2,1)+'″'+(r.i2!=null?', 2i '+TS_F(r.i2,1)+'″':''),ok?'✅ within 20″':'❌ over 20″ – check the pointing','',ok?'':'bad'])}
+    if(r.inst){const d=Math.hypot(r.inst.E-E,r.inst.N-N)*1000;worst=Math.max(worst,d);rows.push(['  Instrument coordinates for '+r.n,'E '+TS_F(r.inst.E,3)+'  N '+TS_F(r.inst.N,3)+'  (differ by '+TS_F(d,0)+' mm)','',d>10?'bad':''])}});
+   return {rows,pass:bad===0&&worst<=10,fx:'Face right is reduced to face left: Hz − 180°, V → 360° − V; both faces are meaned.\nHD = SD · sin V;  ΔH = SD · cos V (+ (1 − k)·HD²/2R);  level = station level + hi + ΔH − target height\nE = E_stn + HD · sin(bearing);  N = N_stn + HD · cos(bearing); bearing = Hz + orientation correction\nLeica GSI words read: 11 point, 21 Hz, 22 V, 31 slope, 32 horizontal, 33 height difference, 81–83 point, 84–86 station, 87 target, 88 instrument height.\nDistances are not reduced to grid – apply the scale factor for long lines.'}}}];
+CIV16_CALCS.forEach(c=>{const i=CL.findIndex(x=>x.id===c.id);if(i>=0)CL.splice(i,1,c);else CL.push(c);CL_BY[c.id]=c});
 </script>
 
 </body>

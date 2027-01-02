@@ -485,7 +485,7 @@ Surveying, ground models, earthworks, drainage and infrastructure records.
 | Capability | Status | Where | Note |
 |---|---|---|---|
 | GNSS data | ✅ | `calcs` | NMEA GGA sentences or latitude and longitude lines to OS National Grid and ODN with OSTN15 and OSGM15, fix quality, and averaging of repeated fixes |
-| Total station data | 🟡 | `calcs` | Bearings and distances pasted into the traverse; raw instrument files are not read yet |
+| Total station data | 🟡 | `calcs` | Leica GSI-8 and GSI-16 raw files or a list of readings reduced to coordinates: both faces meaned with 2C check, station and target heights, orientation from a backsight, curvature and refraction; Trimble and Topcon raw files are not read yet |
 | Control points | ✅ | `calcs` | Level book reduction from a TBM with misclosure; traverse coordinates with Bowditch adjustment |
 | Coordinates | ✅ | `global` | Latitude/longitude ↔ UTM and OS National Grid, with grid references |
 | Local grids | ✅ | `calcs` | Site grid to national or project grid by a least-squares Helmert fit on control points, with residuals and conversion both ways |
