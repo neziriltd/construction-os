@@ -202,3 +202,4 @@ storeallow_test
 apps_test
 storeregion_test
 raid_test
+reshist_test

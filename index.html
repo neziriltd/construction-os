@@ -30886,5 +30886,32 @@ window.riskCard=riskCard;
 })();
 </script>
 
+<script>
+/* ---------- PROJECT MANAGEMENT: labour & plant histogram ----------
+   📊 Resource histogram: enter how many people and machines each programme activity needs per day; the screen adds them up
+   over working days and shows the peak per week, by trade, so you can see crowding, gaps and the busiest weeks. */
+(()=>{const DAYMS=864e5;const iso=d=>d.toISOString().slice(0,10);const P=s=>new Date(s+'T00:00:00Z');
+const wk=d=>{const x=new Date(d);const k=(x.getUTCDay()+6)%7;x.setUTCDate(x.getUTCDate()-k);return iso(x)};
+function rhData(){const T=progRows().filter(t=>!t._sum&&!t.milestone&&t.start&&t.end);const day={},trade={};
+ T.forEach(t=>{const l=+t.labour||0,p=+t.plant||0;if(!l&&!p)return;for(let d=P(t.start);d<=P(t.end);d=new Date(+d+DAYMS)){const g=d.getUTCDay();if(g===0||g===6)continue;const k=iso(d);const o=day[k]=day[k]||{l:0,p:0,tr:{}};o.l+=l;o.p+=p;const tr=t.trade||'Other';o.tr[tr]=(o.tr[tr]||0)+l}});
+ const weeks={};Object.entries(day).forEach(([k,o])=>{const w=wk(P(k));const W=weeks[w]=weeks[w]||{l:0,p:0,tr:{}};W.l=Math.max(W.l,o.l);W.p=Math.max(W.p,o.p);Object.entries(o.tr).forEach(([tr,n])=>{W.tr[tr]=Math.max(W.tr[tr]||0,n);trade[tr]=Math.max(trade[tr]||0,n)})});
+ const W=Object.keys(weeks).sort();const all=[];if(W.length)for(let d=P(W[0]);d<=P(W[W.length-1]);d=new Date(+d+7*DAYMS))all.push([iso(d),weeks[iso(d)]||{l:0,p:0,tr:{}}]);
+ const mdays=Object.values(day).reduce((t,o)=>t+o.l,0),pdays=Object.values(day).reduce((t,o)=>t+o.p,0);return {T,all,trade,mdays,pdays}}
+function vResHist(){const Tt='📊 Labour & plant histogram';const D=rhData();const mL=Math.max(1,...D.all.map(([,w])=>w.l)),mP=Math.max(1,...D.all.map(([,w])=>w.p));
+ const bars=(k,m,col)=>`<div style="display:flex;align-items:flex-end;gap:2px;height:140px;overflow-x:auto;padding-bottom:2px">${D.all.map(([w,o])=>`<div title="Week of ${fmtISO(w)}: ${o[k]}" style="flex:1 0 14px;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;height:100%"><div class="small" style="font-size:10px">${o[k]||''}</div><div style="width:100%;height:${Math.round(o[k]/m*110)}px;background:${col};border-radius:3px 3px 0 0"></div></div>`).join('')}</div><div style="display:flex;justify-content:space-between" class="small"><span>${D.all.length?fmtISO(D.all[0][0]):''}</span><span>${D.all.length?fmtISO(D.all[D.all.length-1][0]):''}</span></div>`;
+ const pk=k=>D.all.reduce((b,x)=>x[1][k]>b[1][k]?x:b,['',{l:0,p:0}]);const pl=pk('l'),pp=pk('p');
+ return `<div class="bar"><button class="back" data-act="nav" data-v="programme">‹ Programme</button><div class="ttl"></div></div><h1>${Tt}</h1><div class="sub">How many people and machines the programme needs each week – the peak day in each week. Enter the numbers per activity below.</div>
+ ${D.all.length?`<div class="row mt" style="gap:8px;flex-wrap:wrap"><span class="chip">Peak labour ${pl[1].l} people (week of ${fmtISO(pl[0])})</span><span class="chip">Peak plant ${pp[1].p} machines${pp[0]?' (week of '+fmtISO(pp[0])+')':''}</span><span class="chip">${Math.round(D.mdays).toLocaleString('en-GB')} person-days</span><span class="chip">${Math.round(D.pdays).toLocaleString('en-GB')} plant-days</span></div>
+ <div class="card mt"><b>👷 Labour per week</b>${bars('l',mL,'var(--hdr,#1e3a8a)')}</div><div class="card mt"><b>🚜 Plant per week</b>${bars('p',mP,'#d97706')}</div>
+ <div class="card mt"><b>Peak people by trade</b><div class="list small mt">${Object.entries(D.trade).sort((a,b)=>b[1]-a[1]).map(([t,n])=>`<div class="item"><div class="grow">${esc(t)}</div><b>${n}</b></div>`).join('')}</div></div>`:'<div class="empty mt">No numbers yet – add people and machines per day to the activities below.</div>'}
+ <h2 class="mt">Activities</h2>${D.T.length?`<div style="overflow-x:auto"><table class="tbl mt" style="min-width:620px"><tr><th>Activity</th><th>Trade</th><th>Start</th><th>Finish</th><th>People / day</th><th>Machines / day</th></tr>${D.T.map(t=>`<tr><td>${esc(t.name)}</td><td>${esc(t.trade||'')}</td><td>${fmtISO(t.start)}</td><td>${fmtISO(t.end)}</td><td><input class="in" type="number" min="0" step="1" inputmode="numeric" data-rh="labour" data-id="${esc(t.id)}" value="${t.labour||''}" style="width:90px"></td><td><input class="in" type="number" min="0" step="1" inputmode="numeric" data-rh="plant" data-id="${esc(t.id)}" value="${t.plant||''}" style="width:90px"></td></tr>`).join('')}</table></div>`:'<div class="empty mt">The programme has no activities yet.</div>'}<div style="height:90px"></div>`}
+document.addEventListener('change',async e=>{const t=e.target;if(S.view!=='reshist'||!t||!t.dataset||!t.dataset.rh)return;const x=Store.prog[t.dataset.id];if(!x)return;const n=clone(x);const v=Math.max(0,Math.round(+t.value||0));if(v)n[t.dataset.rh]=v;else delete n[t.dataset.rh];await Store.put('prog',n);try{t.blur()}catch(x){}setTimeout(()=>render(true),0)});
+window.vResHist=vResHist;window.rhData=rhData;
+SEC_ADD.push(['reshist','📊','Labour & plant histogram – people and machines per week from the programme']);Object.assign(SEC_V,{reshist:'Project management'});Object.assign(VIEW_MOD,{reshist:'programme'});Object.assign(PARENT,{reshist:'programme'});Object.assign(APPS,{reshist:['📊','Labour & plant histogram']});
+{const _h=vHome;vHome=function(){if(S.view==='reshist')return vResHist();return _h.apply(this,arguments)}}
+{const _p=vProgramme;vProgramme=function(){const h=_p.apply(this,arguments);const k='data-act="progXLSX">⬇ Excel</button>';const i=h.indexOf(k);return i<0?h:h.slice(0,i+k.length)+'<button class="btn sm" data-act="nav" data-v="reshist">📊 Labour & plant</button>'+h.slice(i+k.length)}}
+})();
+</script>
+
 </body>
 </html>
