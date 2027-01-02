@@ -214,3 +214,4 @@ tsraw_test
 scscn_test
 firesys_test
 clcomplete_test
+repeats_test

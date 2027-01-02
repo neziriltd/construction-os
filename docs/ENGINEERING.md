@@ -572,7 +572,7 @@ Surveying, ground models, earthworks, drainage and infrastructure records.
 | Capability | Status | Where | Note |
 |---|---|---|---|
 | Earthwork quantity calculations | ✅ | `calcs` |  |
-| Survey data analysis | 🟡 | `calcs` | Level book checks (not AI) |
+| Survey data analysis | 🟡 | `calcs` | Level book checks; repeated readings with mean, standard deviation, standard error and outliers rejected by 3-sigma or Chauvenet (rule-based, not AI; no network least-squares adjustment yet) |
 | Terrain comparison | ✅ | `calcs` | Surface comparison: cut, fill and net volumes between existing and proposed or resurveyed ground |
 | Alignment checks | ✅ | `calcs` | Curve and gradient values at any chainage, and an alignment check of radii, crest and sag K, gradients and sight distance against an editable design-speed table (desirable, relaxation or departure); no automatic design-standard check yet |
 | Drainage design assistance | 🟡 | `calcs` | Pipe network designed pipe by pipe for capacity, velocity and cover – rule-based, not AI |
