@@ -31215,5 +31215,79 @@ const RP_CALCS=[
 RP_CALCS.forEach(c=>{const i=CL.findIndex(x=>x.id===c.id);if(i>=0)CL.splice(i,1,c);else CL.push(c);CL_BY[c.id]=c});
 </script>
 
+<script>
+/* ---------- 🧬 C-OS LifeTrace – Phase 2: shared location model. The one location tree (c.locs) now takes any structure:
+   buildings, highways, railways, bridges, tunnels, marine, utilities, energy, or the company's own. Linear locations carry a
+   chainage range, and a chainage finds the locations that contain it. Nothing new is stored elsewhere. */
+(function(){
+ const KINDS={plot:['🧩','Plot'],road:['🛣','Road'],section:['📏','Section'],chainage:['📍','Chainage'],lane:['🚗','Lane'],workarea:['🚧','Work area'],
+  rail:['🚆','Railway line'],track:['🛤','Track'],bridge:['🌉','Bridge'],span:['〰️','Span'],element:['🧱','Structural element'],tunnel:['🚇','Tunnel'],shaft:['⬇️','Shaft'],
+  port:['⚓','Port'],berth:['🚢','Berth'],marine:['🌊','Marine structure'],network:['🕸️','Utility network'],chamber:['🕳️','Chamber'],component:['🔩','Component'],
+  facility:['🏭','Facility'],system:['⚙️','System'],equipment:['🛠️','Equipment']};
+ Object.entries(KINDS).forEach(([k,v])=>{if(!LC_K[k])LC_K[k]=v});
+ const TPL={building:['🏢','Building project',['site','plot','building','floor','zone','room']],highway:['🛣','Highway',['road','section','chainage','lane','workarea']],
+  railway:['🚆','Railway',['rail','section','chainage','track']],bridge:['🌉','Bridge',['bridge','span','element']],tunnel:['🚇','Tunnel',['tunnel','shaft','section','chainage','workarea']],
+  marine:['⚓','Marine / port',['port','berth','marine','workarea']],utilities:['🕸️','Utilities',['network','section','chamber','component']],energy:['🏭','Energy / plant',['facility','system','equipment','component']],
+  custom:['✳️','Our own structure',[]]};
+ const LINEAR=new Set(['road','section','chainage','lane','workarea','rail','track','tunnel','shaft','network','span']);
+ window.LT_TPL=TPL;window.LT_LINEAR=LINEAR;
+ const cfg=()=>Store.c();
+ function ltKinds(){(cfg().lcKinds||[]).forEach(x=>{if(x&&x.k)LC_K[x.k]=[x.ic||'📍',x.n||x.k]});return LC_K}
+ function ltTplOf(pid){const t=(cfg().lcTpl||{})[pid]||'building';if(t==='custom'){const L=(cfg().lcCustom||[]).filter(k=>LC_K[k]);return L.length?L:['site']}return (TPL[t]||TPL.building)[2]}
+ function ltNext(pid,pk){const T=ltTplOf(pid);if(!pk)return T[0];const i=T.indexOf(pk);return i>=0&&i<T.length-1?T[i+1]:(LC_NEXT[pk]||pk)}
+ const chFmt=m=>{if(m==null||m===''||!isFinite(+m))return '';m=+m;const s=m<0?'-':'';m=Math.abs(m);const km=Math.floor(m/1000);return s+km+'+'+(m-km*1000).toFixed(m%1?1:0).padStart(m%1?5:3,'0')};
+ const chParse=s=>{s=String(s==null?'':s).trim();if(!s)return null;const m=/^(-?)(\d+)\+(\d+(?:\.\d+)?)$/.exec(s);if(m)return (m[1]?-1:1)*((+m[2])*1000+(+m[3]));const n=+s;return isFinite(n)?n:null};
+ const chTxt=n=>n.ch0==null?'':('Ch '+chFmt(n.ch0)+(n.ch1!=null&&n.ch1!==n.ch0?' – '+chFmt(n.ch1):''));
+ window.ltChFmt=chFmt;window.ltChParse=chParse;window.ltChTxt=chTxt;window.ltTplOf=ltTplOf;window.ltNext=ltNext;
+ /* the locations of a project that contain a chainage, deepest first */
+ window.lcAtChainage=function(pid,ch){ch=typeof ch==='number'?ch:chParse(ch);if(ch==null)return [];const depth=n=>{let d=0,x=n;while(x&&x.parent&&d<20){x=lcAll().find(y=>y.id===x.parent);d++}return d};
+  return lcAll().filter(n=>n.pid===pid&&n.ch0!=null&&(n.ch1!=null?ch>=Math.min(n.ch0,n.ch1)-1e-6&&ch<=Math.max(n.ch0,n.ch1)+1e-6:Math.abs(ch-n.ch0)<=0.5)).sort((a,b)=>depth(b)-depth(a))};
+ const baseBuild=lkBuild;
+ lkBuild=function(){const m=baseBuild();lcAll().forEach(n=>{const x=m['loc:'+n.id];const t=chTxt(n);if(x&&t){x.sub=t+' · '+x.sub;x.hay+=' '+t.toLowerCase()+' '+n.ch0+(n.ch1!=null?' '+n.ch1:'')}});return m};
+ lcTree=function(pid,parent,d){return lcKids(pid,parent).map(n=>{const k=ltKinds()[n.kind]||['📍',n.kind];const c=lkOf('loc:'+n.id).length;const kids=lcKids(pid,n.id);const ch=chTxt(n);
+  return `<div class="nd" data-act="lcOpen" data-id="${esc(n.id)}"><span style="font-size:20px">${k[0]}</span><b>${esc(n.name)}${n.code?` <small>${esc(n.code)}</small>`:''}${ch?` <small style="color:#0369a1">${esc(ch)}</small>`:''}</b>${c?`<span class="cnt">🔗 ${c}</span>`:''}<small>${kids.length?kids.length+' inside':''}</small><button class="btn sm" data-act="lcAdd" data-id="${esc(n.id)}" title="Add inside">＋</button><button class="btn sm" data-act="lcEdit" data-id="${esc(n.id)}" title="Edit">✎</button></div>${kids.length?`<div class="kids">${lcTree(pid,n.id,d+1)}</div>`:''}`}).join('')};
+ lcForm=function(n,parent){ltKinds();const pid=lcPid();const pn=parent?lcAll().find(x=>x.id===parent):null;const kind=n.kind||ltNext(pid,pn&&pn.kind);const T=ltTplOf(pid);
+  const opts=[...T,...Object.keys(LC_K).filter(k=>!T.includes(k))];
+  sheet(`<div class="exf"><h2 style="margin:0">${n.id?'✎ Edit location':'＋ New location'}</h2>${pn?`<div class="sub">Inside: ${esc(lcPath(pn))}</div>`:''}
+  <label>Type</label><select id="lc_k">${opts.map((k,i)=>`${i===T.length&&T.length?'<option disabled>──────────</option>':''}<option value="${esc(k)}"${k===kind?' selected':''}>${LC_K[k][0]} ${esc(LC_K[k][1])}</option>`).join('')}</select>
+  <label>Name *</label><input id="lc_n" value="${esc(n.name||'')}" placeholder="e.g. Block A, A12 northbound, Span 2, Chamber MH14">
+  <label>Code / reference</label><input id="lc_c" value="${esc(n.code||'')}" placeholder="optional">
+  <div class="two"><div><label>Chainage from <small>(m, or 1+250)</small></label><input id="lc_c0" value="${esc(n.ch0!=null?chFmt(n.ch0):'')}" placeholder="for roads, rail, tunnels…"></div><div><label>Chainage to</label><input id="lc_c1" value="${esc(n.ch1!=null?chFmt(n.ch1):'')}" placeholder="blank for a single point"></div></div>
+  <label>Notes</label><textarea id="lc_x" rows="2">${esc(n.notes||'')}</textarea>
+  <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:12px"><button class="btn pri" data-act="lcSave" data-id="${esc(n.id||'')}" data-p="${esc(parent||'')}">💾 Save</button>${n.id?`<button class="btn" data-act="lcDel" data-id="${esc(n.id)}">🗑 Delete</button>`:''}<button class="btn" data-act="closeSheet">Cancel</button></div></div>`)};
+ const baseSave=H.lcSave;
+ H.lcSave=async t=>{const a=$('#lc_c0'),b=$('#lc_c1');const c0=a?chParse(a.value):null,c1=b?chParse(b.value):null;
+  if(a&&a.value.trim()&&c0==null){toast('Chainage from: write metres (1250) or 1+250');return}if(b&&b.value.trim()&&c1==null){toast('Chainage to: write metres (1250) or 1+250');return}
+  if(c1!=null&&c0==null){toast('Give the chainage it starts from');return}
+  const id=t.dataset.id,before=new Set(lcAll().map(n=>n.id));await baseSave(t);
+  const c=clone(Store.c());const L=c.locs||[];const n=id?L.find(x=>x.id===id):L.find(x=>!before.has(x.id));if(!n)return;
+  if(c0==null){delete n.ch0;delete n.ch1}else{n.ch0=c0;if(c1==null)delete n.ch1;else n.ch1=c1}await Store.putCfg(c);LK.idx=null;render(true)};
+ const baseV=vLocs;
+ vLocs=function(){ltKinds();const pid=lcPid();const t=(cfg().lcTpl||{})[pid]||'building';const T=ltTplOf(pid);let h=baseV();
+  const all=lcAll().filter(n=>n.pid===pid);const cnt={};all.forEach(n=>cnt[n.kind]=(cnt[n.kind]||0)+1);
+  const counts=Object.entries(cnt).map(([k,v])=>v+' '+((LC_K[k]||['',k])[1]).toLowerCase()).join(' · ')||'no locations yet';
+  const bar=`<div class="card" style="padding:10px 12px;margin:8px 0;display:flex;gap:8px;flex-wrap:wrap;align-items:center"><b>Structure</b><select data-lttpl style="border:1.5px solid var(--line,#e2e8f0);border-radius:10px;padding:6px;font:600 14px Barlow,system-ui">${Object.entries(TPL).map(([k,v])=>`<option value="${k}"${k===t?' selected':''}>${v[0]} ${v[1]}</option>`).join('')}</select><span class="sub">${T.map(k=>(LC_K[k]||['📍',k])[1]).join(' → ')}</span><button class="btn sm" data-act="ltKindSheet">✳️ Our own location types</button><button class="btn sm" data-act="ltChFind">📍 Find by chainage</button></div>`;
+  h=h.replace(/<div class="sub" style="margin:8px 0;font-weight:700">[^<]*<\/div>/,`<div class="sub" style="margin:8px 0;font-weight:700" data-ltcnt>${esc(counts)}</div>`+bar);
+  const first=LC_K[T[0]]||['📍','location'];if(t!=='building')h=h.replace('＋ Add building / site area','＋ Add '+esc(first[1].toLowerCase()));
+  return h};
+ document.addEventListener('change',async e=>{const s=e.target;if(!s||!s.matches||!s.matches('[data-lttpl]'))return;const pid=lcPid();const c=clone(Store.c());c.lcTpl=Object.assign({},c.lcTpl||{},{[pid]:s.value});s.blur();await Store.putCfg(c);setTimeout(()=>render(true),0)});
+ Object.assign(H,{
+  ltKindSheet:()=>{ltKinds();const mine=(cfg().lcKinds||[]).map(x=>(x.ic||'📍')+' '+x.n).join('\n');const order=(cfg().lcCustom||[]).map(k=>(LC_K[k]||['',k])[1]).join('\n');
+   sheet(`<div class="exf"><h2 style="margin:0">✳️ Our own location types</h2><div class="sub">Add types your company uses, one per line – an emoji then a name (e.g. “🏟 Stand”). Then list the order for “Our own structure”, top level first, using any type names.</div>
+   <label>Our types</label><textarea id="lt_k" rows="5" placeholder="🏟 Stand&#10;🚪 Gate">${esc(mine)}</textarea>
+   <label>Our own structure – top level first</label><textarea id="lt_o" rows="5" placeholder="Site&#10;Stand&#10;Level&#10;Room">${esc(order)}</textarea>
+   <div style="display:flex;gap:8px;margin-top:12px"><button class="btn pri" data-act="ltKindSave">💾 Save</button><button class="btn" data-act="closeSheet">Cancel</button></div></div>`)},
+  ltKindSave:async()=>{const c=clone(Store.c());const K=[];$('#lt_k').value.split(/\r?\n/).map(l=>l.trim()).filter(Boolean).forEach(l=>{const m=/^(\S+)\s+(.+)$/.exec(l);const ic=m&&/\p{Extended_Pictographic}/u.test(m[1])?m[1]:'📍';const n=(m&&ic!=='📍'?m[2]:l).trim().slice(0,40);
+    const k='c_'+n.toLowerCase().replace(/[^a-z0-9]+/g,'_').replace(/^_|_$/g,'').slice(0,30);if(n&&!K.some(x=>x.k===k))K.push({k,ic,n})});c.lcKinds=K;
+   K.forEach(x=>LC_K[x.k]=[x.ic,x.n]);const byName=n=>{n=n.trim().toLowerCase();return Object.keys(LC_K).find(k=>LC_K[k][1].toLowerCase()===n||k===n)};
+   const O=$('#lt_o').value.split(/\r?\n/).map(l=>l.trim()).filter(Boolean);const bad=O.filter(n=>!byName(n));if(bad.length){toast('Not a location type: '+bad.slice(0,3).join(', '));return}
+   c.lcCustom=O.map(byName);await Store.putCfg(c);closeSheet();toast('Saved');render(true)},
+  ltChFind:()=>{sheet(`<div class="exf"><h2 style="margin:0">📍 Find by chainage</h2><label>Chainage <small>(m, or 1+250)</small></label><input id="lt_ch" placeholder="1+250"><div id="lt_chr" class="mt"></div><div style="display:flex;gap:8px;margin-top:12px"><button class="btn pri" data-act="ltChGo">Find</button><button class="btn" data-act="closeSheet">Close</button></div></div>`)},
+  ltChGo:()=>{const v=$('#lt_ch').value;const ch=chParse(v);const o=$('#lt_chr');if(ch==null){o.innerHTML='<div class="sub">Write metres (1250) or 1+250</div>';return}
+   const L=lcAtChainage(lcPid(),ch);o.innerHTML=L.length?L.map(n=>`<div class="item" data-act="lcOpen" data-id="${esc(n.id)}"><span>${(LC_K[n.kind]||['📍'])[0]}</span><div class="grow"><b>${esc(lcPath(n))}</b><div class="sub">${esc(chTxt(n))}</div></div></div>`).join(''):`<div class="sub">No location contains Ch ${esc(chFmt(ch))}</div>`}
+ });
+})();
+</script>
+
 </body>
 </html>
